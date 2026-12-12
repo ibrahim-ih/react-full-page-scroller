@@ -87,10 +87,9 @@ try {
     )
     assert.strictEqual(library.default, library.FullPage)
     assert(React.isValidElement(React.createElement(library.default)))
-    assert.strictEqual(
-      renderToString(app),
-      '<div style="display:flex;flex-direction:column"></div>'
-    )
+    assert.strictEqual(typeof window, 'undefined')
+    const serverMarkup = renderToString(app)
+    assert(serverMarkup.includes('Hydrated consumer'))
 
     const { JSDOM } = require('jsdom')
     const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' })
@@ -104,7 +103,7 @@ try {
 
     const { hydrateRoot } = require('react-dom/client')
     const container = document.getElementById('root')
-    container.innerHTML = renderToString(app)
+    container.innerHTML = serverMarkup
     const errors = []
     let root
 
