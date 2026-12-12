@@ -21,7 +21,6 @@ Before this change:
   failure summary, coverage retention, or verified package artifact.
 - `npm run deploy` installs/builds the demo and publishes to `gh-pages`.
   GitHub Pages currently serves `/` from that branch using legacy branch builds.
-  The package's existing registry configuration is not changed by this PR.
 - The session could read Pages configuration but could not inspect branch
   protection or Actions policy settings (HTTP 403). Existing enforcement and
   organization action restrictions therefore remain unverified.
@@ -35,7 +34,8 @@ its `install-links` setting keeps the library's development dependencies out of
 the demo tree. The library keeps Vite's widely available browser baseline, and
 the demo derives its JavaScript and CSS targets from its existing browserslist.
 
-One workflow, `.github/workflows/ci.yml`, owns validation and distributable output:
+The reusable `.github/workflows/ci.yml` workflow owns validation and
+distributable output:
 
 ```text
 Detect changes
@@ -54,14 +54,12 @@ because `file:..` consumes the library build output and its Jest project uses
 the root Jest configuration. Splitting each short demo step into a separate job
 would require more cold installs and artifact transfers. There is one library
 build, not a build in every job or another build during packaging. A small
-composite action shares the Node/cache/install setup; a reusable workflow or
-large matrix would add little value to this single-package repository.
+composite action shares the Node/cache/install setup. The publishing workflow
+calls CI on the release commit and consumes its verified package artifact.
 
-Deployment and package publishing remain explicit maintainer operations, outside
-read-only CI. CI never publishes a package, pushes `gh-pages`, or changes Pages
-settings. This preserves current production behavior rather than introducing an
-unapproved release policy. A published GitHub release verifies the tagged source
-and produces artifacts; it does not publish to a registry.
+CI itself never publishes a package, pushes `gh-pages`, or changes Pages
+settings. Publishing a stable GitHub release triggers the separate npm workflow
+after full verification; prereleases and manual CI runs do not publish.
 
 ## End-to-end tests
 
@@ -99,7 +97,8 @@ because it needs a browser; run it for any change to library or demo behavior.
 | Merge or direct push to `develop` or `master`                               | Check the complete before/after push diff; run relevant jobs against the resulting integration commit |
 | Push to a feature, release, or hotfix branch                                | No duplicate push run; its open PR gets checked instead                                               |
 | New integration branch with an all-zero previous SHA                        | Full verification rather than an invalid comparison                                                   |
-| Published GitHub release                                                    | Full verification of the tag, including automation and package entry points; no deployment            |
+| Published stable GitHub release                                             | Full verification, then npm publication of the verified package if the release checks pass            |
+| Published prerelease                                                        | Full verification without npm publication                                                             |
 | Manual Actions dispatch                                                     | Full verification of the selected ref, without publishing                                             |
 | New commits on an open PR                                                   | Cancel outdated runs for that PR                                                                      |
 | Overlapping integration/release runs                                        | Do not cancel them; preserve post-merge and release evidence                                          |
@@ -114,8 +113,7 @@ explicitly. There is no API pagination limit or third-party path-filter action.
 
 There are deliberately no workflow-level `paths` filters: otherwise a docs-only
 PR could leave a required check pending forever. Feature pushes are excluded
-while PR and post-merge checks remain distinct and necessary. Tag pushes do not
-duplicate the release-published run. Non-PR concurrency groups include the run ID
+while PR and post-merge checks remain distinct and necessary. Tag pushes do not trigger CI. Non-PR concurrency groups include the run ID
 so GitHub cannot replace an older pending integration/release run in the group.
 
 Release/manual triggers and Dependabot configuration become fully available
@@ -157,6 +155,7 @@ release flow; merging into `develop` does not change the default branch.
   first two where applicable in the checked TypeScript projects.
 - Cache npm's download cache, not `node_modules`, using both lockfiles as the
   cache key input. Each job still performs a clean deterministic install.
+  Release verification does not restore the cache.
 - First-party Actions are pinned to full commit SHAs with readable release
   comments. Weekly grouped Dependabot PRs update Actions on `develop`, including
   the composite action. `actionlint` is pinned to `v1.7.11`; review its version
@@ -170,9 +169,10 @@ release flow; merging into `develop` does not change the default branch.
 
 ## Security and merge enforcement
 
-All workflow jobs have only `contents: read`; checkout does not persist Git
-credentials. There is no `pull_request_target`, privileged follow-on workflow,
-deployment token, or repository secret in CI. Event values are passed through
+CI jobs have only `contents: read`; checkout does not persist Git credentials.
+The separate publish job additionally receives `id-token: write` for npm
+trusted publishing. There is no `pull_request_target`, deployment token, or
+repository secret in CI. Event values are passed through
 environment variables instead of interpolated into executable shell code.
 Fork PRs use the same unprivileged checks, subject to GitHub's fork approval
 policy. Maintainers should review workflow and lockfile changes carefully.
@@ -229,9 +229,31 @@ Do not add an automatic `GITHUB_TOKEN` push as a shortcut: token-authenticated
 pushes do not trigger legacy Pages builds. Automated demo deployment needs an
 explicit decision between migrating Pages to an Actions source with a protected
 deployment environment, or retaining branch-based deployment with an appropriate
-credential. Registry publishing also needs confirmation of the intended registry,
-package scope, version/tag policy, credentials or trusted publishing, and release
-approval requirements. No publishing token is needed for this CI implementation.
+credential.
+
+### npm release
+
+The package publishes to the public npm registry through
+`.github/workflows/publish-npm.yml` using
+[trusted publishing](https://docs.npmjs.com/trusted-publishers/), without an npm
+token. Configure the package's GitHub Actions trusted publisher with owner
+`ibrahim-ih`, repository `react-full-page-scroller`, workflow filename
+`publish-npm.yml`, no environment, and direct `npm publish` allowed. Enable it
+when the first publication is ready; npm requires the first successful
+publication within two days of creating the connection.
+
+After review and an authorized promotion to `master`, wait for CI to pass.
+With explicit release approval, publish a stable GitHub release on the reviewed
+commit, using the exact bare `package.json` version as its tag (for example
+`0.2.1`). The workflow runs full CI, checks the tag and `master` ancestry, and
+publishes the tested `.tgz` with npm provenance. The publish job does not check
+out or run release source and has no dependency cache or long-lived registry
+credential. If rerunning a failed
+workflow, rerun all jobs so the package artifact belongs to the current attempt.
+Confirm the workflow, version and provenance on npm after publication.
+
+This workflow does not deploy GitHub Pages. Deploy the reviewed demo separately
+when authorized.
 
 ## Validation and benefits
 
@@ -261,7 +283,7 @@ Files changed or created:
 
 Remaining administrator/maintainer decisions: enable the required merge gate,
 verify allowed Actions and fork approval policies, disable any externally enabled
-Travis integration, choose automated deployment/publishing policies, establish a
+Travis integration, choose an automated demo deployment policy, establish a
 supported runtime matrix (the old `node >=10` claim is not certified by Node 24
 CI), and evaluate application dependency upgrades separately. No production
 deployment or registry upload was performed as part of this audit.

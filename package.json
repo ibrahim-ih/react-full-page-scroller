@@ -1,11 +1,11 @@
 {
   "name": "react-full-page-scroller",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Full-page scrolling for React with navigation and customizable indicators",
   "author": "Ibrahim Haouari",
   "license": "MIT",
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/ibrahim-ih"
+    "registry": "https://registry.npmjs.org/"
   },
   "homepage": "https://ibrahim-ih.github.io/react-full-page-scroller/",
   "repository": "https://github.com/ibrahim-ih/react-full-page-scroller.git",

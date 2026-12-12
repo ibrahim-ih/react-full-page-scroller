@@ -7,12 +7,11 @@ Build full-screen, section-by-section scrolling experiences with React.
 
 [Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
-> **Version status:** This README describes the 0.2.0 source on the development
-> branch. At the time of writing, npm `latest` is **0.1.6**, which has a React 16 peer
-> dependency and does not include the TypeScript declarations or React 18/19
-> support described below. The deployed demo may also differ from this branch.
-> Check the [releases](https://github.com/ibrahim-ih/react-full-page-scroller/releases)
-> before choosing a version.
+> **Version status:** This README describes version 0.2.1. Check
+> [npm](https://www.npmjs.com/package/react-full-page-scroller) for its
+> availability before installing. The older 0.1.6 release targets React 16 and
+> does not include the TypeScript declarations or React 18/19 support described
+> below. The deployed demo may differ from this version.
 
 ## Features
 
@@ -21,18 +20,17 @@ Build full-screen, section-by-section scrolling experiences with React.
 - Add page navigation and customize its labels and styles.
 - Show clickable page indicators with separate active and inactive styles.
 - Scroll nested content normally until it reaches its edge.
-- Use the included TypeScript declarations with the 0.2.0 source.
+- Use the included TypeScript declarations.
 
 ## Installation
 
-The published npm package can be installed with:
+Once version 0.2.1 is published, install it with:
 
 ```bash
-npm install react-full-page-scroller
+npm install react-full-page-scroller@^0.2.1
 ```
 
-This installs npm's published version, not the 0.2.0 source described below.
-The 0.2.0 source declares React `^18.3.1 || ^19.0.0` as a peer dependency.
+Version 0.2.1 declares React `^18.3.1 || ^19.0.0` as a peer dependency.
 
 ## Quick start
 
@@ -84,7 +82,7 @@ body {
 }
 ```
 
-The package also provides a named `FullPage` export. The 0.2.0 source renders
+The package also provides a named `FullPage` export. Version 0.2.1 renders
 indicators even when indicator styles are omitted; pass explicit styles as
 above to control their appearance.
 
@@ -144,7 +142,7 @@ All props are optional.
 | `style`     | `CSSProperties` | No       | Inline styles for the button.                                                                     |
 | `id`        | `number`        | No       | Accepted by the type, but not used for navigation; the item's array position determines its page. |
 
-The 0.2.0 source exports the `FullPageProps` and `PageNavItem` TypeScript types.
+Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
 
 ### Behavior and limitations
 
