@@ -12,15 +12,17 @@ async function expectPage(page: Page, index: number): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText('React Full Page Scroller')).toBeVisible()
+  await expect(page.getByText(/React Full Page Scroller/)).toBeVisible()
 })
 
-test('renders three full-viewport pages and navigation', async ({ page }) => {
+test('renders four full-viewport pages and navigation', async ({ page }) => {
   const height = await viewportHeight(page)
   const total = await page.evaluate(() => document.documentElement.scrollHeight)
-  expect(total).toBe(height * 3)
-  for (const title of ['Title 1', 'Title 2', 'Title 3']) {
-    await expect(page.getByText(title, { exact: true })).toBeVisible()
+  expect(total).toBe(height * 4)
+  for (const title of ['Home', 'Navigation', 'Indicators', 'Code']) {
+    await expect(
+      page.locator('.page-nav').getByText(title, { exact: true })
+    ).toBeVisible()
   }
   await expectPage(page, 0)
 })
@@ -31,20 +33,25 @@ test('has no console errors or failed requests on load', async ({ page }) => {
   page.on('pageerror', (e) => problems.push(e.message))
   page.on('requestfailed', (r) => problems.push(`failed: ${r.url()}`))
   await page.reload()
-  await expect(page.getByText('React Full Page Scroller')).toBeVisible()
+  await expect(page.getByText(/React Full Page Scroller/)).toBeVisible()
   expect(problems).toEqual([])
 })
 
 test('navigation buttons jump to the matching page', async ({ page }) => {
-  await page.getByText('Title 3', { exact: true }).click()
+  await page
+    .locator('.page-nav')
+    .getByText('Indicators', { exact: true })
+    .click()
   await expectPage(page, 2)
-  await expect(page.getByText('Section 3')).toBeInViewport()
+  await expect(
+    page.getByRole('heading', { name: /The details/ })
+  ).toBeInViewport()
 
   // Wait out the one-second scroll lock before navigating again.
   await page.waitForTimeout(1100)
-  await page.getByText('Title 1', { exact: true }).click()
+  await page.locator('.page-nav').getByText('Home', { exact: true }).click()
   await expectPage(page, 0)
-  await expect(page.getByText('React Full Page Scroller')).toBeInViewport()
+  await expect(page.getByText(/React Full Page Scroller/)).toBeInViewport()
 })
 
 test('mouse wheel scrolls one page at a time in both directions', async ({
@@ -53,7 +60,9 @@ test('mouse wheel scrolls one page at a time in both directions', async ({
   await page.mouse.move(640, 360)
   await page.mouse.wheel(0, 100)
   await expectPage(page, 1)
-  await expect(page.getByText('USAGE')).toBeInViewport()
+  await expect(
+    page.getByRole('heading', { name: /Your pages/ })
+  ).toBeInViewport()
 
   await page.waitForTimeout(1100)
   await page.mouse.wheel(0, -100)
@@ -66,12 +75,130 @@ test('does not scroll past the first or last page', async ({ page }) => {
   await page.waitForTimeout(300)
   await expectPage(page, 0)
 
-  await page.getByText('Title 3', { exact: true }).click()
-  await expectPage(page, 2)
+  await page.locator('.page-nav').getByText('Code', { exact: true }).click()
+  await expectPage(page, 3)
   await page.waitForTimeout(1100)
   await page.mouse.wheel(0, 100)
   await page.waitForTimeout(300)
+  await expectPage(page, 3)
+})
+
+test('updates navigation, indicators, and generated code together', async ({
+  page
+}) => {
+  const nav = page.locator('.page-nav')
+  await nav.getByText('Navigation', { exact: true }).click()
+  await expectPage(page, 1)
+
+  await page.getByLabel('Page 01').fill('Hello')
+  await page.getByLabel('Button color').fill('#aa33bb')
+  await expect(nav.getByText('Hello', { exact: true })).toHaveCSS(
+    'background-color',
+    'rgb(170, 51, 187)'
+  )
+
+  await nav.getByText('Indicators', { exact: true }).click()
   await expectPage(page, 2)
+  await page.getByLabel('Active color').fill('#ff0000')
+  await page.getByLabel('Size').selectOption('14')
+  await page.getByLabel('Shape').selectOption('0')
+  const activeIndicator = page
+    .locator('.demo > div > div')
+    .nth(4)
+    .locator('div')
+    .nth(2)
+  await expect(activeIndicator).toHaveCSS('background-color', 'rgb(255, 0, 0)')
+  await expect(activeIndicator).toHaveCSS('width', '28px')
+  await expect(activeIndicator).toHaveCSS('border-radius', '0px')
+
+  await nav.getByText('Code', { exact: true }).click()
+  await expectPage(page, 3)
+  const code = page.locator('.code-card')
+  await expect(code).toContainText('Hello')
+  await expect(code).toContainText('#aa33bb')
+  await expect(code).toContainText('#ff0000')
+  await expect(code).toContainText('28px')
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          document.body.dataset.copiedCode = text
+        }
+      }
+    })
+  })
+  await page.getByRole('button', { name: /Copy code/ }).click()
+  await expect(page.getByRole('status')).toHaveText('Code copied!')
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-copied-code',
+    /Hello/
+  )
+})
+
+test('keeps the editor usable on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await expectPage(page, 1)
+  await page.getByLabel('Page 01').fill('Mobile')
+  await expect(
+    page.locator('.page-nav').getByText('Mobile', { exact: true })
+  ).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    375
+  )
+})
+
+test('handles empty titles and reports clipboard failures', async ({
+  page
+}) => {
+  const nav = page.locator('.page-nav')
+  await nav.getByText('Navigation', { exact: true }).click()
+  await page.getByLabel('Page 01').fill('')
+  await expect(nav.getByText('Home', { exact: true })).toHaveCount(0)
+  await nav.getByText('Code', { exact: true }).click()
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('Clipboard unavailable')
+        }
+      }
+    })
+  })
+  await page.getByRole('button', { name: /Copy code/ }).click()
+  await expect(page.getByRole('status')).toContainText('Unable to copy')
+  await expect(page.locator('.code-card')).toContainText('Add this CSS')
+})
+
+test('documents the public API and navigates using an indicator', async ({
+  page
+}) => {
+  const indicators = page.locator('.demo > div > div').nth(4).locator('div')
+  await indicators.nth(3).click()
+  await expectPage(page, 3)
+  await page.getByText('Full API reference').click()
+  const reference = page.locator('.api-details')
+  for (const property of [
+    'children',
+    'pageNav',
+    'pageNav[].title',
+    'pageNav[].className / style',
+    'pageNav[].id',
+    'indicatorStyle',
+    'indicatorStyleActive'
+  ]) {
+    await expect(
+      reference.locator('dt').getByText(property, { exact: true })
+    ).toBeVisible()
+  }
+  await expect(reference).toContainText('not this ID')
 })
 
 test('scroll lock keeps a rapid burst of wheel events to one page', async ({
@@ -82,4 +209,176 @@ test('scroll lock keeps a rapid burst of wheel events to one page', async ({
   await expectPage(page, 1)
   await page.waitForTimeout(300)
   await expectPage(page, 1)
+})
+
+test('never exposes a later page during a large or locked wheel scroll', async ({
+  page
+}) => {
+  await page.evaluate(() => {
+    document.documentElement.dataset.scrollPositions = ''
+    window.addEventListener(
+      'scroll',
+      () => {
+        document.documentElement.dataset.scrollPositions += `${window.scrollY},`
+      },
+      { capture: true }
+    )
+  })
+
+  await page.mouse.move(640, 360)
+  await page.mouse.wheel(0, 2500)
+  await expectPage(page, 1)
+  await page.mouse.wheel(0, 2500)
+  await page.waitForTimeout(300)
+
+  const positions = await page.evaluate(() =>
+    (document.documentElement.dataset.scrollPositions || '')
+      .split(',')
+      .filter(Boolean)
+      .map(Number)
+  )
+  expect(positions.length).toBeGreaterThan(0)
+  expect(Math.max(...positions)).toBeLessThanOrEqual(await viewportHeight(page))
+  await expectPage(page, 1)
+})
+
+test('allows scrolling code without moving to another page', async ({
+  page
+}) => {
+  await page.locator('.page-nav').getByText('Code', { exact: true }).click()
+  await expectPage(page, 3)
+  const code = page.locator('.code-card pre')
+  await code.hover()
+  await page.mouse.wheel(0, 300)
+  await expect
+    .poll(() => code.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  await expectPage(page, 3)
+})
+
+test('never exposes an earlier page during an upward wheel scroll', async ({
+  page
+}) => {
+  await page
+    .locator('.page-nav')
+    .getByText('Indicators', { exact: true })
+    .click()
+  await expectPage(page, 2)
+  await page.waitForTimeout(1100)
+  await page.evaluate(() => {
+    document.documentElement.dataset.scrollPositions = ''
+    window.addEventListener(
+      'scroll',
+      () => {
+        document.documentElement.dataset.scrollPositions += `${window.scrollY},`
+      },
+      { capture: true }
+    )
+  })
+  await page.mouse.move(640, 360)
+  await page.mouse.wheel(0, -2500)
+  await expectPage(page, 1)
+  await page.mouse.wheel(0, -2500)
+  await page.waitForTimeout(300)
+  const positions = await page.evaluate(() =>
+    (document.documentElement.dataset.scrollPositions || '')
+      .split(',')
+      .filter(Boolean)
+      .map(Number)
+  )
+  expect(positions.length).toBeGreaterThan(0)
+  expect(Math.min(...positions)).toBeGreaterThanOrEqual(
+    await viewportHeight(page)
+  )
+})
+
+test('reaches the next page when smooth scrolling is enabled', async ({
+  page
+}) => {
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'smooth'
+  })
+  await page.mouse.move(640, 360)
+  await page.mouse.wheel(0, 100)
+  await expectPage(page, 1)
+})
+
+test('touch swipes advance one page without exposing later pages', async ({
+  page
+}) => {
+  const client = await page.context().newCDPSession(page)
+  await client.send('Emulation.setTouchEmulationEnabled', {
+    enabled: true,
+    maxTouchPoints: 1
+  })
+  await page.evaluate(() => {
+    document.documentElement.dataset.scrollPositions = ''
+    window.addEventListener(
+      'scroll',
+      () => {
+        document.documentElement.dataset.scrollPositions += `${window.scrollY},`
+      },
+      { capture: true }
+    )
+  })
+  const swipe = async () => {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 640, y: 600 }]
+    })
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: 640, y: 100 }]
+    })
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: []
+    })
+  }
+  await swipe()
+  await expectPage(page, 1)
+  await swipe()
+  await page.waitForTimeout(300)
+  const positions = await page.evaluate(() =>
+    (document.documentElement.dataset.scrollPositions || '')
+      .split(',')
+      .filter(Boolean)
+      .map(Number)
+  )
+  expect(positions.length).toBeGreaterThan(0)
+  expect(Math.max(...positions)).toBeLessThanOrEqual(await viewportHeight(page))
+  await expectPage(page, 1)
+  await client.detach()
+})
+
+test('allows touch scrolling inside a page', async ({ page }) => {
+  const client = await page.context().newCDPSession(page)
+  await client.send('Emulation.setTouchEmulationEnabled', {
+    enabled: true,
+    maxTouchPoints: 1
+  })
+  await page.locator('.page-nav').getByText('Code', { exact: true }).click()
+  await expectPage(page, 3)
+  const code = page.locator('.code-card pre')
+  const box = await code.boundingBox()
+  expect(box).not.toBeNull()
+  if (!box) throw new Error('Code panel has no bounding box')
+  const x = box.x + box.width / 2
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x, y: box.y + box.height - 20 }]
+  })
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x, y: box.y + 20 }]
+  })
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: []
+  })
+  await expect
+    .poll(() => code.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  await expectPage(page, 3)
+  await client.detach()
 })
