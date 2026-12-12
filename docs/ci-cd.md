@@ -127,6 +127,9 @@ release flow; merging into `develop` does not change the default branch.
   after selecting the exact Node patch. These are development requirements, not
   consumer support declarations. The package does not currently declare a Node
   engine range for consumers.
+- CI installs the pinned npm outside the checkout before restoring the npm
+  cache: `setup-node` queries npm for its cache directory, and the bundled npm
+  may not satisfy this project's strict `devEngines` requirement.
 - `npm ci --ignore-scripts --no-audit --no-fund` respects each checked-in lockfile.
   Skipping lifecycle scripts prevents the root `prepare` build and demo-linked
   package preparation from silently rebuilding. Both clean installs and all
