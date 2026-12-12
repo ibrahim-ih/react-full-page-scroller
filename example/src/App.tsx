@@ -1,106 +1,359 @@
-import React from 'react'
-import { FullPage as MyComponent } from 'react-full-page-scroller'
+import React, { useEffect, useState } from 'react'
+import { FullPage } from 'react-full-page-scroller'
 import { dark } from 'react-syntax-highlighter/dist/cjs/styles/prism'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
 import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript'
-import logo from './1200px-React-icon.svg.png'
 
 SyntaxHighlighter.registerLanguage('javascript', javascript)
 
+const initialTitles = ['Home', 'Navigation', 'Indicators', 'Code']
+
 const App = (): React.ReactElement => {
-  const nav = [
-    {
-      id: 1,
-      title: 'Title 1',
-      className: 'page-nav-button',
-      style: { width: '100%' }
-    },
-    {
-      id: 2,
-      title: 'Title 2',
-      className: 'page-nav-button',
-      style: { width: '100%' }
-    },
-    {
-      id: 3,
-      title: 'Title 3',
-      className: 'page-nav-button',
-      style: { width: '100%' }
-    }
-  ]
+  const [titles, setTitles] = useState(initialTitles)
+  const [navColor, setNavColor] = useState('#263c5a')
+  const [indicatorColor, setIndicatorColor] = useState('#7186a4')
+  const [activeColor, setActiveColor] = useState('#d4ff70')
+  const [indicatorSize, setIndicatorSize] = useState('10')
+  const [indicatorShape, setIndicatorShape] = useState('50%')
+  const [copyStatus, setCopyStatus] = useState('')
+
+  const nav = titles.map((title, index) => ({
+    id: index + 1,
+    title,
+    className: 'demo-nav-button',
+    style: { backgroundColor: navColor }
+  }))
   const indicatorStyle: React.CSSProperties = {
-    height: '8px',
-    width: '8px',
+    height: `${indicatorSize}px`,
+    width: `${indicatorSize}px`,
     margin: '10px',
-    borderRadius: '4px',
-    backgroundColor: 'white',
-    transition: 'width 500ms ease'
+    borderRadius: indicatorShape,
+    backgroundColor: indicatorColor,
+    cursor: 'pointer',
+    transition: 'width 250ms ease, background-color 250ms ease'
   }
-  const indicatorStyleActive: React.CSSProperties = { width: '20px' }
-  const codeString = `import React from 'react'
+  const indicatorStyleActive: React.CSSProperties = {
+    width: `${Number(indicatorSize) * 2}px`,
+    backgroundColor: activeColor
+  }
+  const codeString = `import { FullPage } from 'react-full-page-scroller'
 
-import MyComponent from 'react-full-page-scroller'
+const pageNav = ${JSON.stringify(nav, null, 2)}
 
-const Example = () => (
-  <MyComponent>
-    <div><h1>1</h1></div>
-    <div><h1>2</h1></div>
-    <div><h1>3</h1></div>
-  </MyComponent>
-)`
+const indicatorStyle = ${JSON.stringify(indicatorStyle, null, 2)}
 
+const indicatorStyleActive = ${JSON.stringify(indicatorStyleActive, null, 2)}
+
+export default function App() {
   return (
-    <MyComponent
-      pageNav={nav}
+    <FullPage
+      pageNav={pageNav}
       indicatorStyle={indicatorStyle}
       indicatorStyleActive={indicatorStyleActive}
     >
-      <div
-        className='bg-blue'
-        style={{
-          display: 'block',
-          textAlign: 'center',
-          margin: 'auto'
-        }}
+      <div>Page 1</div>
+      <div>Page 2</div>
+      <div>Page 3</div>
+      <div>Page 4</div>
+    </FullPage>
+  )
+}
+
+/* Add this CSS to your stylesheet:
+.page-nav {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+  display: flex;
+  gap: 6px;
+}
+.demo-nav-button {
+  padding: 10px 14px;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+}
+*/`
+
+  useEffect(() => {
+    setCopyStatus('')
+  }, [
+    titles,
+    navColor,
+    indicatorColor,
+    activeColor,
+    indicatorSize,
+    indicatorShape
+  ])
+
+  const updateTitle = (index: number, title: string): void => {
+    setTitles((current) =>
+      current.map((value, itemIndex) => (itemIndex === index ? title : value))
+    )
+  }
+
+  const copyCode = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(codeString)
+      setCopyStatus('Code copied!')
+    } catch {
+      setCopyStatus('Unable to copy. Please select the code manually.')
+    }
+  }
+
+  return (
+    <div className='demo'>
+      <FullPage
+        pageNav={nav}
+        indicatorStyle={indicatorStyle}
+        indicatorStyleActive={indicatorStyleActive}
       >
-        <img src={logo} alt='Logo' height='50%' />
-        <h1 className='page-number'>React Full Page Scroller</h1>
-        <button
-          style={{ height: '30px', cursor: 'pointer' }}
-          onClick={() =>
-            (window.location.href =
-              'https://github.com/ibrahim-ih/react-full-page-scroller')
-          }
-        >
-          View on Github
-        </button>
-      </div>
-      <div
-        className='bg-green'
-        style={{
-          display: 'block',
-          textAlign: 'center',
-          margin: 'auto'
-        }}
-      >
-        <h1 className='page-number'>USAGE</h1>
-        <div style={{ width: '50%', margin: '0 auto' }}>
-          <SyntaxHighlighter language='javascript' style={dark}>
-            {codeString}
-          </SyntaxHighlighter>
+        <div className='demo-page page-home'>
+          <main className='page-content hero'>
+            <div className='hero-copy'>
+              <span className='eyebrow'>
+                React Full Page Scroller · OPEN SOURCE
+              </span>
+              <h1>
+                One page.
+                <br />
+                <span>Endless possibilities.</span>
+              </h1>
+              <p className='lead'>
+                Create full-screen experiences and explore each option live.
+                Every child becomes a full-screen page.
+              </p>
+              <div className='install-command'>
+                <span>$</span> npm install react-full-page-scroller
+              </div>
+              <a
+                className='github-link'
+                href='https://github.com/ibrahim-ih/react-full-page-scroller'
+              >
+                View on GitHub <span aria-hidden='true'>↗</span>
+              </a>
+            </div>
+            <div className='hero-art' aria-hidden='true'>
+              <div className='art-window'>
+                <div className='art-top'>
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <div className='art-body'>
+                  <div className='art-line short' />
+                  <div className='art-line' />
+                  <div className='art-line medium' />
+                  <div className='art-block'>
+                    01 <span>↓</span>
+                  </div>
+                </div>
+              </div>
+              <span className='art-label'>SCROLL TO EXPLORE ↘</span>
+            </div>
+          </main>
+          <div className='page-hint'>
+            Scroll to explore <span>↓</span>
+          </div>
         </div>
-      </div>
-      <div
-        className='bg-red'
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-      >
-        <h1 className='page-number'>Section 3</h1>
-      </div>
-    </MyComponent>
+
+        <div className='demo-page page-navigation'>
+          <section
+            className='page-content section-layout'
+            aria-labelledby='navigation-title'
+          >
+            <div className='section-copy'>
+              <span className='eyebrow'>01 / NAVIGATION</span>
+              <h2 id='navigation-title'>
+                Your pages, <em>your words.</em>
+              </h2>
+              <p>
+                <code>pageNav</code> matches buttons to pages by their order.
+                Edit the titles and watch the navigation below.
+              </p>
+              <div className='property-list'>
+                <span>id</span>
+                <span>title</span>
+                <span>className</span>
+                <span>style</span>
+              </div>
+            </div>
+            <div className='control-card'>
+              <div className='card-heading'>
+                <span>EDITOR</span>
+                <span>01 — 04</span>
+              </div>
+              <h3>Customize navigation</h3>
+              <div className='title-fields'>
+                {titles.map((title, index) => (
+                  <label key={index}>
+                    <span>Page 0{index + 1}</span>
+                    <input
+                      type='text'
+                      value={title}
+                      maxLength={18}
+                      onChange={(event) =>
+                        updateTitle(index, event.target.value)
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              <label className='color-field'>
+                <span>Button color</span>
+                <input
+                  type='color'
+                  value={navColor}
+                  onChange={(event) => setNavColor(event.target.value)}
+                />
+              </label>
+              <p className='card-note'>
+                An empty title hides its navigation button.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <div className='demo-page page-indicators'>
+          <section
+            className='page-content section-layout'
+            aria-labelledby='indicator-title'
+          >
+            <div className='section-copy'>
+              <span className='eyebrow'>02 / INDICATORS</span>
+              <h2 id='indicator-title'>
+                The details <em>make the difference.</em>
+              </h2>
+              <p>
+                Style the indicators on the left with{' '}
+                <code>indicatorStyle</code> and{' '}
+                <code>indicatorStyleActive</code>. Click them to navigate.
+              </p>
+              <div className='property-list'>
+                <span>indicatorStyle</span>
+                <span>indicatorStyleActive</span>
+              </div>
+            </div>
+            <div className='control-card'>
+              <div className='card-heading'>
+                <span>EDITOR</span>
+                <span>LIVE</span>
+              </div>
+              <h3>Customize indicators</h3>
+              <label className='color-field'>
+                <span>Default color</span>
+                <input
+                  type='color'
+                  value={indicatorColor}
+                  onChange={(event) => setIndicatorColor(event.target.value)}
+                />
+              </label>
+              <label className='color-field'>
+                <span>Active color</span>
+                <input
+                  type='color'
+                  value={activeColor}
+                  onChange={(event) => setActiveColor(event.target.value)}
+                />
+              </label>
+              <label className='select-field'>
+                <span>Size</span>
+                <select
+                  value={indicatorSize}
+                  onChange={(event) => setIndicatorSize(event.target.value)}
+                >
+                  <option value='8'>Small</option>
+                  <option value='10'>Medium</option>
+                  <option value='14'>Large</option>
+                </select>
+              </label>
+              <label className='select-field'>
+                <span>Shape</span>
+                <select
+                  value={indicatorShape}
+                  onChange={(event) => setIndicatorShape(event.target.value)}
+                >
+                  <option value='50%'>Round</option>
+                  <option value='0'>Square</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <div className='demo-page page-code'>
+          <section
+            className='page-content section-layout code-layout'
+            aria-labelledby='code-title'
+          >
+            <div className='section-copy'>
+              <span className='eyebrow'>03 / YOUR TURN</span>
+              <h2 id='code-title'>
+                Ready to <em>create?</em>
+              </h2>
+              <p>
+                Your settings are ready to copy, including navigation CSS to
+                adapt to your project.
+              </p>
+              <button className='copy-button' type='button' onClick={copyCode}>
+                Copy code <span aria-hidden='true'>↗</span>
+              </button>
+              <p className='copy-status' role='status'>
+                {copyStatus}
+              </p>
+              <details className='api-details'>
+                <summary>Full API reference</summary>
+                <dl>
+                  <dt>children</dt>
+                  <dd>
+                    Each direct child becomes a full-screen page. Child elements
+                    can provide a className and inline style for their page.
+                  </dd>
+                  <dt>pageNav</dt>
+                  <dd>
+                    Optional array of navigation items, matched to pages by
+                    position. Omit it to remove the navigation bar.
+                  </dd>
+                  <dt>pageNav[].title</dt>
+                  <dd>Required label; an empty title hides that button.</dd>
+                  <dt>pageNav[].className / style</dt>
+                  <dd>Optional CSS class and inline styles for each button.</dd>
+                  <dt>pageNav[].id</dt>
+                  <dd>
+                    Optional number accepted by the type; navigation currently
+                    uses array position, not this ID.
+                  </dd>
+                  <dt>indicatorStyle</dt>
+                  <dd>
+                    Optional React CSS properties applied to every indicator.
+                  </dd>
+                  <dt>indicatorStyleActive</dt>
+                  <dd>
+                    Optional React CSS properties merged over the active
+                    indicator&apos;s base style.
+                  </dd>
+                </dl>
+                <p>
+                  Scroll between pages, or click a navigation button or
+                  indicator to jump directly to a page. The editor above shows a
+                  selection of CSS properties; you can supply other React CSS
+                  properties in your code.
+                </p>
+              </details>
+            </div>
+            <div className='code-card'>
+              <div className='card-heading'>
+                <span>APP.JSX</span>
+                <span>YOUR SETTINGS</span>
+              </div>
+              <SyntaxHighlighter language='javascript' style={dark}>
+                {codeString}
+              </SyntaxHighlighter>
+            </div>
+          </section>
+        </div>
+      </FullPage>
+    </div>
   )
 }
 

@@ -1,208 +1,201 @@
 # react-full-page-scroller
 
-> A react module for full page scroll
+Build full-screen, section-by-section scrolling experiences with React.
 
-[![NPM](https://img.shields.io/npm/v/react-full-page-scroller.svg)](https://www.npmjs.com/package/react-full-page-scroller) [![JavaScript Style Guide](https://img.shields.io/badge/code_style-standard-brightgreen.svg)](https://standardjs.com)
+[![npm version](https://img.shields.io/npm/v/react-full-page-scroller)](https://www.npmjs.com/package/react-full-page-scroller)
+[![CI](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml)
 
-## Contributing
+[Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [API](#api) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
-See the [Copilot instructions](.github/copilot-instructions.md) and [contributor workflow](.github/skills/contributor-workflow/SKILL.md) for development, testing, issue and pull request, and release guidance.
+> **Version status:** This README describes the 0.2.0 source on the development
+> branch. At the time of writing, npm `latest` is **0.1.6**, which has a React 16 peer
+> dependency and does not include the TypeScript declarations or React 18/19
+> support described below. The deployed demo may also differ from this branch.
+> Check the [releases](https://github.com/ibrahim-ih/react-full-page-scroller/releases)
+> before choosing a version.
 
-## Install
+## Features
+
+- Turn each child into a full-viewport page.
+- Navigate one page at a time with the mouse wheel or touch gestures.
+- Add page navigation and customize its labels and styles.
+- Show clickable page indicators with separate active and inactive styles.
+- Scroll nested content normally until it reaches its edge.
+- Use the included TypeScript declarations with the 0.2.0 source.
+
+## Installation
+
+The published npm package can be installed with:
 
 ```bash
-npm install --save react-full-page-scroller
+npm install react-full-page-scroller
 ```
 
-The package includes TypeScript declarations for its component props and page navigation items.
-React 18.3.1 and React 19 are supported.
+This installs npm's published version, not the 0.2.0 source described below.
+The 0.2.0 source declares React `^18.3.1 || ^19.0.0` as a peer dependency.
 
-## Demo
+## Quick start
 
-![](https://raw.githubusercontent.com/ibrahim-ih/react-full-page-scroller/master/example/src/react-full-page-scroller.gif)
-
-## Usage
+Import `FullPage` and pass a direct child for each section:
 
 ```jsx
-import React, { Component } from 'react'
-
-import MyComponent from 'react-full-page-scroller'
-
-class Example extends Component {
-  render() {
-    return (
-      <MyComponent>
-        <div>
-          <h1>1</h1>
-        </div>
-        <div>
-          <h1>2</h1>
-        </div>
-        <div>
-          <h1>3</h1>
-        </div>
-      </MyComponent>
-    )
-  }
-}
-```
-
-### Props
-
-| Prop Name            | Type            | Required |
-| -------------------- | --------------- | -------- |
-| pageNav              | `PageNavItem[]` | No       |
-| indicatorStyle       | `CSSProperties` | No       |
-| indicatorStyleActive | `CSSProperties` | No       |
-
-#### Page Nav Object
-
-You can customize every button in the nav page
-
-| Name      | Type   | Required | Description                             |
-| --------- | ------ | -------- | --------------------------------------- |
-| id        | number | No       | id for the object.                      |
-| title     | string | Yes      | title of the nav button.                |
-| className | string | No       | the className of the page nav button.   |
-| style     | object | No       | A custom style for the page nav button. |
-
-##### Exemple
-
-```jsx
-import React from 'react'
-
 import FullPage from 'react-full-page-scroller'
 
-const PageNavExample = () => {
-  const navExample = [
-    {
-      id: 1,
-      title: 'title 1',
-      className: 'page-nav-button',
-      style: { width: '1rem' }
-    },
-    {
-      id: 2,
-      title: 'title 2',
-      className: 'page-nav-button',
-      style: { width: '1rem' }
-    },
-    {
-      id: 3,
-      title: 'title 3',
-      className: 'page-nav-button',
-      style: { width: '1rem' }
-    }
-  ]
-
-  return (
-    <FullPage pageNav={navExample}>
-      <div>
-        <h1 className='page-number'>1</h1>
-      </div>
-      <div>
-        <h1 className='page-number'>2</h1>
-      </div>
-      <div>
-        <h1 className='page-number'>3</h1>
-      </div>
-    </FullPage>
-  )
+const indicatorStyle = {
+  width: '10px',
+  height: '10px',
+  margin: '10px',
+  borderRadius: '50%',
+  backgroundColor: '#94a3b8',
+  cursor: 'pointer'
 }
-```
 
-#### Indicator Style
+const indicatorStyleActive = {
+  width: '20px',
+  borderRadius: '5px',
+  backgroundColor: '#2563eb'
+}
 
-You can add an indicator by adding the two props indicatorStyle and indicatorStyleActive
-
-| Name                 | Type   | Required | Description                                                    |
-| -------------------- | ------ | -------- | -------------------------------------------------------------- |
-| indicatorStyle       | object | Yes      | the indicator default style is required to show the indicator. |
-| indicatorStyleActive | object | No       | the style of the active indicator.                             |
-
-##### Exemple
-
-```jsx
-import React from 'react'
-
-import FullPage from 'react-full-page-scroller'
-
-const IndicatorStyleExample = () => {
-  const indicatorStyle = {
-    height: '8px',
-    width: '8px',
-    margin: '10px',
-    borderRadius: '4px',
-    backgroundColor: 'white',
-    transition: 'width 500ms ease'
-  }
-  const indicatorStyleActive = { width: '20px' }
-
+export default function App() {
   return (
     <FullPage
       indicatorStyle={indicatorStyle}
       indicatorStyleActive={indicatorStyleActive}
     >
       <div>
-        <h1 className='page-number'>1</h1>
+        <h1>Welcome</h1>
       </div>
       <div>
-        <h1 className='page-number'>2</h1>
+        <h1>About</h1>
       </div>
       <div>
-        <h1 className='page-number'>3</h1>
+        <h1>Contact</h1>
       </div>
     </FullPage>
   )
 }
 ```
 
-## Development and testing
+Remove the browser's default body margin in your stylesheet:
 
-See the [modernization and dependency upgrade plan](docs/upgrade-plan.md) for
-the proposed upgrade order, compatibility constraints, and acceptance gates.
+```css
+body {
+  margin: 0;
+}
+```
 
-Development requires Node.js 24.22.2 and npm 11.21.2. Use the checked-in
-`.nvmrc` to select Node.js; npm checks both versions through `devEngines`.
-These development requirements do not define the Node.js support of the
-published browser library. The package does not currently declare a consumer
-Node.js engine range.
+The package also provides a named `FullPage` export. The 0.2.0 source renders
+indicators even when indicator styles are omitted; pass explicit styles as
+above to control their appearance.
 
-Install the locked development dependencies with `npm ci`.
+## Navigation
+
+Pass one `pageNav` item per page. Items are matched to pages by **array
+position**, not by `id`. Clicking a button jumps to its corresponding page.
+
+```jsx
+const pageNav = [
+  { title: 'Welcome', className: 'nav-button' },
+  { title: 'About', className: 'nav-button' },
+  { title: 'Contact', className: 'nav-button', style: { color: '#2563eb' } }
+]
+
+// Pass pageNav={pageNav} to the FullPage component in the example above.
+```
+
+The library does not provide a navigation stylesheet. For example:
+
+```css
+.page-nav {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nav-button {
+  padding: 0.5rem 1rem;
+  background: white;
+  cursor: pointer;
+}
+```
+
+## API
+
+### `FullPage` props
+
+All props are optional.
+
+| Prop                   | Type                    | Description                                                                                            |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `children`             | `ReactNode`             | Each direct child becomes a page.                                                                      |
+| `pageNav`              | `PageNavItem[] \| null` | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
+| `indicatorStyle`       | `CSSProperties`         | Base inline styles applied to each page indicator.                                                     |
+| `indicatorStyleActive` | `CSSProperties`         | Inline styles merged over `indicatorStyle` for the active page.                                        |
+
+### `PageNavItem`
+
+| Property    | Type            | Required | Description                                                                                       |
+| ----------- | --------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `title`     | `string`        | Yes      | Button label. An empty title hides that page's button.                                            |
+| `className` | `string`        | No       | CSS class for the button; defaults to `page-nav-button`.                                          |
+| `style`     | `CSSProperties` | No       | Inline styles for the button.                                                                     |
+| `id`        | `number`        | No       | Accepted by the type, but not used for navigation; the item's array position determines its page. |
+
+The 0.2.0 source exports the `FullPageProps` and `PageNavItem` TypeScript types.
+
+### Behavior and limitations
+
+- Pages are sized to `100vw` by `100vh`. For a direct React element child, the
+  library uses its `className`, `style`, and `children` to create the page
+  container; other element props and the child component itself are not
+  preserved. Page width and height are controlled by the library.
+- Scroll handling uses the browser window. Wheel and touch gestures move one
+  page at a time; a one-second lock limits repeated transitions. Scrollable
+  elements inside a page can scroll until they reach their edge.
+- Navigation items and indicators are clickable elements, but currently do
+  not provide built-in keyboard navigation or ARIA button semantics. Consider
+  this accessibility limitation when deciding whether to use the library.
+
+## Development
+
+Development requires Node.js **26.15.0** and npm **11.21.3**. These versions
+apply to this repository's tooling, not to the published browser package.
+
+```bash
+npm ci --ignore-scripts
+npm run build
+npm ci --prefix example --ignore-scripts
+npm start --prefix example
+```
+
+The demo installs a local package copy. After changing the library, rebuild it
+and reinstall the example dependencies before starting or building the demo.
+See the [example README](example/README.md) for details.
+
+```bash
+npm test                              # unit tests, lint, formatting, typecheck, build
+npm run typecheck --prefix example    # demo typecheck
+npm test --prefix example             # demo unit test
+npx playwright install chromium       # once
+npm run build --prefix example        # production demo build
+npm run test:e2e                      # browser tests against the built demo
+```
+
+Run the browser tests after library or demo behavior changes. For an installed
+Google Chrome, use `E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. See the
+[CI/CD guide](docs/ci-cd.md#end-to-end-tests) for more.
+
+## Contributing
 
 Use `feature/*` branches targeting `develop`; promote releases to `master`.
-Pull requests and integration-branch pushes run path-aware GitHub Actions checks.
-See the [CI/CD guide](docs/ci-cd.md) for the audit, required merge check,
-execution scenarios, artifact names, and the unchanged manual deployment process.
-
-```bash
-# Run all library unit and integration tests once
-npm run test:unit -- --watchAll=false --runInBand
-
-# Include coverage for every library module
-npm run test:unit -- --watchAll=false --runInBand --coverage
-
-# Run unit tests, lint and the production build
-npm test
-```
-
-End-to-end tests (Playwright, real Chromium against the built demo) live in
-`e2e/`. Run `npx playwright install chromium` once, then:
-
-```bash
-npm run e2e:build   # build library and demo
-npm run test:e2e    # run e2e (CI runs the same command)
-```
-
-See the [CI/CD guide](docs/ci-cd.md#end-to-end-tests) for details. Agents and
-humans should run these after any behavior change.
-
-Tests use the existing Jest/jsdom runner and React DOM test utilities. They cover
-child filtering, viewport styling, navigation, indicator updates, scroll direction
-and boundaries, scroll locking, lifecycle cleanup and server-side rendering.
-Scroll positions and timers are controlled in tests; no real browser scrolling or
-one-second waits are needed.
+See the [contributor workflow](.github/skills/contributor-workflow/SKILL.md),
+[CI/CD guide](docs/ci-cd.md), and
+[upgrade plan](docs/upgrade-plan.md) for project guidance.
 
 ## License
 
-© [Ibrahim Haouari](https://github.com/Ibrahim-ih)
+The package metadata declares the MIT license. This repository does not
+currently include a license file.

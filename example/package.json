@@ -6,12 +6,12 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "24.22.2",
+      "version": "26.15.0",
       "onFail": "error"
     },
     "packageManager": {
       "name": "npm",
-      "version": "11.21.2",
+      "version": "11.21.3",
       "onFail": "error"
     }
   },
@@ -28,7 +28,7 @@
     "react-syntax-highlighter": "^16.1.2"
   },
   "devDependencies": {
-    "@types/node": "^20.19.43",
+    "@types/node": "^26.6.12",
     "@types/react": "^18.3.12 || ^19.0.0",
     "@types/react-dom": "^18.3.1 || ^19.0.0",
     "@types/react-syntax-highlighter": "^15.5.13",

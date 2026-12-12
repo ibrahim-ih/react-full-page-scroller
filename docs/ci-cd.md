@@ -77,7 +77,9 @@ same result. The CI `build` job runs it after the demo build and uploads
 ```bash
 npm ci
 npx playwright install chromium   # once
-npm run e2e:build                 # library + demo production build
+npm run build
+npm ci --prefix example --ignore-scripts  # refresh the packed local library
+npm run build --prefix example    # production demo build
 npm run test:e2e                  # headless; test:e2e:headed to watch
 ```
 
@@ -122,7 +124,7 @@ release flow; merging into `develop` does not change the default branch.
 
 ## Installation, caching, and versions
 
-- Local development and CI use Node 24.22.2 and npm 11.21.2. `.nvmrc` and
+- Local development and CI use Node 26.15.0 and npm 11.21.3. `.nvmrc` and
   `devEngines` pin and check the local versions; CI installs the same npm version
   after selecting the exact Node patch. These are development requirements, not
   consumer support declarations. The package does not currently declare a Node
@@ -137,8 +139,22 @@ release flow; merging into `develop` does not change the default branch.
   If a future dependency requires an install hook, review this policy explicitly.
 - Node 22's bundled npm 10 was found in the initial hosted run to execute
   `prepare` during `npm pack --ignore-scripts`, rebuilding and polluting the JSON
-  manifest. Node 24's bundled npm 11 honors the flag; verify packaging with the
+  manifest. Node 26's bundled npm 11 honors the flag; verify packaging with the
   bundled npm version when changing toolchains, not just the Node executable.
+- Jest uses `jest.environment.js` with the official
+  `@jest/environment-jsdom-abstract` package and the current `jsdom` release.
+  This avoids the deprecated encoding dependency in Jest's bundled environment.
+- Scoped npm overrides select patched `glob` and `minimatch` releases for Jest
+  and `test-exclude`. These are outside the versions currently requested by
+  those packages: run the full test and coverage checks when updating them,
+  and remove the overrides once their upstream dependencies support patched
+  versions.
+- ESLint 10 uses `eslint-plugin-import-x` and `@eslint-react/eslint-plugin`.
+  The React rules are selected individually to retain applicable checks; the
+  replacement plugin does not offer exact equivalents for every legacy React
+  rule. In particular, lint no longer checks duplicate JSX attributes, React
+  being in scope for JSX, or binding handlers in JSX. TypeScript catches the
+  first two where applicable in the checked TypeScript projects.
 - Cache npm's download cache, not `node_modules`, using both lockfiles as the
   cache key input. Each job still performs a clean deterministic install.
 - First-party Actions are pinned to full commit SHAs with readable release
