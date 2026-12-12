@@ -77,7 +77,9 @@ same result. The CI `build` job runs it after the demo build and uploads
 ```bash
 npm ci
 npx playwright install chromium   # once
-npm run e2e:build                 # library + demo production build
+npm run build
+npm ci --prefix example --ignore-scripts  # refresh the packed local library
+npm run build --prefix example    # production demo build
 npm run test:e2e                  # headless; test:e2e:headed to watch
 ```
 
