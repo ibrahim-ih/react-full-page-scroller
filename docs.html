@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Installation, examples, and API reference for React Full Page Scroller."
+    />
+    <link
+      rel="canonical"
+      href="https://ibrahim-ih.github.io/react-full-page-scroller/docs.html"
+    />
+    <title>React Full Page Scroller | Documentation</title>
+    <style>
+      body {
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+        color: #17263b;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+      }
+      a {
+        color: #174e91;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 1rem;
+        background: #edf2f7;
+      }
+      code {
+        font-family: monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Project links">
+      <a href="./">Interactive demo</a> ·
+      <a href="https://github.com/ibrahim-ih/react-full-page-scroller">
+        GitHub repository
+      </a>
+    </nav>
+    <main>
+      <h1>React Full Page Scroller</h1>
+      <p>
+        Build full-screen, section-by-section scrolling experiences with React.
+        Each direct child becomes a page. Add navigation buttons and customize
+        clickable page indicators.
+      </p>
+      <p>
+        <strong>Version status:</strong> This documentation describes the 0.2.0
+        development source. The currently published npm version is 0.1.6 and has
+        a React 16 peer dependency. The 0.2.0 source supports React 18.3.1 and
+        React 19. Check the
+        <a href="https://www.npmjs.com/package/react-full-page-scroller">
+          npm package
+        </a>
+        before installing.
+      </p>
+      <h2>Installation</h2>
+      <pre><code>npm install react-full-page-scroller</code></pre>
+      <p>This installs the published version, not the 0.2.0 source.</p>
+      <h2>Quick start for the 0.2.0 source</h2>
+      <pre><code>import { FullPage } from 'react-full-page-scroller'
+
+export default function App() {
+  return (
+    &lt;FullPage&gt;
+      &lt;div&gt;First page&lt;/div&gt;
+      &lt;div&gt;Second page&lt;/div&gt;
+    &lt;/FullPage&gt;
+  )
+}</code></pre>
+      <p>
+        Remove the browser's default body margin with
+        <code>body { margin: 0; }</code>.
+      </p>
+      <h2>API</h2>
+      <p>All <code>FullPage</code> props are optional:</p>
+      <ul>
+        <li><code>children</code>: direct children rendered as pages.</li>
+        <li>
+          <code>pageNav</code>: navigation items matched to pages by position.
+        </li>
+        <li><code>indicatorStyle</code>: base styles for page indicators.</li>
+        <li>
+          <code>indicatorStyleActive</code>: styles merged into the active
+          indicator.
+        </li>
+      </ul>
+      <p>
+        A navigation item has a required <code>title</code> and optional
+        <code>className</code>, <code>style</code>, and <code>id</code>.
+        Navigation uses the item's array position, not its <code>id</code>.
+      </p>
+      <h2>Behavior and accessibility</h2>
+      <p>
+        Wheel and touch gestures navigate one page at a time. Nested scrollable
+        content can scroll until it reaches its edge. The built-in navigation
+        and indicators currently lack keyboard navigation and ARIA button
+        semantics.
+      </p>
+      <p>
+        For complete options and examples, see the
+        <a href="https://github.com/ibrahim-ih/react-full-page-scroller#readme">
+          project README </a
+        >.
+      </p>
+    </main>
+  </body>
+</html>
