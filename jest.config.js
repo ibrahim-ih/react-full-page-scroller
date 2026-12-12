@@ -19,7 +19,7 @@ module.exports = {
         '!src/setupTests.ts',
         '!src/test-utils.js'
       ],
-      testEnvironment: 'jsdom',
+      testEnvironment: path.join(rootDir, 'jest.environment.js'),
       setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
       transform: { '^.+\\.[jt]sx?$': babelTransform }
     },
@@ -27,7 +27,7 @@ module.exports = {
       displayName: 'example',
       rootDir: path.join(rootDir, 'example'),
       roots: ['<rootDir>/src'],
-      testEnvironment: 'jsdom',
+      testEnvironment: path.join(rootDir, 'jest.environment.js'),
       moduleNameMapper: {
         '\\.(css|gif|jpe?g|png|svg)$': '<rootDir>/jest.fileMock.js'
       },

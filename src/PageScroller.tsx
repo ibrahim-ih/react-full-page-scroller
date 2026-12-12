@@ -44,6 +44,8 @@ export default class PageScroller extends React.Component<
   componentDidUpdate(): void {
     const lastPageIndex = Math.max(0, this.pages - 1)
     if (this.state.pageIndex > lastPageIndex) {
+      // The guard prevents an update loop when pages are removed.
+      // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
       this.setState({ pageIndex: lastPageIndex })
     }
   }
