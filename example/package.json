@@ -3,21 +3,42 @@
   "homepage": ".",
   "version": "0.0.0",
   "private": true,
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": "11.21.3",
+      "onFail": "error"
+    }
+  },
   "scripts": {
-    "start": "node ../node_modules/react-scripts/bin/react-scripts.js start",
-    "build": "node ../node_modules/react-scripts/bin/react-scripts.js build",
-    "test": "node ../node_modules/react-scripts/bin/react-scripts.js test",
-    "eject": "node ../node_modules/react-scripts/bin/react-scripts.js eject"
+    "start": "vite",
+    "build": "vite build",
+    "test": "jest --config ../jest.config.js --selectProjects example --watchAll=false",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "react": "file:../node_modules/react",
-    "react-dom": "file:../node_modules/react-dom",
+    "react": "^18.3.1 || ^19.0.0",
+    "react-dom": "^18.3.1 || ^19.0.0",
     "react-full-page-scroller": "file:..",
-    "react-scripts": "file:../node_modules/react-scripts",
-    "react-syntax-highlighter": "^15.4.4"
+    "react-syntax-highlighter": "^16.1.2"
   },
   "devDependencies": {
-    "@babel/plugin-syntax-object-rest-spread": "^7.8.3"
+    "@types/node": "^26.6.12",
+    "@types/react": "^18.3.12 || ^19.0.0",
+    "@types/react-dom": "^18.3.1 || ^19.0.0",
+    "@types/react-syntax-highlighter": "^15.5.13",
+    "@vitejs/plugin-react": "^6.2.1",
+    "autoprefixer": "^10.6.2",
+    "browserslist": "^4.29.5",
+    "browserslist-to-esbuild": "^2.1.1",
+    "postcss": "^8.5.32",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.6"
   },
   "browserslist": [
     ">0.2%",

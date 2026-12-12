@@ -12,11 +12,11 @@ Run commands from the repository root:
 - `npm test` runs the unit tests, ESLint, and the package build.
 - For a focused check, use `npm run test:unit`, `npm run test:lint`, or `npm run test:build`.
 
-There is no TypeScript compiler or typecheck script configured in this repository. Do not report a typecheck as passing; mention it as unavailable when relevant.
+The project uses TypeScript and `npm test` runs the configured typecheck. Report typecheck results when relevant.
 
 ## Code and test conventions
 
-The current source is JavaScript and uses React class components. Preserve that architecture and the surrounding style; if a change introduces TypeScript, use typed class components rather than converting components to function components.
+The current source is TypeScript and includes React class components. Preserve the existing component architecture and style; do not convert class components to function components.
 
 Put new tests under `src/__tests__/`. The existing `src/index.test.js` is a legacy test location and should not be moved for unrelated changes.
 
@@ -38,4 +38,4 @@ Follow Semantic Versioning using the package version in `package.json`:
 - Minor (`0.x.0`) for backward-compatible features.
 - Major (`x.0.0`) for breaking changes.
 
-Before a release, run `npm test`, update the version in `package.json` and `package-lock.json`, and prepare release notes describing the changes and compatibility impact. Create a matching `vX.Y.Z` Git tag and publish using the repository's configured GitHub Packages registry only when authorized. Verify the release and package are available afterward; do not assume a release automation workflow exists.
+Before a release, run `npm test`, update the version in `package.json` and `package-lock.json`, and prepare release notes describing the changes and compatibility impact. After promotion to `master` and explicit authorization, publish a GitHub release with a matching bare `X.Y.Z` tag. The npm trusted publishing workflow verifies the release and publishes the tested package to npm; follow the release procedure in `docs/ci-cd.md` and verify the release and package afterward.

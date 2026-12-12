@@ -11,9 +11,9 @@ Before this change:
 
 - No checked-in GitHub Actions workflows or stable required CI check existed.
   The only CI file was `.travis.yml`, targeting end-of-life Node 10 and 12.
-- The library uses npm, Create React App's Jest runner, ESLint, TypeScript, and
-  microbundle. The demo has its own lockfile and links the library and React
-  toolchain from the parent directory; it is not an independent npm workspace.
+- The library used npm, Create React App's Jest runner, ESLint, TypeScript, and
+  microbundle. The demo had its own lockfile and linked the library and React
+  toolchain from the parent directory; it was not an independent npm workspace.
 - `npm ci` runs the root `prepare` build. Running `npm test` afterwards builds
   again. Repeating that approach in parallel jobs would also build during lint
   and test installation.
@@ -21,14 +21,21 @@ Before this change:
   failure summary, coverage retention, or verified package artifact.
 - `npm run deploy` installs/builds the demo and publishes to `gh-pages`.
   GitHub Pages currently serves `/` from that branch using legacy branch builds.
-  The package's existing registry configuration is not changed by this PR.
 - The session could read Pages configuration but could not inspect branch
   protection or Actions policy settings (HTTP 403). Existing enforcement and
   organization action restrictions therefore remain unverified.
 
 ## Architecture
 
-One workflow, `.github/workflows/ci.yml`, owns validation and distributable output:
+The library uses Vite library mode for `dist/index.js` and
+`dist/index.modern.js`, with `tsc` emitting declarations. The demo uses Vite
+with React deduplication and installs a packed local `file:..` library copy;
+its `install-links` setting keeps the library's development dependencies out of
+the demo tree. The library keeps Vite's widely available browser baseline, and
+the demo derives its JavaScript and CSS targets from its existing browserslist.
+
+The reusable `.github/workflows/ci.yml` workflow owns validation and
+distributable output:
 
 ```text
 Detect changes
@@ -36,41 +43,65 @@ Detect changes
   +-- Validate source: ESLint and library typecheck
   +-- Test library: Jest and coverage
   +-- Build library and verify demo:
-      library build -> locked demo install -> demo typecheck -> demo test
-      -> demo build -> verify/package library -> upload artifacts
+      library build -> locked demo install -> demo typecheck -> demo Jest project
+      -> demo build -> Playwright e2e on the built demo
+      -> verify/package library -> upload artifacts
 All selected jobs -> CI checks (stable required merge gate)
 ```
 
 Independent jobs run in parallel. Demo verification stays with the build job
-because `file:..` imports the built library, and its dependencies reference the
-root toolchain. Splitting each short demo step into a separate job would require
-more cold installs and artifact transfers. There is one library build, not a
-build in every job or another build during packaging. A small composite action
-shares the Node/cache/install setup; a reusable workflow or large matrix would
-add little value to this single-package repository.
+because `file:..` consumes the library build output and its Jest project uses
+the root Jest configuration. Splitting each short demo step into a separate job
+would require more cold installs and artifact transfers. There is one library
+build, not a build in every job or another build during packaging. A small
+composite action shares the Node/cache/install setup. The publishing workflow
+calls CI on the release commit and consumes its verified package artifact.
 
-Deployment and package publishing remain explicit maintainer operations, outside
-read-only CI. CI never publishes a package, pushes `gh-pages`, or changes Pages
-settings. This preserves current production behavior rather than introducing an
-unapproved release policy. A published GitHub release verifies the tagged source
-and produces artifacts; it does not publish to a registry.
+CI itself never publishes a package, pushes `gh-pages`, or changes Pages
+settings. Publishing a stable GitHub release triggers the separate npm workflow
+after full verification; prereleases and manual CI runs do not publish.
+
+## End-to-end tests
+
+`e2e/demo.spec.ts` drives the production demo (`example/build`, served by
+`e2e/serve-demo.js`) in a real Chromium browser with Playwright. It covers page
+layout, nav buttons, mouse-wheel paging in both directions, first/last page
+boundaries, the one-second scroll lock, and absence of console errors. The
+config (`playwright.config.ts`) fixes browser, 1280x720 viewport, a single
+worker, no retries and a local static server, so humans, agents and CI get the
+same result. The CI `build` job runs it after the demo build and uploads
+`e2e-report-<run_id>-<run_attempt>` (HTML report, traces, failure screenshots).
+
+```bash
+npm ci
+npx playwright install chromium   # once
+npm run build
+npm ci --prefix example --ignore-scripts  # refresh the packed local library
+npm run build --prefix example    # production demo build
+npm run test:e2e                  # headless; test:e2e:headed to watch
+```
+
+If the browser download is unavailable, use an installed Chrome with
+`E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. e2e is not part of `npm test`
+because it needs a browser; run it for any change to library or demo behavior.
 
 ## Triggers and expected scenarios
 
-| Event or change | Expected execution |
-| --- | --- |
-| Any opened/reopened/synchronized PR, including forks and release/hotfix PRs | Detect changes, run relevant jobs, always report `CI checks`; no secrets or deployment |
-| Library source, tests, root dependency or configuration changes | Source validation, library tests, library build, demo verification, package and demo artifacts |
-| Only `example/**` changes | Source validation and library/demo build verification; skip unrelated library unit tests |
-| Only Markdown, `docs/**`, or license changes | Detection and successful `CI checks` only; no dependency install |
-| Anything under `.github/**` changes | All jobs, including workflow lint and change-detector regression tests |
-| Merge or direct push to `develop` or `master` | Check the complete before/after push diff; run relevant jobs against the resulting integration commit |
-| Push to a feature, release, or hotfix branch | No duplicate push run; its open PR gets checked instead |
-| New integration branch with an all-zero previous SHA | Full verification rather than an invalid comparison |
-| Published GitHub release | Full verification of the tag, including automation and package entry points; no deployment |
-| Manual Actions dispatch | Full verification of the selected ref, without publishing |
-| New commits on an open PR | Cancel outdated runs for that PR |
-| Overlapping integration/release runs | Do not cancel them; preserve post-merge and release evidence |
+| Event or change                                                             | Expected execution                                                                                    |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Any opened/reopened/synchronized PR, including forks and release/hotfix PRs | Detect changes, run relevant jobs, always report `CI checks`; no secrets or deployment                |
+| Library source, tests, root dependency or configuration changes             | Source validation, library tests, library build, demo verification, package and demo artifacts        |
+| Only `example/**` changes                                                   | Source validation and library/demo build verification; skip unrelated library unit tests              |
+| Only Markdown, `docs/**`, or license changes                                | Detection and successful `CI checks` only; no dependency install                                      |
+| Anything under `.github/**` changes                                         | All jobs, including workflow lint and change-detector regression tests                                |
+| Merge or direct push to `develop` or `master`                               | Check the complete before/after push diff; run relevant jobs against the resulting integration commit |
+| Push to a feature, release, or hotfix branch                                | No duplicate push run; its open PR gets checked instead                                               |
+| New integration branch with an all-zero previous SHA                        | Full verification rather than an invalid comparison                                                   |
+| Published stable GitHub release                                             | Full verification, then npm publication of the verified package if the release checks pass            |
+| Published prerelease                                                        | Full verification without npm publication                                                             |
+| Manual Actions dispatch                                                     | Full verification of the selected ref, without publishing                                             |
+| New commits on an open PR                                                   | Cancel outdated runs for that PR                                                                      |
+| Overlapping integration/release runs                                        | Do not cancel them; preserve post-merge and release evidence                                          |
 
 PR comparison uses the merge base of the base/head commits, not the last commit
 or a two-dot comparison that includes unrelated base-branch changes. Push
@@ -82,8 +113,7 @@ explicitly. There is no API pagination limit or third-party path-filter action.
 
 There are deliberately no workflow-level `paths` filters: otherwise a docs-only
 PR could leave a required check pending forever. Feature pushes are excluded
-while PR and post-merge checks remain distinct and necessary. Tag pushes do not
-duplicate the release-published run. Non-PR concurrency groups include the run ID
+while PR and post-merge checks remain distinct and necessary. Tag pushes do not trigger CI. Non-PR concurrency groups include the run ID
 so GitHub cannot replace an older pending integration/release run in the group.
 
 Release/manual triggers and Dependabot configuration become fully available
@@ -92,8 +122,14 @@ release flow; merging into `develop` does not change the default branch.
 
 ## Installation, caching, and versions
 
-- CI uses Node 24 (bundled npm 11) on GitHub-hosted Ubuntu. This is a validated CI toolchain, not
-  a change to the package's advertised Node engine range.
+- Local development and CI use Node 26.15.0 and npm 11.21.3. `.nvmrc` and
+  `devEngines` pin and check the local versions; CI installs the same npm version
+  after selecting the exact Node patch. These are development requirements, not
+  consumer support declarations. The package does not currently declare a Node
+  engine range for consumers.
+- CI installs the pinned npm outside the checkout before restoring the npm
+  cache: `setup-node` queries npm for its cache directory, and the bundled npm
+  may not satisfy this project's strict `devEngines` requirement.
 - `npm ci --ignore-scripts --no-audit --no-fund` respects each checked-in lockfile.
   Skipping lifecycle scripts prevents the root `prepare` build and demo-linked
   package preparation from silently rebuilding. Both clean installs and all
@@ -101,10 +137,25 @@ release flow; merging into `develop` does not change the default branch.
   If a future dependency requires an install hook, review this policy explicitly.
 - Node 22's bundled npm 10 was found in the initial hosted run to execute
   `prepare` during `npm pack --ignore-scripts`, rebuilding and polluting the JSON
-  manifest. Node 24's bundled npm 11 honors the flag; verify packaging with the
+  manifest. Node 26's bundled npm 11 honors the flag; verify packaging with the
   bundled npm version when changing toolchains, not just the Node executable.
+- Jest uses `jest.environment.js` with the official
+  `@jest/environment-jsdom-abstract` package and the current `jsdom` release.
+  This avoids the deprecated encoding dependency in Jest's bundled environment.
+- Scoped npm overrides select patched `glob` and `minimatch` releases for Jest
+  and `test-exclude`. These are outside the versions currently requested by
+  those packages: run the full test and coverage checks when updating them,
+  and remove the overrides once their upstream dependencies support patched
+  versions.
+- ESLint 10 uses `eslint-plugin-import-x` and `@eslint-react/eslint-plugin`.
+  The React rules are selected individually to retain applicable checks; the
+  replacement plugin does not offer exact equivalents for every legacy React
+  rule. In particular, lint no longer checks duplicate JSX attributes, React
+  being in scope for JSX, or binding handlers in JSX. TypeScript catches the
+  first two where applicable in the checked TypeScript projects.
 - Cache npm's download cache, not `node_modules`, using both lockfiles as the
   cache key input. Each job still performs a clean deterministic install.
+  Release verification does not restore the cache.
 - First-party Actions are pinned to full commit SHAs with readable release
   comments. Weekly grouped Dependabot PRs update Actions on `develop`, including
   the composite action. `actionlint` is pinned to `v1.7.11`; review its version
@@ -118,9 +169,10 @@ release flow; merging into `develop` does not change the default branch.
 
 ## Security and merge enforcement
 
-All workflow jobs have only `contents: read`; checkout does not persist Git
-credentials. There is no `pull_request_target`, privileged follow-on workflow,
-deployment token, or repository secret in CI. Event values are passed through
+CI jobs have only `contents: read`; checkout does not persist Git credentials.
+The separate publish job additionally receives `id-token: write` for npm
+trusted publishing. There is no `pull_request_target`, deployment token, or
+repository secret in CI. Event values are passed through
 environment variables instead of interpolated into executable shell code.
 Fork PRs use the same unprivileged checks, subject to GitHub's fork approval
 policy. Maintainers should review workflow and lockfile changes carefully.
@@ -136,19 +188,19 @@ before enabling the required check for queued merges.
 
 ## Naming conventions
 
-| Surface | Convention |
-| --- | --- |
-| Branches | `feature/<kebab-case-topic>` from/to `develop`; `fix/<topic>` for normal fixes into `develop` |
-| Release branches | Preserve `release/<version>`; promote tested releases to `master` and back-merge to `develop` |
-| Production hotfixes | `hotfix/<topic>` from `master`, reviewed into `master`, then back-merged to `develop` |
-| Workflow files | Lowercase kebab-case `.yml`; keep `ci.yml` for the single validation pipeline |
-| Workflow/job/step names | Short descriptive names; stable job ID `checks` and display name `CI checks` |
-| Composite actions | `.github/actions/<kebab-case-purpose>/action.yml` |
-| Environment variables | Uppercase snake case, e.g. `CI`, `BASE_SHA`, `HEAD_SHA`, `FULL_CHECK` |
-| Future secrets | Uppercase purpose-specific names; environment-scoped where possible; never reuse an all-purpose PAT |
-| Artifacts | `<purpose>-<run_id>-<run_attempt>` to distinguish runs and reruns |
-| Build outputs | Preserve `dist/` and `example/build/`; do not commit generated output to source branches |
-| Release tags | Preserve the existing bare semantic version style; do not silently introduce a `v` prefix |
+| Surface                 | Convention                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Branches                | `feature/<kebab-case-topic>` from/to `develop`; `fix/<topic>` for normal fixes into `develop`       |
+| Release branches        | Preserve `release/<version>`; promote tested releases to `master` and back-merge to `develop`       |
+| Production hotfixes     | `hotfix/<topic>` from `master`, reviewed into `master`, then back-merged to `develop`               |
+| Workflow files          | Lowercase kebab-case `.yml`; keep `ci.yml` for the single validation pipeline                       |
+| Workflow/job/step names | Short descriptive names; stable job ID `checks` and display name `CI checks`                        |
+| Composite actions       | `.github/actions/<kebab-case-purpose>/action.yml`                                                   |
+| Environment variables   | Uppercase snake case, e.g. `CI`, `BASE_SHA`, `HEAD_SHA`, `FULL_CHECK`                               |
+| Future secrets          | Uppercase purpose-specific names; environment-scoped where possible; never reuse an all-purpose PAT |
+| Artifacts               | `<purpose>-<run_id>-<run_attempt>` to distinguish runs and reruns                                   |
+| Build outputs           | Preserve `dist/` and `example/build/`; do not commit generated output to source branches            |
+| Release tags            | Preserve the existing bare semantic version style; do not silently introduce a `v` prefix           |
 
 Artifacts expire after seven days:
 `library-coverage-<run_id>-<run_attempt>`, `library-package-<run_id>-<run_attempt>`,
@@ -177,9 +229,31 @@ Do not add an automatic `GITHUB_TOKEN` push as a shortcut: token-authenticated
 pushes do not trigger legacy Pages builds. Automated demo deployment needs an
 explicit decision between migrating Pages to an Actions source with a protected
 deployment environment, or retaining branch-based deployment with an appropriate
-credential. Registry publishing also needs confirmation of the intended registry,
-package scope, version/tag policy, credentials or trusted publishing, and release
-approval requirements. No publishing token is needed for this CI implementation.
+credential.
+
+### npm release
+
+The package publishes to the public npm registry through
+`.github/workflows/publish-npm.yml` using
+[trusted publishing](https://docs.npmjs.com/trusted-publishers/), without an npm
+token. Configure the package's GitHub Actions trusted publisher with owner
+`ibrahim-ih`, repository `react-full-page-scroller`, workflow filename
+`publish-npm.yml`, no environment, and direct `npm publish` allowed. Enable it
+when the first publication is ready; npm requires the first successful
+publication within two days of creating the connection.
+
+After review and an authorized promotion to `master`, wait for CI to pass.
+With explicit release approval, publish a stable GitHub release on the reviewed
+commit, using the exact bare `package.json` version as its tag (for example
+`0.2.1`). The workflow runs full CI, checks the tag and `master` ancestry, and
+publishes the tested `.tgz` with npm provenance. The publish job does not check
+out or run release source and has no dependency cache or long-lived registry
+credential. If rerunning a failed
+workflow, rerun all jobs so the package artifact belongs to the current attempt.
+Confirm the workflow, version and provenance on npm after publication.
+
+This workflow does not deploy GitHub Pages. Deploy the reviewed demo separately
+when authorized.
 
 ## Validation and benefits
 
@@ -209,7 +283,7 @@ Files changed or created:
 
 Remaining administrator/maintainer decisions: enable the required merge gate,
 verify allowed Actions and fork approval policies, disable any externally enabled
-Travis integration, choose automated deployment/publishing policies, establish a
+Travis integration, choose an automated demo deployment policy, establish a
 supported runtime matrix (the old `node >=10` claim is not certified by Node 24
 CI), and evaluate application dependency upgrades separately. No production
 deployment or registry upload was performed as part of this audit.
