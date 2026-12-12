@@ -1,10 +1,10 @@
 import js from '@eslint/js'
 import prettier from 'eslint-config-prettier/flat'
-import importPlugin from 'eslint-plugin-import'
+import importPlugin from 'eslint-plugin-import-x'
 import jestPlugin from 'eslint-plugin-jest'
 import nodePlugin from 'eslint-plugin-n'
 import promisePlugin from 'eslint-plugin-promise'
-import reactPlugin from 'eslint-plugin-react'
+import reactPlugin from '@eslint-react/eslint-plugin'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
@@ -24,10 +24,6 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ...reactPlugin.configs.flat.recommended,
-    files: ['**/*.{js,jsx,ts,tsx}']
-  },
-  {
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       globals: {
@@ -45,12 +41,8 @@ export default tseslint.config(
       import: importPlugin,
       jest: jestPlugin,
       n: nodePlugin,
-      promise: promisePlugin
-    },
-    settings: {
-      react: {
-        version: '18.3'
-      }
+      promise: promisePlugin,
+      '@eslint-react': reactPlugin
     },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
@@ -82,22 +74,17 @@ export default tseslint.config(
       ],
       'no-use-before-define': 'off',
       'promise/param-names': 'error',
-      'react/jsx-fragments': 'off',
-      'react/jsx-handler-names': 'off',
-      'react/jsx-no-bind': [
-        'error',
-        {
-          allowArrowFunctions: true,
-          allowBind: false,
-          ignoreRefs: true
-        }
-      ],
-      'react/no-did-update-set-state': 'error',
-      'react/no-deprecated': 'off',
-      'react/no-unknown-property': 'error',
-      'react/no-unused-prop-types': 'off',
-      'react/prop-types': 'off',
-      'react/react-in-jsx-scope': 'error'
+      '@eslint-react/no-missing-component-display-name': 'error',
+      '@eslint-react/no-missing-key': 'error',
+      '@eslint-react/jsx-no-comment-textnodes': 'error',
+      '@eslint-react/jsx-no-children-prop': 'error',
+      '@eslint-react/no-direct-mutation-state': 'error',
+      '@eslint-react/no-set-state-in-component-did-update': 'error',
+      '@eslint-react/dom-no-dangerously-set-innerhtml-with-children': 'error',
+      '@eslint-react/dom-no-find-dom-node': 'error',
+      '@eslint-react/dom-no-render-return-value': 'error',
+      '@eslint-react/dom-no-unsafe-target-blank': 'error',
+      '@eslint-react/dom-no-unknown-property': 'error'
     }
   },
   {
