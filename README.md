@@ -161,7 +161,7 @@ The 0.2.0 source exports the `FullPageProps` and `PageNavItem` TypeScript types.
 
 ## Development
 
-Development requires Node.js **24.22.2** and npm **11.21.2**. These versions
+Development requires Node.js **26.15.0** and npm **11.21.3**. These versions
 apply to this repository's tooling, not to the published browser package.
 
 ```bash
