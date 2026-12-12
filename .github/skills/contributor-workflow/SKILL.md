@@ -38,4 +38,4 @@ Follow Semantic Versioning using the package version in `package.json`:
 - Minor (`0.x.0`) for backward-compatible features.
 - Major (`x.0.0`) for breaking changes.
 
-Before a release, run `npm test`, update the version in `package.json` and `package-lock.json`, and prepare release notes describing the changes and compatibility impact. Create a matching `vX.Y.Z` Git tag and publish using the repository's configured GitHub Packages registry only when authorized. Verify the release and package are available afterward; do not assume a release automation workflow exists.
+Before a release, run `npm test`, update the version in `package.json` and `package-lock.json`, and prepare release notes describing the changes and compatibility impact. After promotion to `master` and explicit authorization, publish a GitHub release with a matching bare `X.Y.Z` tag. The npm trusted publishing workflow verifies the release and publishes the tested package to npm; follow the release procedure in `docs/ci-cd.md` and verify the release and package afterward.

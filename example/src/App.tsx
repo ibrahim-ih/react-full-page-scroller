@@ -124,11 +124,11 @@ export default function App() {
                 Every child becomes a full-screen page.
               </p>
               <div className='install-command'>
-                <span>$</span> npm install react-full-page-scroller
+                <span>$</span> npm install react-full-page-scroller@^0.2.1
               </div>
               <p className='version-note'>
-                This demo showcases the 0.2.0 development source. The published
-                npm version may differ.
+                This demo showcases version 0.2.1. Check npm for its
+                availability before installing.
               </p>
               <a className='github-link' href='./docs.html'>
                 Read the documentation

@@ -55,7 +55,7 @@ test('provides documentation without JavaScript', async ({
     await expect(page).toHaveURL(/\/docs\.html$/)
     await expect(page.getByRole('heading', { name: 'API' })).toBeVisible()
     await expect(
-      page.getByText('The currently published npm version')
+      page.getByText(/This documentation describes version/)
     ).toBeVisible()
     await expect(page.getByText('indicatorStyleActive')).toBeVisible()
   } finally {

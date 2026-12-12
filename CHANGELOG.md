@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.1 - Unreleased
+
+### Added
+
+- Interactive demo and HTML API documentation for navigation and indicator options.
+- npm trusted publishing with provenance for authorized GitHub releases.
+
+### Changed
+
+- Support React `^18.3.1 || ^19.0.0`, replacing the React 16 peer dependency in
+  the last npm release, 0.1.6. Applications using older React versions must upgrade.
+- Refresh the package metadata, documentation, build tooling, and CI checks.
+
+### Fixed
+
+- Prevent transient page overscroll during wheel and touch navigation while
+  preserving scrolling inside nested content.
+
 ## 0.2.0 - 2026-11-05
 
 ### Added
