@@ -126,6 +126,13 @@ export default function App() {
               <div className='install-command'>
                 <span>$</span> npm install react-full-page-scroller
               </div>
+              <p className='version-note'>
+                This demo showcases the 0.2.0 development source. The published
+                npm version may differ.
+              </p>
+              <a className='github-link' href='./docs.html'>
+                Read the documentation
+              </a>
               <a
                 className='github-link'
                 href='https://github.com/ibrahim-ih/react-full-page-scroller'

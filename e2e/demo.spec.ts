@@ -37,6 +37,41 @@ test('has no console errors or failed requests on load', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+test('provides documentation without JavaScript', async ({
+  browser,
+  baseURL
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false
+  })
+  try {
+    const page = await context.newPage()
+    await page.goto('/')
+    await expect(
+      page.getByRole('heading', { name: 'React Full Page Scroller' })
+    ).toBeVisible()
+    await page.getByRole('link', { name: 'Read the documentation' }).click()
+    await expect(page).toHaveURL(/\/docs\.html$/)
+    await expect(page.getByRole('heading', { name: 'API' })).toBeVisible()
+    await expect(
+      page.getByText('The currently published npm version')
+    ).toBeVisible()
+    await expect(page.getByText('indicatorStyleActive')).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
+test('keeps the hero links clear on a short screen', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 660 })
+  await expect(
+    page.getByRole('link', { name: 'Read the documentation' })
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View on GitHub' })).toBeVisible()
+  await expect(page.locator('.page-hint')).toBeHidden()
+})
+
 test('navigation buttons jump to the matching page', async ({ page }) => {
   await page
     .locator('.page-nav')

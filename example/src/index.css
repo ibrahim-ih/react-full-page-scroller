@@ -112,6 +112,13 @@ h2 em {
   color: #d4ff70;
 }
 
+.version-note {
+  max-width: 470px;
+  color: #becbda;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .github-link {
   display: block;
   width: fit-content;
@@ -120,6 +127,10 @@ h2 em {
   font-weight: 600;
   text-decoration-color: #d4ff70;
   text-underline-offset: 6px;
+}
+
+.github-link + .github-link {
+  margin-top: 16px;
 }
 
 .hero-art {
@@ -202,6 +213,12 @@ h2 em {
 
 .page-hint span {
   color: #d4ff70;
+}
+
+@media (max-height: 800px) {
+  .page-hint {
+    display: none;
+  }
 }
 
 .property-list {

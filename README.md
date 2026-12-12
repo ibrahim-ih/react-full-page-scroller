@@ -5,7 +5,7 @@ Build full-screen, section-by-section scrolling experiences with React.
 [![npm version](https://img.shields.io/npm/v/react-full-page-scroller)](https://www.npmjs.com/package/react-full-page-scroller)
 [![CI](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml)
 
-[Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [API](#api) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
+[Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
 > **Version status:** This README describes the 0.2.0 source on the development
 > branch. At the time of writing, npm `latest` is **0.1.6**, which has a React 16 peer
@@ -197,5 +197,4 @@ See the [contributor workflow](.github/skills/contributor-workflow/SKILL.md),
 
 ## License
 
-The package metadata declares the MIT license. This repository does not
-currently include a license file.
+MIT. See [LICENSE](LICENSE).
