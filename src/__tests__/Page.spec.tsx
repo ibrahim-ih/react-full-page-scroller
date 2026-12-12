@@ -13,11 +13,15 @@ describe('Page', () => {
     )
 
     expect(container.firstElementChild).toHaveClass('content')
-    expect(container.firstElementChild).toHaveStyle({
-      height: '100vh',
-      width: '100vw',
-      color: 'rgb(255, 0, 0)'
-    })
+    expect(container.firstElementChild).toHaveAttribute(
+      'style',
+      expect.stringContaining('height: 100vh')
+    )
+    expect(container.firstElementChild).toHaveAttribute(
+      'style',
+      expect.stringContaining('width: 100vw')
+    )
+    expect(container.firstElementChild).toHaveStyle({ color: 'rgb(255, 0, 0)' })
     expect(screen.getByRole('heading', { name: 'Page content' })).toBeVisible()
   })
 

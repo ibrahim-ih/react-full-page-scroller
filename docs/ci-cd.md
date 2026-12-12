@@ -138,6 +138,20 @@ release flow; merging into `develop` does not change the default branch.
   `prepare` during `npm pack --ignore-scripts`, rebuilding and polluting the JSON
   manifest. Node 26's bundled npm 11 honors the flag; verify packaging with the
   bundled npm version when changing toolchains, not just the Node executable.
+- Jest uses `jest.environment.js` with the official
+  `@jest/environment-jsdom-abstract` package and the current `jsdom` release.
+  This avoids the deprecated encoding dependency in Jest's bundled environment.
+- Scoped npm overrides select patched `glob` and `minimatch` releases for Jest
+  and `test-exclude`. These are outside the versions currently requested by
+  those packages: run the full test and coverage checks when updating them,
+  and remove the overrides once their upstream dependencies support patched
+  versions.
+- ESLint 10 uses `eslint-plugin-import-x` and `@eslint-react/eslint-plugin`.
+  The React rules are selected individually to retain applicable checks; the
+  replacement plugin does not offer exact equivalents for every legacy React
+  rule. In particular, lint no longer checks duplicate JSX attributes, React
+  being in scope for JSX, or binding handlers in JSX. TypeScript catches the
+  first two where applicable in the checked TypeScript projects.
 - Cache npm's download cache, not `node_modules`, using both lockfiles as the
   cache key input. Each job still performs a clean deterministic install.
 - First-party Actions are pinned to full commit SHAs with readable release
