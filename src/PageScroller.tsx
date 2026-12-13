@@ -8,6 +8,7 @@ import type { PageProps } from './Page'
 type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
   scrollLockDuration?: number
   keyboardNavigation?: boolean
+  respectReducedMotion?: boolean
 }
 
 interface PageScrollerState {
@@ -241,7 +242,19 @@ export default class PageScroller extends React.Component<
         this.scroll(winHeight, pageIndex + 1)
       }
     } else {
-      window.scrollTo(0, this.pageTop(winHeight, pageIndex))
+      this.scrollWindowTo(this.pageTop(winHeight, pageIndex))
+    }
+  }
+
+  private scrollWindowTo = (top: number): void => {
+    if (
+      this.props.respectReducedMotion &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      window.scrollTo({ left: 0, top, behavior: 'instant' })
+    } else {
+      window.scrollTo(0, top)
     }
   }
 
@@ -258,7 +271,7 @@ export default class PageScroller extends React.Component<
   }
 
   private scroll = (winHeight: number, pageIndex: number): void => {
-    window.scrollTo(0, this.pageTop(winHeight, pageIndex))
+    this.scrollWindowTo(this.pageTop(winHeight, pageIndex))
     if (this.scrollLocker !== null) {
       clearTimeout(this.scrollLocker)
     }
@@ -334,8 +347,13 @@ export default class PageScroller extends React.Component<
   }
 
   render(): React.ReactElement {
-    const { scrollLockDuration, keyboardNavigation, onKeyDown, ...divProps } =
-      this.props
+    const {
+      scrollLockDuration,
+      keyboardNavigation,
+      respectReducedMotion,
+      onKeyDown,
+      ...divProps
+    } = this.props
     if (
       scrollLockDuration !== undefined &&
       (!Number.isFinite(scrollLockDuration) ||

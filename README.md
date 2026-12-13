@@ -138,6 +138,7 @@ All props are optional.
 | `keyboardNavigationLabel` | `string`                         | **Unreleased.** Accessible region name; defaults to `Full page navigation`.                            |
 | `accessibleNavigation`    | `boolean`                        | **Unreleased.** Render semantic navigation buttons; defaults to `false`.                               |
 | `getPageIndicatorLabel`   | `(pageNumber: number) => string` | **Unreleased.** Localize indicator names using a one-based page number.                                |
+| `respectReducedMotion`    | `boolean`                        | **Unreleased.** Honor reduced-motion preference for library-driven scrolling; defaults to `false`.     |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
 milliseconds. Invalid values throw a `RangeError`. It controls the delay before
@@ -216,6 +217,26 @@ CSS. When indicator styles are omitted in this mode, indicators default to
 24-by-24-pixel dots with a 40-pixel-wide active dot and a black-and-white
 outline.
 
+#### Reduced motion
+
+The unreleased `respectReducedMotion` option makes library-driven window
+navigation instant when the browser reports `prefers-reduced-motion: reduce`,
+even if the page uses `scroll-behavior: smooth`. The preference is checked on
+each navigation, so changes take effect without remounting. If `matchMedia` is
+unavailable, existing scroll behavior is retained.
+
+```jsx
+<FullPage accessibleNavigation keyboardNavigation respectReducedMotion>
+  <div>First page</div>
+  <div>Second page</div>
+</FullPage>
+```
+
+This affects only window scrolling initiated by the library, not native
+scrolling or animations and transitions supplied by the application. Use the
+`prefers-reduced-motion` CSS media query for those. The scroll lock duration
+is unchanged.
+
 ### `PageNavItem`
 
 | Property    | Type            | Required | Description                                                                                       |
@@ -242,8 +263,9 @@ Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
   elements inside a page can scroll until they reach their edge.
 - In 0.2.1, navigation items and indicators are clickable elements without
   keyboard or ARIA button semantics. The unreleased `accessibleNavigation`
-  option provides semantic controls, but reduced-motion support and manual
-  screen-reader validation remain outstanding.
+  option provides semantic controls, and `respectReducedMotion` opts
+  library-driven scrolling into reduced motion. Manual screen-reader
+  validation remains outstanding.
 
 ## Development
 

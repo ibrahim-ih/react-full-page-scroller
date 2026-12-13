@@ -12,6 +12,7 @@
   native window scrolling outside explicit page-navigation gestures.
 - Opt-in semantic navigation buttons with current-page state and localizable
   indicator labels.
+- Opt-in reduced-motion support for library-driven window scrolling.
 
 ## 0.2.1
 
