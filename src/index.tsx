@@ -19,6 +19,7 @@ export interface FullPageProps {
   accessibleNavigation?: boolean
   getPageIndicatorLabel?: (pageNumber: number) => string
   respectReducedMotion?: boolean
+  realignOnResize?: boolean
 }
 
 export const FullPage = ({
@@ -32,7 +33,8 @@ export const FullPage = ({
   keyboardNavigationLabel = 'Full page navigation',
   accessibleNavigation = false,
   getPageIndicatorLabel,
-  respectReducedMotion = false
+  respectReducedMotion = false,
+  realignOnResize = false
 }: FullPageProps): React.ReactElement | null => {
   const pageNav = pageNavProp ?? []
   const resolvedIndicatorStyle: React.CSSProperties | undefined =
@@ -79,6 +81,7 @@ export const FullPage = ({
       scrollLockDuration={scrollLockDuration}
       keyboardNavigation={keyboardNavigation}
       respectReducedMotion={respectReducedMotion}
+      realignOnResize={realignOnResize}
       tabIndex={keyboardNavigation ? 0 : undefined}
       role={keyboardNavigation ? 'region' : undefined}
       aria-label={keyboardNavigation ? keyboardNavigationLabel : undefined}

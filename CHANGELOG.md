@@ -13,6 +13,7 @@
 - Opt-in semantic navigation buttons with current-page state and localizable
   indicator labels.
 - Opt-in reduced-motion support for library-driven window scrolling.
+- Opt-in active-page realignment when viewport height changes.
 
 ## 0.2.1
 

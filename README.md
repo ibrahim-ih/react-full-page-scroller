@@ -139,6 +139,7 @@ All props are optional.
 | `accessibleNavigation`    | `boolean`                        | **Unreleased.** Render semantic navigation buttons; defaults to `false`.                               |
 | `getPageIndicatorLabel`   | `(pageNumber: number) => string` | **Unreleased.** Localize indicator names using a one-based page number.                                |
 | `respectReducedMotion`    | `boolean`                        | **Unreleased.** Honor reduced-motion preference for library-driven scrolling; defaults to `false`.     |
+| `realignOnResize`         | `boolean`                        | **Unreleased.** Realign the active page when viewport height changes; defaults to `false`.             |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
 milliseconds. Invalid values throw a `RangeError`. It controls the delay before
@@ -236,6 +237,19 @@ This affects only window scrolling initiated by the library, not native
 scrolling or animations and transitions supplied by the application. Use the
 `prefers-reduced-motion` CSS media query for those. The scroll lock duration
 is unchanged.
+
+#### Viewport resize
+
+The unreleased `realignOnResize` option immediately aligns the active page
+when the window height changes, including while a scroll lock is active.
+Width-only changes do not trigger navigation. This also snaps a partially
+scrolled page to its start, including in keyboard mode; leave it disabled if
+native partial scrolling should be preserved during resizing.
+
+The option currently uses `window.innerHeight` and viewport-sized pages; it
+does not provide dynamic-viewport sizing or automatic handling of sections
+taller than the viewport. The existing window-level input behavior and the
+scroll lock duration are unchanged.
 
 ### `PageNavItem`
 

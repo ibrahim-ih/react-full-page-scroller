@@ -213,3 +213,58 @@ for (const scenario of [
       .toBe(pageTop + 720)
   })
 }
+
+test('preserves the active page on viewport height changes when enabled', async ({
+  page
+}) => {
+  await page.goto(`${fixtureUrl}?accessible&realign`)
+  const region = page.getByRole('region', { name: 'Sections' })
+  const secondNav = page.getByRole('button', { name: 'Second section' })
+  const pageTop = await region.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY
+  )
+
+  await secondNav.click()
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - (pageTop + 720))
+    )
+    .toBeLessThan(1)
+  await page.setViewportSize({ width: 1280, height: 360 })
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - (pageTop + 360))
+    )
+    .toBeLessThan(1)
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+
+  await page.setViewportSize({ width: 1100, height: 360 })
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - (pageTop + 360))
+    )
+    .toBeLessThan(1)
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+  await page.setViewportSize({ width: 1100, height: 600 })
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - (pageTop + 600))
+    )
+    .toBeLessThan(1)
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+})
+
+test('does not navigate an extra page after realigning legacy scrolling', async ({
+  page
+}) => {
+  await page.goto(`${fixtureUrl}?accessible&realign&legacy`)
+  const secondNav = page.getByRole('button', { name: 'Second section' })
+  await secondNav.click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(720)
+
+  await page.setViewportSize({ width: 1280, height: 360 })
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(360)
+  await page.waitForTimeout(300)
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+  expect(await page.evaluate(() => window.scrollY)).toBe(360)
+})
