@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test'
+import { createServer, type ViteDevServer } from 'vite'
+
+let server: ViteDevServer
+let fixtureUrl: string
+
+test.beforeAll(async () => {
+  server = await createServer({
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0, strictPort: true }
+  })
+  await server.listen()
+  const address = server.httpServer?.address()
+  if (!address || typeof address === 'string') {
+    throw new Error('Responsive mode fixture server did not start')
+  }
+  fixtureUrl = `http://127.0.0.1:${address.port}/e2e/fixtures/responsive-mode.html`
+})
+
+test.afterAll(async () => {
+  if (server) await server.close()
+})
+
+test('switches layouts at the breakpoint and keeps the active section', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto(fixtureUrl)
+
+  const firstSection = page.getByTestId('first-section')
+  const secondSection = page.getByTestId('second-section')
+  const secondNavigation = page.getByRole('button', {
+    name: 'Second section'
+  })
+  const secondPage = secondSection.locator('..')
+
+  await expect(secondPage).toHaveCSS('height', '720px')
+  await secondNavigation.click()
+  await expect(secondNavigation).toHaveAttribute('aria-current', 'page')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(720)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(secondNavigation).toHaveAttribute('aria-current', 'page')
+  await expect(firstSection.locator('..')).toHaveCSS('height', '844px')
+  const secondPageTop = await secondPage.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY
+  )
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(secondPageTop)
+
+  await page.mouse.move(100, 300)
+  await page.mouse.wheel(0, 150)
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(secondPageTop + 150, 0)
+  await expect(secondNavigation).toHaveAttribute('aria-current', 'page')
+
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await expect(secondPage).toHaveCSS('height', '720px')
+  await expect(secondNavigation).toHaveAttribute('aria-current', 'page')
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(720, 0)
+})

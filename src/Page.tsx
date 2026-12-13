@@ -6,6 +6,7 @@ export interface PageProps {
   pageNav?: PageNavItem[] | null
   style?: React.CSSProperties
   preservePageChildren?: boolean
+  normalFlow?: boolean
 }
 
 interface PageContentProps {
@@ -17,15 +18,17 @@ interface PageContentProps {
 const Page = ({
   children,
   style,
-  preservePageChildren = false
+  preservePageChildren = false,
+  normalFlow = false
 }: PageProps): React.ReactElement => {
   const { height, width, ...cleanedStyle } = style || {}
   const content = React.isValidElement<PageContentProps>(children)
     ? children
     : null
   const pageStyle: React.CSSProperties = {
-    height: '100vh',
-    width: '100vw',
+    ...(normalFlow
+      ? { height: 'auto', minHeight: '100vh', width: '100%' }
+      : { height: '100vh', width: '100vw' }),
     ...cleanedStyle
   }
 

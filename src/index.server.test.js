@@ -17,4 +17,26 @@ describe('FullPage server rendering', () => {
       )
     ).toContain('<div style="height:100vh;width:100vw">Page</div>')
   })
+
+  it('renders fixed layout consistently for breakpoint mode during SSR', () => {
+    expect(
+      renderToString(
+        <FullPage responsiveMode='breakpoint' responsiveBreakpoint={768}>
+          <div>Page</div>
+        </FullPage>
+      )
+    ).toContain('<div style="height:100vh;width:100vw">Page</div>')
+  })
+
+  it('renders normal flow consistently for explicit flow mode during SSR', () => {
+    expect(
+      renderToString(
+        <FullPage responsiveMode='flow'>
+          <div>Page</div>
+        </FullPage>
+      )
+    ).toContain(
+      '<div style="height:auto;min-height:100vh;width:100%">Page</div>'
+    )
+  })
 })

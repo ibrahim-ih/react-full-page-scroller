@@ -134,6 +134,8 @@ All props are optional.
 | `indicatorStyleActive`    | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
 | `scrollLockDuration`      | `number`                         | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
 | `automaticScrolling`      | `boolean`                        | **Unreleased.** Intercept wheel and touch for page navigation; defaults to `true`.                     |
+| `responsiveMode`          | `ResponsiveMode`                 | **Unreleased.** Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.     |
+| `responsiveBreakpoint`    | `number`                         | **Unreleased.** CSS-pixel width threshold in breakpoint mode; defaults to `768`.                       |
 | `preservePageChildren`    | `boolean`                        | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
 | `preserveActivePage`      | `boolean`                        | **Unreleased.** Keep the active keyed child across changes; defaults to `false`.                       |
 | `keyboardNavigation`      | `boolean`                        | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                               |
@@ -171,8 +173,8 @@ window-level gesture handling.
 
 Navigation buttons and opt-in keyboard navigation remain available and can
 still scroll to a page. `realignOnResize`, if enabled separately, can also
-realign it. Pages are still `100vh` tall; this option does not yet adapt tall
-content or provide a responsive breakpoint. Other scroller instances may still
+realign it. Pages remain `100vh` tall; use `responsiveMode` when sections need
+normal flow or a responsive breakpoint. Other scroller instances may still
 intercept window-level gestures.
 
 ```jsx
@@ -181,6 +183,47 @@ intercept window-level gestures.
   <div>Second page</div>
 </FullPage>
 ```
+
+#### Responsive normal-flow layout
+
+`responsiveMode="flow"` makes page wrappers use normal document flow at every
+viewport width. Each section grows with its content and has a minimum height of
+`100vh`; wheel, touch, and keyboard scrolling remain native. Navigation controls
+can still scroll to a section, and the active section follows the document.
+
+Use `responsiveMode="breakpoint"` to keep full-page paging above a viewport
+width and switch to normal flow at or below `responsiveBreakpoint` (768 CSS
+pixels by default). Resizing or rotating across the breakpoint preserves the
+active section and aligns it to the top of the new layout. In this mode, the
+initial server-rendered markup remains full-page because the server cannot know
+the viewport; the client switches after mount, avoiding a hydration mismatch.
+Use `"flow"` for a deterministic normal-flow layout on both the server and
+client.
+
+```jsx
+<FullPage
+  responsiveMode='breakpoint'
+  responsiveBreakpoint={768}
+  accessibleNavigation
+>
+  <section>First section</section>
+  <section>A section that can grow taller than the viewport</section>
+</FullPage>
+```
+
+`responsiveMode` defaults to `"fullpage"` and does not change existing layout.
+The breakpoint must be a finite, non-negative CSS-pixel value.
+`automaticScrolling` continues to control gesture interception in full-page
+mode; responsive flow always leaves scrolling to the browser.
+`realignOnResize` does not snap the document while normal-flow mode is active.
+
+Unlike fullPage.js, which also supports height breakpoints and per-section
+responsive auto-height, this option uses one width breakpoint for the whole
+scroller. Every section switches to normal flow together; height-based
+breakpoints and mixed per-section layouts are not included.
+See [fullPage.js responsive options](https://alvarotrigo.com/fullPage/docs/#responsiveWidth)
+and [responsive auto-height sections](https://alvarotrigo.com/fullPage/docs/#responsive-auto-height-sections)
+for that library's alternatives.
 
 #### Rendering original page children
 
