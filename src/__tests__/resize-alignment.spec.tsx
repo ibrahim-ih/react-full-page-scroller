@@ -8,11 +8,14 @@ describe('resize alignment', () => {
     jest.restoreAllMocks()
   })
 
-  it('only realigns when enabled and the viewport height changes', () => {
+  it('only realigns when enabled and the measured page height changes', () => {
     jest.useFakeTimers()
-    let height = 720
+    let viewportHeight = 720
+    let pageHeight = 700
     let scrollY = 0
-    jest.spyOn(window, 'innerHeight', 'get').mockImplementation(() => height)
+    jest
+      .spyOn(window, 'innerHeight', 'get')
+      .mockImplementation(() => viewportHeight)
     jest.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
     jest
       .spyOn(document.body, 'getBoundingClientRect')
@@ -34,18 +37,28 @@ describe('resize alignment', () => {
     )
     const { container, rerender, unmount } = render(pages(false))
     const scroller = container.firstElementChild as Element
+    Array.from(scroller.children)
+      .slice(0, 3)
+      .forEach((page, index) => {
+        jest
+          .spyOn(page, 'getBoundingClientRect')
+          .mockImplementation(
+            () => new DOMRect(0, index * pageHeight - scrollY, 1024, pageHeight)
+          )
+      })
     fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }))
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 700)
     act(() => jest.runOnlyPendingTimers())
     scrollTo.mockClear()
 
-    height = 650
+    viewportHeight = 650
     fireEvent(window, new Event('resize'))
     expect(scrollTo).not.toHaveBeenCalled()
     rerender(pages(true))
     fireEvent(window, new Event('resize'))
     expect(scrollTo).not.toHaveBeenCalled()
 
-    height = 500
+    pageHeight = 500
     fireEvent(window, new Event('resize'))
     expect(scrollTo).toHaveBeenCalledWith({
       left: 0,
@@ -62,15 +75,18 @@ describe('resize alignment', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(0, 1000)
     unmount()
     scrollTo.mockClear()
-    height = 400
+    viewportHeight = 400
     fireEvent(window, new Event('resize'))
     expect(scrollTo).not.toHaveBeenCalled()
   })
 
-  it('preserves the scroller offset in keyboard mode', () => {
-    let height = 720
+  it('uses rendered page geometry when it differs from the viewport', () => {
+    let viewportHeight = 720
+    let pageHeight = 720
     let scrollY = 0
-    jest.spyOn(window, 'innerHeight', 'get').mockImplementation(() => height)
+    jest
+      .spyOn(window, 'innerHeight', 'get')
+      .mockImplementation(() => viewportHeight)
     jest.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
     const scrollTo = jest
       .spyOn(window, 'scrollTo')
@@ -89,11 +105,24 @@ describe('resize alignment', () => {
     const scroller = screen.getByRole('region', {
       name: 'Full page navigation'
     })
-    jest
-      .spyOn(scroller, 'getBoundingClientRect')
-      .mockImplementation(() => new DOMRect(0, 120 - scrollY, 1024, 1500))
+    Array.from(scroller.children)
+      .slice(0, 2)
+      .forEach((page, index) => {
+        jest
+          .spyOn(page, 'getBoundingClientRect')
+          .mockImplementation(
+            () =>
+              new DOMRect(
+                0,
+                120 + index * pageHeight - scrollY,
+                1024,
+                pageHeight
+              )
+          )
+      })
     fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }))
-    height = 500
+    viewportHeight = 800
+    pageHeight = 500
     fireEvent(window, new Event('resize'))
 
     expect(scrollTo).toHaveBeenLastCalledWith({
@@ -101,6 +130,13 @@ describe('resize alignment', () => {
       top: 620,
       behavior: 'instant'
     })
+    fireEvent.scroll(window)
+    expect(
+      screen.getByRole('button', { name: 'Go to page 2' })
+    ).toHaveAttribute('aria-current', 'page')
+
+    scrollTo.mockClear()
+    scrollY = 500
     fireEvent.scroll(window)
     expect(
       screen.getByRole('button', { name: 'Go to page 2' })

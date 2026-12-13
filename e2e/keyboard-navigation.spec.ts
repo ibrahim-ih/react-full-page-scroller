@@ -300,6 +300,26 @@ test('preserves the active page on viewport height changes when enabled', async 
     )
     .toBeLessThan(1)
   await expect(secondNav).toHaveAttribute('aria-current', 'page')
+
+  await page.setViewportSize({ width: 390, height: 812 })
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - (pageTop + 812))
+    )
+    .toBeLessThan(1)
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+
+  await page.setViewportSize({ width: 390, height: 500 })
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - (pageTop + 500))
+    )
+    .toBeLessThan(1)
+  await page.setViewportSize({ width: 375, height: 500 })
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+  expect(
+    Math.abs((await page.evaluate(() => window.scrollY)) - (pageTop + 500))
+  ).toBeLessThan(1)
 })
 
 test('does not navigate an extra page after realigning legacy scrolling', async ({
@@ -307,12 +327,30 @@ test('does not navigate an extra page after realigning legacy scrolling', async 
 }) => {
   await page.goto(`${fixtureUrl}?accessible&realign&legacy`)
   const secondNav = page.getByRole('button', { name: 'Second section' })
+  const secondPageTop = async () =>
+    page.getByText('Second', { exact: true }).evaluate((element) => {
+      const page = element.parentElement
+      if (!page) throw new Error('Second page wrapper is missing')
+      return page.getBoundingClientRect().top + window.scrollY
+    })
+  const initialPageTop = await secondPageTop()
   await secondNav.click()
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(720)
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - initialPageTop)
+    )
+    .toBeLessThan(1)
 
   await page.setViewportSize({ width: 1280, height: 360 })
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(360)
+  const resizedPageTop = await secondPageTop()
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - resizedPageTop)
+    )
+    .toBeLessThan(1)
   await page.waitForTimeout(300)
   await expect(secondNav).toHaveAttribute('aria-current', 'page')
-  expect(await page.evaluate(() => window.scrollY)).toBe(360)
+  expect(
+    Math.abs((await page.evaluate(() => window.scrollY)) - resizedPageTop)
+  ).toBeLessThan(1)
 })
