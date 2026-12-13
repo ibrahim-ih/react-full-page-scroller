@@ -76,7 +76,8 @@ interface PageControlProps {
 - Changing `pageIndex` from the owner updates the displayed page without
   emitting `onPageChange`. A change in the page count that changes the
   effective index emits once after commit with reason `pages`; initial mount
-  does not emit. Page matching remains position-based, including reorders.
+  does not emit. Existing page matching remains position-based by default,
+  including reorders.
 - `scrollLockDuration` continues to govern repeated wheel and touch input,
   not browser animation completion. A notification does not mean that a
   smooth scroll has finished. Reduced-motion behavior remains independent.
@@ -88,5 +89,7 @@ interface PageControlProps {
 
 Before implementing this proposal, test controlled and uncontrolled behavior,
 prop changes, dynamic children, input sources and SSR/hydration. Coordinate
-the position-based rule with the active-page identity work in #31 and any
-future opt-in behavior before changing the contract.
+with the active-page identity work in #31: preserving the active keyed child
+across reorders must be opt-in to avoid changing the existing default. In that
+mode, a removed active child falls back to the same position if it still
+exists, otherwise the last page. Controlled `pageIndex` remains authoritative.
