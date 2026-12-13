@@ -133,12 +133,32 @@ All props are optional.
 | `indicatorStyle`       | `CSSProperties`         | Base inline styles applied to each page indicator.                                                     |
 | `indicatorStyleActive` | `CSSProperties`         | Inline styles merged over `indicatorStyle` for the active page.                                        |
 | `scrollLockDuration`   | `number`                | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
+| `preservePageChildren` | `boolean`               | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
 milliseconds. Invalid values throw a `RangeError`. It controls the delay before
 another wheel or touch navigation, not the browser's scroll animation. Changes
 take effect on the next navigation; `0` releases the lock on the next timer
 tick.
+
+#### Rendering original page children
+
+The unreleased `preservePageChildren` option renders each original child,
+including custom React components, DOM elements, props, events and refs:
+
+```jsx
+<FullPage preservePageChildren>
+  <WelcomeSection title='Welcome' />
+  <section className='about'>About</section>
+</FullPage>
+```
+
+Each child is inside a `div` sized to `100vw` by `100vh`. The child's
+`className` and `style` remain on the child instead of being copied to the
+wrapper. Set the child's dimensions explicitly if it must fill the page and
+account for margins or overflow in its content. Fragments remain a single
+page; empty conditional children are omitted. Omitting the option preserves
+the 0.2.1 rendering behavior.
 
 ### `PageNavItem`
 
@@ -153,10 +173,11 @@ Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
 
 ### Behavior and limitations
 
-- Pages are sized to `100vw` by `100vh`. For a direct React element child, the
-  library uses its `className`, `style`, and `children` to create the page
-  container; other element props and the child component itself are not
-  preserved. Page width and height are controlled by the library.
+- Pages are sized to `100vw` by `100vh`. By default, for a direct React element
+  child, the library uses its `className`, `style`, and `children` to create the
+  page container; other element props and the child component itself are not
+  preserved. The unreleased `preservePageChildren` option changes this as
+  described above.
 - **Unreleased:** Stable React keys on direct page elements preserve the state
   of remaining nested components when pages are added, removed or reordered.
   Navigation and the active page remain position-based.

@@ -5,6 +5,7 @@ export interface PageProps {
   children?: React.ReactNode
   pageNav?: PageNavItem[] | null
   style?: React.CSSProperties
+  preservePageChildren?: boolean
 }
 
 interface PageContentProps {
@@ -13,7 +14,11 @@ interface PageContentProps {
   style?: React.CSSProperties
 }
 
-const Page = ({ children, style }: PageProps): React.ReactElement => {
+const Page = ({
+  children,
+  style,
+  preservePageChildren = false
+}: PageProps): React.ReactElement => {
   const { height, width, ...cleanedStyle } = style || {}
   const content = React.isValidElement<PageContentProps>(children)
     ? children
@@ -22,6 +27,10 @@ const Page = ({ children, style }: PageProps): React.ReactElement => {
     height: '100vh',
     width: '100vw',
     ...cleanedStyle
+  }
+
+  if (preservePageChildren) {
+    return <div style={pageStyle}>{children}</div>
   }
 
   return (
