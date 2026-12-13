@@ -61,6 +61,27 @@ CI itself never publishes a package, pushes `gh-pages`, or changes Pages
 settings. Publishing a stable GitHub release triggers the separate npm workflow
 after full verification; prereleases and manual CI runs do not publish.
 
+## ESM size budget
+
+The package build keeps React and React DOM external. CI extracts the ESM entry
+from the exact `npm pack` archive and requires its `gzip -n -9` size to be at
+most **5,120 bytes**. The baseline at commit `b3f0f7e`, built with Node 26.15.0
+and measured on macOS ARM64 with Apple gzip 475, was 2,324 bytes. This measures
+the ESM bundle only, not React or the full npm archive.
+
+To check a local build and archive:
+
+```bash
+npm run build
+archive="$(npm pack --ignore-scripts)"
+bash .github/scripts/check-esm-size.sh "$archive"
+tar -xOzf "$archive" package/dist/index.modern.js | gzip -n -9 | wc -c
+```
+
+The script fails if the archive or ESM entry is missing, the package points to
+a different ESM entry, or the compressed size exceeds the budget. A change to
+the module entry or budget requires an explicit review.
+
 ## End-to-end tests
 
 `e2e/demo.spec.ts` drives the production demo (`example/build`, served by
