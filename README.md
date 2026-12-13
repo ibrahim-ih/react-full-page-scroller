@@ -149,6 +149,18 @@ another wheel or touch navigation, not the browser's scroll animation. Changes
 take effect on the next navigation; `0` releases the lock on the next timer
 tick.
 
+Automatic wheel and touch handling applies only to gestures that start inside
+the scroller. The library leaves browser zoom, horizontal gestures, editable
+controls, active text selections, and events already handled by application
+code alone. Nested scrollable content scrolls natively until it reaches an
+edge, where the scroller may navigate to another page. At the first or last
+page, wheel and touch events are left to the browser unless a page transition
+is currently locked.
+
+The scroll position is window-wide, so simultaneous `FullPage` instances with
+automatic scrolling enabled in one document are unsupported. Use a single
+automatic-scrolling instance per document.
+
 #### Native scrolling
 
 Set the unreleased `automaticScrolling` option to `false` to leave wheel and

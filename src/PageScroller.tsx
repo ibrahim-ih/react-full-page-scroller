@@ -189,6 +189,29 @@ export default class PageScroller extends React.Component<
     return false
   }
 
+  private ownsInputTarget = (target: EventTarget | null): boolean => {
+    const scroller = this.scrollerRef.current
+    return (
+      scroller !== null && target instanceof Node && scroller.contains(target)
+    )
+  }
+
+  private isNativeInteraction = (target: EventTarget | null): boolean => {
+    if (
+      target instanceof Element &&
+      target.closest(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'
+      )
+    ) {
+      return true
+    }
+
+    return (
+      typeof window.getSelection === 'function' &&
+      window.getSelection()?.isCollapsed === false
+    )
+  }
+
   private handleWheel = (event: WheelEvent): void => {
     if (
       this.props.automaticScrolling === false ||
@@ -199,23 +222,33 @@ export default class PageScroller extends React.Component<
       event.deltaY === 0 ||
       Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
       this.pages === 0 ||
+      !this.ownsInputTarget(event.target) ||
+      this.isNativeInteraction(event.target) ||
       this.canScrollWithin(event.target, event.deltaY)
     ) {
       return
     }
 
-    event.preventDefault()
-    if (this.scrollLocker !== null || !this.state.scrollAgain) return
+    if (this.scrollLocker !== null || !this.state.scrollAgain) {
+      event.preventDefault()
+      return
+    }
 
     const nextPage = this.state.pageIndex + (event.deltaY > 0 ? 1 : -1)
-    if (nextPage >= 0 && nextPage < this.pages) {
-      this.scroll(window.innerHeight, nextPage)
-    }
+    if (nextPage < 0 || nextPage >= this.pages) return
+
+    event.preventDefault()
+    this.scroll(window.innerHeight, nextPage)
   }
 
   private handleTouchStart = (event: TouchEvent): void => {
     if (this.props.automaticScrolling === false) return
-    if (event.touches.length !== 1) {
+    if (
+      event.defaultPrevented ||
+      event.touches.length !== 1 ||
+      !this.ownsInputTarget(event.target) ||
+      this.isNativeInteraction(event.target)
+    ) {
       this.touchStart = null
       return
     }
@@ -233,7 +266,9 @@ export default class PageScroller extends React.Component<
       !event.cancelable ||
       event.touches.length !== 1 ||
       !this.touchStart ||
-      this.pages === 0
+      this.pages === 0 ||
+      !this.ownsInputTarget(event.target) ||
+      this.isNativeInteraction(event.target)
     ) {
       return
     }
@@ -248,21 +283,19 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    event.preventDefault()
-    if (
-      Math.abs(deltaY) < 10 ||
-      this.touchHandled ||
-      this.scrollLocker !== null ||
-      !this.state.scrollAgain
-    ) {
+    if (this.scrollLocker !== null || !this.state.scrollAgain) {
+      event.preventDefault()
       return
     }
 
-    this.touchHandled = true
     const nextPage = this.state.pageIndex + (deltaY > 0 ? 1 : -1)
-    if (nextPage >= 0 && nextPage < this.pages) {
-      this.scroll(window.innerHeight, nextPage)
-    }
+    if (nextPage < 0 || nextPage >= this.pages) return
+
+    event.preventDefault()
+    if (Math.abs(deltaY) < 10 || this.touchHandled) return
+
+    this.touchHandled = true
+    this.scroll(window.innerHeight, nextPage)
   }
 
   private handleTouchEnd = (): void => {

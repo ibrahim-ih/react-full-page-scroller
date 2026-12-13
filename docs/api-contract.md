@@ -83,6 +83,11 @@ interface PageControlProps {
   smooth scroll has finished. Reduced-motion behavior remains independent.
   A separate after-animation callback needs a reliable completion contract and
   is not part of this proposal.
+- Automatic wheel and touch handling is scoped to the scroller containing the
+  gesture target. Browser zoom, horizontal gestures, editable controls, active
+  text selections, nested content that can still scroll, and events already
+  handled by the consumer remain native. Simultaneous automatic-scrolling
+  instances are unsupported because scrolling is window-wide.
 - No imperative ref method is introduced in this contract. Consumers needing
   programmatic navigation can update controlled `pageIndex`; an imperative
   API, if needed, requires a separately specified ref and lifecycle contract.
