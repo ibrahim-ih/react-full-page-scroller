@@ -14,6 +14,7 @@ export interface FullPageProps {
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
   preservePageChildren?: boolean
+  preserveActivePage?: boolean
   keyboardNavigation?: boolean
   keyboardNavigationLabel?: string
   accessibleNavigation?: boolean
@@ -29,6 +30,7 @@ export const FullPage = ({
   indicatorStyleActive,
   scrollLockDuration,
   preservePageChildren = false,
+  preserveActivePage = false,
   keyboardNavigation = false,
   keyboardNavigationLabel = 'Full page navigation',
   accessibleNavigation = false,
@@ -79,6 +81,7 @@ export const FullPage = ({
         outlineOffset: keyboardNavigation ? '-3px' : undefined
       }}
       scrollLockDuration={scrollLockDuration}
+      preserveActivePage={preserveActivePage}
       keyboardNavigation={keyboardNavigation}
       respectReducedMotion={respectReducedMotion}
       realignOnResize={realignOnResize}

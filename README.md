@@ -134,6 +134,7 @@ All props are optional.
 | `indicatorStyleActive`    | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
 | `scrollLockDuration`      | `number`                         | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
 | `preservePageChildren`    | `boolean`                        | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
+| `preserveActivePage`      | `boolean`                        | **Unreleased.** Keep the active keyed child across changes; defaults to `false`.                       |
 | `keyboardNavigation`      | `boolean`                        | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                               |
 | `keyboardNavigationLabel` | `string`                         | **Unreleased.** Accessible region name; defaults to `Full page navigation`.                            |
 | `accessibleNavigation`    | `boolean`                        | **Unreleased.** Render semantic navigation buttons; defaults to `false`.                               |
@@ -165,6 +166,18 @@ wrapper. Set the child's dimensions explicitly if it must fill the page and
 account for margins or overflow in its content. Fragments remain a single
 page; empty conditional children are omitted. Omitting the option preserves
 the 0.2.1 rendering behavior.
+
+#### Keeping the active page
+
+The unreleased `preserveActivePage` option keeps the active direct child when
+pages with stable React keys are inserted, removed or reordered. If the active
+child is removed, the page at the same position becomes active, or the last
+page if that position no longer exists. When the active position changes, the
+window is realigned immediately, including during a scroll lock.
+
+Use stable, unique keys rather than array indexes. Unkeyed children follow
+their position. With the option omitted, active-page selection remains
+position-based, as before. This option does not change `PageNavItem.id`.
 
 #### Keyboard navigation
 
