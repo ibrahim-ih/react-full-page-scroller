@@ -32,7 +32,8 @@ describe('resize alignment', () => {
         <div>Third</div>
       </FullPage>
     )
-    const { rerender, unmount } = render(pages(false))
+    const { container, rerender, unmount } = render(pages(false))
+    const scroller = container.firstElementChild as Element
     fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }))
     act(() => jest.runOnlyPendingTimers())
     scrollTo.mockClear()
@@ -57,7 +58,7 @@ describe('resize alignment', () => {
       screen.getByRole('button', { name: 'Go to page 2' })
     ).toHaveAttribute('aria-current', 'page')
 
-    fireEvent.wheel(window, { deltaY: 100 })
+    fireEvent.wheel(scroller, { deltaY: 100 })
     expect(scrollTo).toHaveBeenLastCalledWith(0, 1000)
     unmount()
     scrollTo.mockClear()
