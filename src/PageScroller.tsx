@@ -29,7 +29,7 @@ export default class PageScroller extends React.Component<
   private touchStart: { x: number; y: number } | null = null
   private touchHandled = false
   private scrollerRef = React.createRef<HTMLDivElement>()
-  private viewportHeight = 0
+  private pageHeight = 0
   private resizeScrollTop: number | null = null
 
   state: PageScrollerState = {
@@ -39,7 +39,7 @@ export default class PageScroller extends React.Component<
   }
 
   componentDidMount(): void {
-    this.viewportHeight = window.innerHeight
+    this.pageHeight = this.measurePageHeight()
     window.addEventListener('scroll', this.handleScroll)
     window.addEventListener('resize', this.handleResize)
     window.addEventListener('wheel', this.handleWheel, { passive: false })
@@ -96,7 +96,7 @@ export default class PageScroller extends React.Component<
       if (nextIndex !== this.state.pageIndex) {
         window.scrollTo({
           left: 0,
-          top: this.pageTop(window.innerHeight, nextIndex),
+          top: this.pageTop(nextIndex),
           behavior: 'instant'
         })
         this.resizeScrollTop = window.scrollY
@@ -135,7 +135,7 @@ export default class PageScroller extends React.Component<
       this.props.keyboardNavigation &&
       !previousProps.keyboardNavigation &&
       this.pages > 0 &&
-      window.innerHeight > 0
+      this.measurePageHeight() > 0
     ) {
       this.handleScroll()
       return
@@ -238,7 +238,7 @@ export default class PageScroller extends React.Component<
     if (nextPage < 0 || nextPage >= this.pages) return
 
     event.preventDefault()
-    this.scroll(window.innerHeight, nextPage)
+    this.scroll(nextPage)
   }
 
   private handleTouchStart = (event: TouchEvent): void => {
@@ -295,7 +295,7 @@ export default class PageScroller extends React.Component<
     if (Math.abs(deltaY) < 10 || this.touchHandled) return
 
     this.touchHandled = true
-    this.scroll(window.innerHeight, nextPage)
+    this.scroll(nextPage)
   }
 
   private handleTouchEnd = (): void => {
@@ -331,7 +331,7 @@ export default class PageScroller extends React.Component<
 
     event.preventDefault()
     if (this.scrollLocker !== null || !this.state.scrollAgain) return
-    this.scroll(window.innerHeight, nextPage)
+    this.scroll(nextPage)
   }
 
   private handleScroll = (): void => {
@@ -341,19 +341,30 @@ export default class PageScroller extends React.Component<
     }
 
     const { scrollPos, pageIndex, scrollAgain } = this.state
-    const winHeight = window.innerHeight
-
     if (
       this.props.keyboardNavigation ||
       this.props.automaticScrolling === false
     ) {
-      if (this.pages === 0 || winHeight <= 0) return
+      if (this.pages === 0) return
       const currentPos = document.body.getBoundingClientRect().top
-      const relativeScroll = window.scrollY - this.pageTop(winHeight, 0)
-      const nextPage = Math.max(
-        0,
-        Math.min(this.pages - 1, Math.round(relativeScroll / winHeight))
-      )
+      let lowerBound = 0
+      let upperBound = this.pages - 1
+      while (lowerBound < upperBound) {
+        const middle = Math.floor((lowerBound + upperBound) / 2)
+        if (this.pageTop(middle) < window.scrollY) {
+          lowerBound = middle + 1
+        } else {
+          upperBound = middle
+        }
+      }
+      let nextPage = lowerBound
+      if (
+        lowerBound > 0 &&
+        Math.abs(window.scrollY - this.pageTop(lowerBound - 1)) <
+          Math.abs(window.scrollY - this.pageTop(lowerBound))
+      ) {
+        nextPage = lowerBound - 1
+      }
       if (nextPage !== pageIndex || currentPos !== scrollPos) {
         this.setState({ pageIndex: nextPage, scrollPos: currentPos })
       }
@@ -364,20 +375,20 @@ export default class PageScroller extends React.Component<
       const currentPos = document.body.getBoundingClientRect().top
       if (currentPos > scrollPos) {
         if (pageIndex > 0) {
-          this.scroll(winHeight, pageIndex - 1)
+          this.scroll(pageIndex - 1)
         }
       } else if (currentPos < scrollPos && pageIndex < this.pages - 1) {
-        this.scroll(winHeight, pageIndex + 1)
+        this.scroll(pageIndex + 1)
       }
     } else {
-      this.scrollWindowTo(this.pageTop(winHeight, pageIndex))
+      this.scrollWindowTo(this.pageTop(pageIndex))
     }
   }
 
   private handleResize = (): void => {
-    const height = window.innerHeight
-    const previousHeight = this.viewportHeight
-    this.viewportHeight = height
+    const height = this.measurePageHeight()
+    const previousHeight = this.pageHeight
+    this.pageHeight = height
     if (
       !this.props.realignOnResize ||
       height <= 0 ||
@@ -389,7 +400,7 @@ export default class PageScroller extends React.Component<
 
     window.scrollTo({
       left: 0,
-      top: this.pageTop(height, this.state.pageIndex),
+      top: this.pageTop(this.state.pageIndex),
       behavior: 'instant'
     })
     this.resizeScrollTop = window.scrollY
@@ -408,25 +419,27 @@ export default class PageScroller extends React.Component<
     }
   }
 
-  private pageTop = (winHeight: number, pageIndex: number): number => {
-    if (
-      !this.props.keyboardNavigation &&
-      this.props.automaticScrolling !== false
-    ) {
-      return winHeight * pageIndex
-    }
-
+  private pageTop = (pageIndex: number): number => {
     const scroller = this.scrollerRef.current
     if (!scroller) throw new Error('Cannot locate the page scroller')
+    const page = scroller.children.item(pageIndex)
+    if (!page) throw new Error(`Cannot locate page at index ${pageIndex}`)
+    const pageRect = page.getBoundingClientRect()
+    if (pageRect.height > 0) return pageRect.top + window.scrollY
     return (
       scroller.getBoundingClientRect().top +
       window.scrollY +
-      winHeight * pageIndex
+      this.measurePageHeight() * pageIndex
     )
   }
 
-  private scroll = (winHeight: number, pageIndex: number): void => {
-    this.scrollWindowTo(this.pageTop(winHeight, pageIndex))
+  private measurePageHeight = (): number => {
+    const firstPage = this.scrollerRef.current?.children.item(0)
+    return firstPage?.getBoundingClientRect().height || window.innerHeight
+  }
+
+  private scroll = (pageIndex: number): void => {
+    this.scrollWindowTo(this.pageTop(pageIndex))
     if (this.scrollLocker !== null) {
       clearTimeout(this.scrollLocker)
     }
@@ -444,7 +457,7 @@ export default class PageScroller extends React.Component<
   }
 
   private goToPage = (index: number): void => {
-    this.scroll(window.innerHeight, index)
+    this.scroll(index)
   }
 
   private renderChildren = (): React.ReactNode[] => {
