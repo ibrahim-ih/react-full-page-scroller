@@ -90,7 +90,11 @@ try {
     }
     const app = React.createElement(
       library.default,
-      { preserveActivePage: true, preservePageChildren: true },
+      {
+        preserveActivePage: true,
+        preservePageChildren: true,
+        automaticScrolling: false
+      },
       React.createElement(CustomPage)
     )
     assert.strictEqual(library.default, library.FullPage)
@@ -179,6 +183,7 @@ try {
     const props: FullPageProps = {
       pageNav,
       scrollLockDuration: 0,
+      automaticScrolling: false,
       preservePageChildren: true,
       preserveActivePage: true,
       keyboardNavigation: true,

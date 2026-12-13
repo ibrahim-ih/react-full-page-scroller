@@ -26,6 +26,30 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Sections' })).toBeVisible()
 })
 
+test('allows native wheel scrolling when automatic scrolling is disabled', async ({
+  page
+}) => {
+  await page.goto(`${fixtureUrl}?native&legacy&accessible`)
+  await page.mouse.move(640, 360)
+  await page.mouse.wheel(0, 250)
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(100)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(600)
+
+  const second = page.getByRole('button', { name: 'Second section' })
+  await second.click()
+  await expect(second).toHaveAttribute('aria-current', 'page')
+  const pageTop = await page.evaluate(() => {
+    const scroller = document.getElementById('root')?.firstElementChild
+    if (!scroller) throw new Error('Missing scroller')
+    return scroller.getBoundingClientRect().top + window.scrollY
+  })
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(pageTop + 720, 0)
+})
+
 test('scopes keys to the focused scroller and synchronizes native scrolling', async ({
   page
 }) => {

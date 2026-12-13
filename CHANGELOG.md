@@ -15,6 +15,7 @@
 - Opt-in reduced-motion support for library-driven window scrolling.
 - Opt-in active-page realignment when viewport height changes.
 - Opt-in preservation of the active keyed page when children change.
+- Optional native window scrolling without automatic wheel or touch navigation.
 
 ## 0.2.1
 

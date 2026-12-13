@@ -133,6 +133,7 @@ All props are optional.
 | `indicatorStyle`          | `CSSProperties`                  | Base inline styles applied to each page indicator.                                                     |
 | `indicatorStyleActive`    | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
 | `scrollLockDuration`      | `number`                         | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
+| `automaticScrolling`      | `boolean`                        | **Unreleased.** Intercept wheel and touch for page navigation; defaults to `true`.                     |
 | `preservePageChildren`    | `boolean`                        | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
 | `preserveActivePage`      | `boolean`                        | **Unreleased.** Keep the active keyed child across changes; defaults to `false`.                       |
 | `keyboardNavigation`      | `boolean`                        | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                               |
@@ -147,6 +148,27 @@ milliseconds. Invalid values throw a `RangeError`. It controls the delay before
 another wheel or touch navigation, not the browser's scroll animation. Changes
 take effect on the next navigation; `0` releases the lock on the next timer
 tick.
+
+#### Native scrolling
+
+Set the unreleased `automaticScrolling` option to `false` to leave wheel and
+touch gestures and native window scrolling to the browser. The active
+indicator follows the nearest page as the window scrolls. Turning the option
+off releases an active input lock; turning it on restores the existing
+window-level gesture handling.
+
+Navigation buttons and opt-in keyboard navigation remain available and can
+still scroll to a page. `realignOnResize`, if enabled separately, can also
+realign it. Pages are still `100vh` tall; this option does not yet adapt tall
+content or provide a responsive breakpoint. Other scroller instances may still
+intercept window-level gestures.
+
+```jsx
+<FullPage automaticScrolling={false} accessibleNavigation>
+  <div>First page</div>
+  <div>Second page</div>
+</FullPage>
+```
 
 #### Rendering original page children
 
