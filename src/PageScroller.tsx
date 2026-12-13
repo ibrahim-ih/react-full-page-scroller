@@ -7,6 +7,7 @@ import type { PageProps } from './Page'
 
 type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
   scrollLockDuration?: number
+  automaticScrolling?: boolean
   preserveActivePage?: boolean
   keyboardNavigation?: boolean
   respectReducedMotion?: boolean
@@ -50,10 +51,27 @@ export default class PageScroller extends React.Component<
     })
     window.addEventListener('touchend', this.handleTouchEnd)
     window.addEventListener('touchcancel', this.handleTouchEnd)
-    if (this.props.keyboardNavigation) this.handleScroll()
+    if (
+      this.props.keyboardNavigation ||
+      this.props.automaticScrolling === false
+    ) {
+      this.handleScroll()
+    }
   }
 
   componentDidUpdate(previousProps: PageScrollerProps): void {
+    const disabledAutomaticScrolling =
+      this.props.automaticScrolling === false &&
+      previousProps.automaticScrolling !== false
+    if (disabledAutomaticScrolling) {
+      if (this.scrollLocker !== null) {
+        clearTimeout(this.scrollLocker)
+        this.scrollLocker = null
+      }
+      this.touchStart = null
+      this.touchHandled = false
+    }
+
     if (
       this.props.preserveActivePage &&
       this.pages > 0 &&
@@ -86,12 +104,14 @@ export default class PageScroller extends React.Component<
         this.setState(
           {
             pageIndex: nextIndex,
-            scrollPos: document.body.getBoundingClientRect().top
+            scrollPos: document.body.getBoundingClientRect().top,
+            scrollAgain: disabledAutomaticScrolling || this.state.scrollAgain
           },
           () => {
             if (
-              this.props.keyboardNavigation &&
-              !previousProps.keyboardNavigation
+              disabledAutomaticScrolling ||
+              (this.props.keyboardNavigation &&
+                !previousProps.keyboardNavigation)
             ) {
               this.handleScroll()
             }
@@ -99,6 +119,16 @@ export default class PageScroller extends React.Component<
         )
         return
       }
+    }
+
+    if (disabledAutomaticScrolling) {
+      if (!this.state.scrollAgain) {
+        // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
+        this.setState({ scrollAgain: true }, this.handleScroll)
+      } else {
+        this.handleScroll()
+      }
+      return
     }
 
     if (
@@ -161,6 +191,7 @@ export default class PageScroller extends React.Component<
 
   private handleWheel = (event: WheelEvent): void => {
     if (
+      this.props.automaticScrolling === false ||
       event.defaultPrevented ||
       !event.cancelable ||
       event.ctrlKey ||
@@ -183,6 +214,7 @@ export default class PageScroller extends React.Component<
   }
 
   private handleTouchStart = (event: TouchEvent): void => {
+    if (this.props.automaticScrolling === false) return
     if (event.touches.length !== 1) {
       this.touchStart = null
       return
@@ -196,6 +228,7 @@ export default class PageScroller extends React.Component<
 
   private handleTouchMove = (event: TouchEvent): void => {
     if (
+      this.props.automaticScrolling === false ||
       event.defaultPrevented ||
       !event.cancelable ||
       event.touches.length !== 1 ||
@@ -277,7 +310,10 @@ export default class PageScroller extends React.Component<
     const { scrollPos, pageIndex, scrollAgain } = this.state
     const winHeight = window.innerHeight
 
-    if (this.props.keyboardNavigation) {
+    if (
+      this.props.keyboardNavigation ||
+      this.props.automaticScrolling === false
+    ) {
       if (this.pages === 0 || winHeight <= 0) return
       const currentPos = document.body.getBoundingClientRect().top
       const relativeScroll = window.scrollY - this.pageTop(winHeight, 0)
@@ -340,7 +376,12 @@ export default class PageScroller extends React.Component<
   }
 
   private pageTop = (winHeight: number, pageIndex: number): number => {
-    if (!this.props.keyboardNavigation) return winHeight * pageIndex
+    if (
+      !this.props.keyboardNavigation &&
+      this.props.automaticScrolling !== false
+    ) {
+      return winHeight * pageIndex
+    }
 
     const scroller = this.scrollerRef.current
     if (!scroller) throw new Error('Cannot locate the page scroller')
@@ -430,6 +471,7 @@ export default class PageScroller extends React.Component<
   render(): React.ReactElement {
     const {
       scrollLockDuration,
+      automaticScrolling,
       preserveActivePage,
       keyboardNavigation,
       respectReducedMotion,
