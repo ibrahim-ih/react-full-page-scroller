@@ -10,6 +10,10 @@ before rebuilding the demo: `file:..` is installed as a package copy.
 
 The demo lets you edit `pageNav` titles and button colors, customize
 `indicatorStyle` and `indicatorStyleActive`, and copy an example reflecting
-those settings. Changes are local to the page and are reset on reload.
+those settings. Its interaction editor also previews accessible and keyboard
+navigation, reduced motion and native scrolling. These interaction options are
+unreleased and are not available in npm version 0.2.1. Accessible mode hides
+whitespace-only navigation titles and uses at least 24px indicators in the
+demo. Changes are local to the page and are reset on reload.
 The demo also includes an English reference for the public props and
 navigation-item fields.

@@ -322,6 +322,30 @@ h2 em {
   font-size: 12px;
 }
 
+.interaction-details {
+  margin-top: 18px;
+  color: #c4d1de;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.interaction-details summary {
+  color: #d4ff70;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.interaction-details p {
+  margin: 12px 0;
+}
+
+.interaction-details label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
 .code-card {
   min-width: 0;
 }
@@ -404,6 +428,11 @@ h2 em {
   .page-content {
     width: calc(100% - 64px);
     padding: 50px 0 100px;
+  }
+
+  .demo-accessible .page-content {
+    width: calc(100% - 112px);
+    margin-left: 80px;
   }
 
   .hero,
