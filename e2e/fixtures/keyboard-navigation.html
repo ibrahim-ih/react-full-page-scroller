@@ -21,9 +21,11 @@
       import { createRoot } from 'react-dom/client'
       import FullPage from '/src/index.tsx'
 
-      const accessibleNavigation = new URLSearchParams(location.search).has(
-        'accessible'
-      )
+      const options = new URLSearchParams(location.search)
+      const accessibleNavigation = options.has('accessible')
+      if (options.has('smooth')) {
+        document.documentElement.style.scrollBehavior = 'smooth'
+      }
       const nested = React.createElement(
         'div',
         {
@@ -41,6 +43,7 @@
             keyboardNavigationLabel: 'Sections',
             preservePageChildren: true,
             accessibleNavigation,
+            respectReducedMotion: options.has('respectMotion'),
             getPageIndicatorLabel: (page) => `Page ${page}`,
             pageNav: accessibleNavigation
               ? [{ title: 'First section' }, { title: 'Second section' }]

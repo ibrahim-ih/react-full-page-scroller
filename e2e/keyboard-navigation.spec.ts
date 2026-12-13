@@ -165,3 +165,51 @@ test('activates accessible controls by keyboard without moving focus', async ({
   await expect(secondIndicator).toHaveAttribute('aria-current', 'page')
   await expect(firstNav).toBeFocused()
 })
+
+test('respects reduced motion for navigation even with smooth scrolling CSS', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${fixtureUrl}?accessible&respectMotion&smooth`)
+  const region = page.getByRole('region', { name: 'Sections' })
+  const pageTop = await region.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY
+  )
+  const position = await page
+    .getByRole('button', { name: 'Second section' })
+    .evaluate((element: HTMLButtonElement) => {
+      element.click()
+      return window.scrollY
+    })
+  expect(position).toBe(pageTop + 720)
+})
+
+for (const scenario of [
+  {
+    name: 'not requested',
+    preference: 'no-preference',
+    query: '&respectMotion'
+  },
+  { name: 'not enabled', preference: 'reduce', query: '' }
+] as const) {
+  test(`keeps smooth scrolling when reduced motion is ${scenario.name}`, async ({
+    page
+  }) => {
+    await page.emulateMedia({ reducedMotion: scenario.preference })
+    await page.goto(`${fixtureUrl}?accessible&smooth${scenario.query}`)
+    const region = page.getByRole('region', { name: 'Sections' })
+    const pageTop = await region.evaluate(
+      (element) => element.getBoundingClientRect().top + window.scrollY
+    )
+    const position = await page
+      .getByRole('button', { name: 'Second section' })
+      .evaluate((element: HTMLButtonElement) => {
+        element.click()
+        return window.scrollY
+      })
+    expect(position).toBeLessThan(pageTop + 720)
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBe(pageTop + 720)
+  })
+}
