@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Optional `scrollLockDuration` prop to configure the delay between wheel or
+  touch page transitions while retaining the one-second default.
+
 ## 0.2.1
 
 ### Added
