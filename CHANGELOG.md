@@ -14,6 +14,7 @@
   indicator labels.
 - Opt-in reduced-motion support for library-driven window scrolling.
 - Opt-in active-page realignment when viewport height changes.
+- Opt-in preservation of the active keyed page when children change.
 
 ## 0.2.1
 

@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      body {
+        margin: 0;
+      }
+      .actions {
+        position: fixed;
+        top: 0;
+        right: 0;
+        z-index: 2;
+      }
+      .page-nav {
+        position: fixed;
+        bottom: 0;
+        right: 0;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import FullPage from '/src/index.tsx'
+
+      function App() {
+        const [names, setNames] = React.useState(['First', 'Second', 'Third'])
+        return React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(
+            'div',
+            { className: 'actions' },
+            React.createElement(
+              'button',
+              { onClick: () => setNames(['Third', 'First', 'Second']) },
+              'Reorder'
+            ),
+            React.createElement(
+              'button',
+              { onClick: () => setNames(['Third', 'First']) },
+              'Remove second'
+            )
+          ),
+          React.createElement(
+            FullPage,
+            {
+              preserveActivePage: true,
+              preservePageChildren: true,
+              accessibleNavigation: true,
+              keyboardNavigation: new URLSearchParams(location.search).has(
+                'keyboard'
+              ),
+              pageNav: names.map((title) => ({ title }))
+            },
+            names.map((name) =>
+              React.createElement('section', { key: name }, `${name} page`)
+            )
+          )
+        )
+      }
+      createRoot(document.getElementById('root')).render(
+        React.createElement(App)
+      )
+    </script>
+  </body>
+</html>

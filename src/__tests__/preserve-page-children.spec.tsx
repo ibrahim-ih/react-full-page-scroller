@@ -153,7 +153,7 @@ describe('preservePageChildren', () => {
       return <section aria-label='Server page'>Server content</section>
     }
     const element = (
-      <FullPage preservePageChildren>
+      <FullPage preservePageChildren preserveActivePage>
         <Section />
       </FullPage>
     )

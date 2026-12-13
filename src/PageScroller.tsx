@@ -7,6 +7,7 @@ import type { PageProps } from './Page'
 
 type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
   scrollLockDuration?: number
+  preserveActivePage?: boolean
   keyboardNavigation?: boolean
   respectReducedMotion?: boolean
   realignOnResize?: boolean
@@ -53,6 +54,53 @@ export default class PageScroller extends React.Component<
   }
 
   componentDidUpdate(previousProps: PageScrollerProps): void {
+    if (
+      this.props.preserveActivePage &&
+      this.pages > 0 &&
+      previousProps.children !== this.props.children
+    ) {
+      const previousPages = getValidChildren(previousProps.children).filter(
+        (child) => child.type === Page
+      )
+      const currentPages = getValidChildren(this.props.children).filter(
+        (child) => child.type === Page
+      )
+      const activeKey = previousPages[this.state.pageIndex]?.key
+      const matchingIndex =
+        activeKey == null
+          ? -1
+          : currentPages.findIndex((page) => page.key === activeKey)
+      const nextIndex =
+        matchingIndex < 0
+          ? Math.min(this.state.pageIndex, this.pages - 1)
+          : matchingIndex
+
+      if (nextIndex !== this.state.pageIndex) {
+        window.scrollTo({
+          left: 0,
+          top: this.pageTop(window.innerHeight, nextIndex),
+          behavior: 'instant'
+        })
+        this.resizeScrollTop = window.scrollY
+        // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
+        this.setState(
+          {
+            pageIndex: nextIndex,
+            scrollPos: document.body.getBoundingClientRect().top
+          },
+          () => {
+            if (
+              this.props.keyboardNavigation &&
+              !previousProps.keyboardNavigation
+            ) {
+              this.handleScroll()
+            }
+          }
+        )
+        return
+      }
+    }
+
     if (
       this.props.keyboardNavigation &&
       !previousProps.keyboardNavigation &&
@@ -382,6 +430,7 @@ export default class PageScroller extends React.Component<
   render(): React.ReactElement {
     const {
       scrollLockDuration,
+      preserveActivePage,
       keyboardNavigation,
       respectReducedMotion,
       realignOnResize,
