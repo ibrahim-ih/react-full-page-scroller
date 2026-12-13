@@ -168,6 +168,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/package"
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/package"
           archive="$(node -e "const pkg = require('./package.json'); process.stdout.write(pkg.name.replace('/', '-') + '-' + pkg.version + '.tgz')")"
+          bash .github/scripts/check-esm-size.sh "$RUNNER_TEMP/package/$archive"
           node .github/scripts/test-package-consumers.js "$RUNNER_TEMP/package/$archive"
           node .github/scripts/test-package-consumers.js "$RUNNER_TEMP/package/$archive" 18.3.1 18.3.1 18.3.31 18.3.7
       - name: Upload installable library package
