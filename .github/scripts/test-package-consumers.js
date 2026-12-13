@@ -80,10 +80,18 @@ try {
     const React = require('react')
     const library = require('react-full-page-scroller')
     const { renderToString } = require('react-dom/server')
+    function CustomPage() {
+      const [count, setCount] = React.useState(0)
+      return React.createElement(
+        'button',
+        { onClick: () => setCount(count + 1) },
+        'Hydrated consumer ' + count
+      )
+    }
     const app = React.createElement(
       library.default,
-      { preserveActivePage: true },
-      React.createElement('div', null, 'Hydrated consumer')
+      { preserveActivePage: true, preservePageChildren: true },
+      React.createElement(CustomPage)
     )
     assert.strictEqual(library.default, library.FullPage)
     assert(React.isValidElement(React.createElement(library.default)))
@@ -115,8 +123,14 @@ try {
           { onRecoverableError: (error) => errors.push(error) }
         )
       })
-      assert.strictEqual(container.textContent, 'Hydrated consumer')
+      assert.strictEqual(container.textContent, 'Hydrated consumer 0')
       assert.deepStrictEqual(errors, [])
+      await React.act(async () => {
+        container.querySelector('button').dispatchEvent(
+          new dom.window.MouseEvent('click', { bubbles: true })
+        )
+      })
+      assert.strictEqual(container.textContent, 'Hydrated consumer 1')
       await React.act(async () => {
         root.unmount()
       })

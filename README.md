@@ -301,6 +301,19 @@ for the naming policy and the proposed controlled navigation behavior.
   library-driven scrolling into reduced motion. Manual screen-reader
   validation remains outstanding.
 
+### Server rendering and Next.js
+
+The packed library is tested with React 18.3.1 and React 19.3.1 for server
+rendering and hydration, including custom children using the unreleased
+`preservePageChildren` option. The
+[Next.js App Router example](https://github.com/ibrahim-ih/react-full-page-scroller/tree/develop/examples/next-app)
+uses a client
+component to wrap `FullPage` and accepts server-rendered children. Its
+production build, hydration, interactive child and navigation are tested
+against the packed library with Next.js 16.5.1 and those React versions.
+Next.js 16 deprecates React 18 support. Other frameworks and versions have not
+been verified by this test.
+
 ## Development
 
 Development requires Node.js **26.15.0** and npm **11.21.3**. These versions

@@ -171,6 +171,11 @@ jobs:
           bash .github/scripts/check-esm-size.sh "$RUNNER_TEMP/package/$archive"
           node .github/scripts/test-package-consumers.js "$RUNNER_TEMP/package/$archive"
           node .github/scripts/test-package-consumers.js "$RUNNER_TEMP/package/$archive" 18.3.1 18.3.1 18.3.31 18.3.7
+      - name: Test Next.js App Router against the packed library
+        run: |
+          archive="$(node -e "const pkg = require('./package.json'); process.stdout.write(pkg.name.replace('/', '-') + '-' + pkg.version + '.tgz')")"
+          node .github/scripts/test-next-consumer.js "$RUNNER_TEMP/package/$archive"
+          node .github/scripts/test-next-consumer.js "$RUNNER_TEMP/package/$archive" 18.3.1
       - name: Upload installable library package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
