@@ -46,6 +46,15 @@ export interface FullPageProps {
   realignOnResize?: boolean
 }
 
+type FullPageComponent = {
+  (
+    props: FullPageProps & React.RefAttributes<FullPageHandle>
+  ): React.ReactElement | null
+  readonly $$typeof: symbol
+  displayName?: string
+}
+
+// React 19 widens exotic component calls to ReactNode; FullPage always returns an element.
 export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
   (
     {
@@ -165,7 +174,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       </PageScroller>
     )
   }
-)
+) as FullPageComponent
 
 FullPage.displayName = 'FullPage'
 

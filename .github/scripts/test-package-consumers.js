@@ -159,13 +159,33 @@ try {
     `
     import React from 'react'
     import FullPage, { FullPage as NamedFullPage } from 'react-full-page-scroller'
-    import type { FullPageProps, PageNavItem } from 'react-full-page-scroller'
+    import type {
+      FullPageHandle,
+      FullPageProps,
+      PageChangeEvent,
+      PageIndexChangeHandler,
+      PageNavItem
+    } from 'react-full-page-scroller'
 
     const pageNav: PageNavItem[] = [{ id: 1, title: 'Page one' }]
+    const handle: FullPageHandle = { goToPage: (pageIndex) => pageIndex >= 0 }
+    const onPageIndexChange: PageIndexChangeHandler = (pageIndex, event) => {
+      void pageIndex
+      void event
+    }
+    const changeEvent: PageChangeEvent = {
+      previousIndex: 0,
+      nextIndex: 1,
+      trigger: 'imperative'
+    }
     const props: FullPageProps = {
       pageNav,
       scrollLockDuration: 0,
       automaticScrolling: false,
+      pageIndex: 0,
+      onPageIndexChange,
+      onBeforePageChange: () => false,
+      onAfterPageChange: (event) => void event,
       preservePageChildren: true,
       preserveActivePage: true,
       keyboardNavigation: true,
@@ -179,9 +199,16 @@ try {
     const invalidNavItem: PageNavItem = { id: 'one', title: 'Page one' }
     const defaultExport: React.ReactElement | null = FullPage(props)
     const namedExport: React.ReactElement | null = NamedFullPage(props)
+    const refExport: React.ReactElement | null = FullPage({
+      ...props,
+      ref: React.createRef<FullPageHandle>()
+    })
+    void changeEvent
+    void handle
     void invalidNavItem
     void defaultExport
     void namedExport
+    void refExport
   `
   )
   execFileSync(
