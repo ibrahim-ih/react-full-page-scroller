@@ -188,6 +188,66 @@ test('keeps the editor usable on a narrow screen', async ({ page }) => {
   )
 })
 
+for (const width of [1280, 390]) {
+  test(`previews unreleased interaction options at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 812 })
+    const nav = page.locator('.page-nav')
+    await nav.getByText('Navigation', { exact: true }).click()
+    await page.getByLabel('Page 01').fill('   ')
+    await nav.getByText('Indicators', { exact: true }).click()
+    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByLabel('Accessible navigation', { exact: true }).check()
+    await page.getByLabel('Keyboard navigation', { exact: true }).check()
+    await page.getByLabel('Respect reduced motion', { exact: true }).check()
+    await page.getByLabel('Automatic wheel and touch navigation').uncheck()
+
+    await expect(nav.getByRole('button')).toHaveCount(3)
+    await expect(
+      page.getByRole('region', { name: 'Full page navigation' })
+    ).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Go to page 3' })).toHaveCSS(
+      'height',
+      '24px'
+    )
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(width)
+
+    await nav.getByText('Code', { exact: true }).click()
+    const code = page.locator('.code-card')
+    for (const prop of [
+      'accessibleNavigation',
+      'keyboardNavigation',
+      'respectReducedMotion',
+      'automaticScrolling={false}'
+    ]) {
+      await expect(code).toContainText(prop)
+    }
+    await expect(code).toContainText('"title": ""')
+    await expect(code).toContainText('"height": "24px"')
+    await expect(
+      page.getByText('This code uses unreleased options unavailable', {
+        exact: false
+      })
+    ).toBeVisible()
+
+    await page.waitForTimeout(1100)
+    await page
+      .getByRole('region', { name: 'Full page navigation' })
+      .evaluate((element: HTMLElement) =>
+        element.focus({ preventScroll: true })
+      )
+    await page.keyboard.press('PageUp')
+    await expectPage(page, 2)
+    await page.mouse.move(2, 100)
+    await page.mouse.wheel(0, 130)
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(812 * 2)
+    expect(await scrollY(page)).toBeLessThan(812 * 3)
+  })
+}
+
 test('handles empty titles and reports clipboard failures', async ({
   page
 }) => {

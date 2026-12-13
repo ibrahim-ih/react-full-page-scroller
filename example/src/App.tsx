@@ -15,17 +15,24 @@ const App = (): React.ReactElement => {
   const [activeColor, setActiveColor] = useState('#d4ff70')
   const [indicatorSize, setIndicatorSize] = useState('10')
   const [indicatorShape, setIndicatorShape] = useState('50%')
+  const [accessibleNavigation, setAccessibleNavigation] = useState(false)
+  const [keyboardNavigation, setKeyboardNavigation] = useState(false)
+  const [respectReducedMotion, setRespectReducedMotion] = useState(false)
+  const [automaticScrolling, setAutomaticScrolling] = useState(true)
   const [copyStatus, setCopyStatus] = useState('')
 
   const nav = titles.map((title, index) => ({
     id: index + 1,
-    title,
+    title: accessibleNavigation && !title.trim() ? '' : title,
     className: 'demo-nav-button',
     style: { backgroundColor: navColor }
   }))
+  const size = accessibleNavigation
+    ? Math.max(24, Number(indicatorSize))
+    : Number(indicatorSize)
   const indicatorStyle: React.CSSProperties = {
-    height: `${indicatorSize}px`,
-    width: `${indicatorSize}px`,
+    height: `${size}px`,
+    width: `${size}px`,
     margin: '10px',
     borderRadius: indicatorShape,
     backgroundColor: indicatorColor,
@@ -33,9 +40,17 @@ const App = (): React.ReactElement => {
     transition: 'width 250ms ease, background-color 250ms ease'
   }
   const indicatorStyleActive: React.CSSProperties = {
-    width: `${Number(indicatorSize) * 2}px`,
+    width: `${size * 2}px`,
     backgroundColor: activeColor
   }
+  const interactionProps = [
+    accessibleNavigation && '      accessibleNavigation',
+    keyboardNavigation && '      keyboardNavigation',
+    respectReducedMotion && '      respectReducedMotion',
+    !automaticScrolling && '      automaticScrolling={false}'
+  ]
+    .filter(Boolean)
+    .join('\n')
   const codeString = `import { FullPage } from 'react-full-page-scroller'
 
 const pageNav = ${JSON.stringify(nav, null, 2)}
@@ -49,7 +64,7 @@ export default function App() {
     <FullPage
       pageNav={pageNav}
       indicatorStyle={indicatorStyle}
-      indicatorStyleActive={indicatorStyleActive}
+      indicatorStyleActive={indicatorStyleActive}${interactionProps ? `\n${interactionProps}` : ''}
     >
       <div>Page 1</div>
       <div>Page 2</div>
@@ -83,7 +98,11 @@ export default function App() {
     indicatorColor,
     activeColor,
     indicatorSize,
-    indicatorShape
+    indicatorShape,
+    accessibleNavigation,
+    keyboardNavigation,
+    respectReducedMotion,
+    automaticScrolling
   ])
 
   const updateTitle = (index: number, title: string): void => {
@@ -102,11 +121,15 @@ export default function App() {
   }
 
   return (
-    <div className='demo'>
+    <div className={accessibleNavigation ? 'demo demo-accessible' : 'demo'}>
       <FullPage
         pageNav={nav}
         indicatorStyle={indicatorStyle}
         indicatorStyleActive={indicatorStyleActive}
+        accessibleNavigation={accessibleNavigation}
+        keyboardNavigation={keyboardNavigation}
+        respectReducedMotion={respectReducedMotion}
+        automaticScrolling={automaticScrolling}
       >
         <div className='demo-page page-home'>
           <main className='page-content hero'>
@@ -127,8 +150,8 @@ export default function App() {
                 <span>$</span> npm install react-full-page-scroller@^0.2.1
               </div>
               <p className='version-note'>
-                This demo showcases version 0.2.1. Check npm for its
-                availability before installing.
+                This development demo includes unreleased options that are not
+                available in version 0.2.1. Check npm before installing.
               </p>
               <a className='github-link' href='./docs.html'>
                 Read the documentation
@@ -215,7 +238,8 @@ export default function App() {
                 />
               </label>
               <p className='card-note'>
-                An empty title hides its navigation button.
+                An empty title hides its navigation button. In accessible mode,
+                whitespace-only titles are also hidden.
               </p>
             </div>
           </section>
@@ -284,6 +308,53 @@ export default function App() {
                   <option value='0'>Square</option>
                 </select>
               </label>
+              <details className='interaction-details'>
+                <summary>Interaction options (unreleased)</summary>
+                <p>
+                  These options are not in npm version 0.2.1. Accessible mode
+                  uses indicators at least 24px wide and high.
+                </p>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={accessibleNavigation}
+                    onChange={(event) =>
+                      setAccessibleNavigation(event.target.checked)
+                    }
+                  />
+                  Accessible navigation
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={keyboardNavigation}
+                    onChange={(event) =>
+                      setKeyboardNavigation(event.target.checked)
+                    }
+                  />
+                  Keyboard navigation
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={respectReducedMotion}
+                    onChange={(event) =>
+                      setRespectReducedMotion(event.target.checked)
+                    }
+                  />
+                  Respect reduced motion
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={automaticScrolling}
+                    onChange={(event) =>
+                      setAutomaticScrolling(event.target.checked)
+                    }
+                  />
+                  Automatic wheel and touch navigation
+                </label>
+              </details>
             </div>
           </section>
         </div>
@@ -302,6 +373,12 @@ export default function App() {
                 Your settings are ready to copy, including navigation CSS to
                 adapt to your project.
               </p>
+              {interactionProps && (
+                <p>
+                  This code uses unreleased options unavailable in npm version
+                  0.2.1.
+                </p>
+              )}
               <button className='copy-button' type='button' onClick={copyCode}>
                 Copy code <span aria-hidden='true'>↗</span>
               </button>
@@ -327,8 +404,8 @@ export default function App() {
                   <dd>Optional CSS class and inline styles for each button.</dd>
                   <dt>pageNav[].id</dt>
                   <dd>
-                    Optional number accepted by the type; navigation currently
-                    uses array position, not this ID.
+                    Deprecated optional number; navigation uses array position,
+                    not this ID.
                   </dd>
                   <dt>indicatorStyle</dt>
                   <dd>
@@ -338,6 +415,20 @@ export default function App() {
                   <dd>
                     Optional React CSS properties merged over the active
                     indicator&apos;s base style.
+                  </dd>
+                  <dt>Unreleased options</dt>
+                  <dd>
+                    <code>scrollLockDuration</code>,{' '}
+                    <code>automaticScrolling</code>,{' '}
+                    <code>preservePageChildren</code>,{' '}
+                    <code>preserveActivePage</code>,{' '}
+                    <code>keyboardNavigation</code>,{' '}
+                    <code>keyboardNavigationLabel</code>,{' '}
+                    <code>accessibleNavigation</code>,{' '}
+                    <code>getPageIndicatorLabel</code>,{' '}
+                    <code>respectReducedMotion</code> and{' '}
+                    <code>realignOnResize</code> are not in version 0.2.1. See
+                    the repository README for their behavior and defaults.
                   </dd>
                 </dl>
                 <p>
