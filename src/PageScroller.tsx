@@ -5,7 +5,9 @@ import PageNav, { PageNavProps } from './PageNav'
 import { getValidChildren } from './helper'
 import type { PageProps } from './Page'
 
-type PageScrollerProps = React.HTMLAttributes<HTMLDivElement>
+type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
+  scrollLockDuration?: number
+}
 
 interface PageScrollerState {
   scrollPos: number
@@ -172,11 +174,12 @@ export default class PageScroller extends React.Component<
     const winHeight = window.innerHeight
 
     if (scrollAgain) {
-      if (document.body.getBoundingClientRect().top > scrollPos) {
+      const currentPos = document.body.getBoundingClientRect().top
+      if (currentPos > scrollPos) {
         if (pageIndex > 0) {
           this.scroll(winHeight, pageIndex - 1)
         }
-      } else if (pageIndex < this.pages - 1) {
+      } else if (currentPos < scrollPos && pageIndex < this.pages - 1) {
         this.scroll(winHeight, pageIndex + 1)
       }
     } else {
@@ -193,7 +196,7 @@ export default class PageScroller extends React.Component<
     this.scrollLocker = setTimeout(() => {
       this.setState({ scrollAgain: true })
       this.scrollLocker = null
-    }, 1000)
+    }, this.props.scrollLockDuration ?? 1000)
 
     this.setState({
       scrollPos: document.body.getBoundingClientRect().top,
@@ -260,6 +263,18 @@ export default class PageScroller extends React.Component<
   }
 
   render(): React.ReactElement {
-    return <div {...this.props}>{this.renderChildren()}</div>
+    const { scrollLockDuration, ...divProps } = this.props
+    if (
+      scrollLockDuration !== undefined &&
+      (!Number.isFinite(scrollLockDuration) ||
+        scrollLockDuration < 0 ||
+        scrollLockDuration > 2147483647)
+    ) {
+      throw new RangeError(
+        'scrollLockDuration must be a finite number between 0 and 2147483647 milliseconds'
+      )
+    }
+
+    return <div {...divProps}>{this.renderChildren()}</div>
   }
 }

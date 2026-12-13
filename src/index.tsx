@@ -12,6 +12,7 @@ export interface FullPageProps {
   pageNav?: PageNavItem[] | null
   indicatorStyle?: React.CSSProperties
   indicatorStyleActive?: React.CSSProperties
+  scrollLockDuration?: number
 }
 
 export const FullPage = ({
@@ -24,12 +25,16 @@ export const FullPage = ({
     flexDirection: 'column',
     justifyContent: 'center'
   },
-  indicatorStyleActive = { backgroundColor: '#fff' }
+  indicatorStyleActive = { backgroundColor: '#fff' },
+  scrollLockDuration
 }: FullPageProps): React.ReactElement | null => {
   const pageNav = pageNavProp ?? []
 
   return (
-    <PageScroller style={{ display: 'flex', flexDirection: 'column' }}>
+    <PageScroller
+      style={{ display: 'flex', flexDirection: 'column' }}
+      scrollLockDuration={scrollLockDuration}
+    >
       {pageNav.length > 0 && <PageNav />}
       <PageIndicator
         indicatorStyle={indicatorStyle}

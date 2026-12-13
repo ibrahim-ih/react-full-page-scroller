@@ -132,6 +132,13 @@ All props are optional.
 | `pageNav`              | `PageNavItem[] \| null` | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
 | `indicatorStyle`       | `CSSProperties`         | Base inline styles applied to each page indicator.                                                     |
 | `indicatorStyleActive` | `CSSProperties`         | Inline styles merged over `indicatorStyle` for the active page.                                        |
+| `scrollLockDuration`   | `number`                | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
+
+`scrollLockDuration` accepts finite values from `0` to `2147483647`
+milliseconds. Invalid values throw a `RangeError`. It controls the delay before
+another wheel or touch navigation, not the browser's scroll animation. Changes
+take effect on the next navigation; `0` releases the lock on the next timer
+tick.
 
 ### `PageNavItem`
 
@@ -151,7 +158,7 @@ Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
   container; other element props and the child component itself are not
   preserved. Page width and height are controlled by the library.
 - Scroll handling uses the browser window. Wheel and touch gestures move one
-  page at a time; a one-second lock limits repeated transitions. Scrollable
+  page at a time; by default, a one-second lock limits repeated transitions. Scrollable
   elements inside a page can scroll until they reach their edge.
 - Navigation items and indicators are clickable elements, but currently do
   not provide built-in keyboard navigation or ARIA button semantics. Consider
