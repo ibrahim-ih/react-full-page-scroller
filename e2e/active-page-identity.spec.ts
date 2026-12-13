@@ -14,11 +14,30 @@ test.beforeAll(async () => {
   if (!address || typeof address === 'string') {
     throw new Error('Active page fixture server did not start')
   }
+
   fixtureUrl = `http://127.0.0.1:${address.port}/e2e/fixtures/active-page-identity.html`
 })
 
 test.afterAll(async () => {
   if (server) await server.close()
+})
+
+test('retains the viewport position when a middle active page is removed', async ({
+  page
+}) => {
+  await page.goto(fixtureUrl)
+  await page.getByRole('button', { name: 'Second', exact: true }).click()
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(720, 0)
+  await page.getByRole('button', { name: 'Remove middle' }).click()
+  await expect(page.getByRole('button', { name: 'Third' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(720, 0)
 })
 
 for (const { viewport, keyboard } of [
