@@ -126,16 +126,18 @@ The library does not provide a navigation stylesheet. For example:
 
 All props are optional.
 
-| Prop                      | Type                    | Description                                                                                            |
-| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `children`                | `ReactNode`             | Each direct child becomes a page.                                                                      |
-| `pageNav`                 | `PageNavItem[] \| null` | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
-| `indicatorStyle`          | `CSSProperties`         | Base inline styles applied to each page indicator.                                                     |
-| `indicatorStyleActive`    | `CSSProperties`         | Inline styles merged over `indicatorStyle` for the active page.                                        |
-| `scrollLockDuration`      | `number`                | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
-| `preservePageChildren`    | `boolean`               | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
-| `keyboardNavigation`      | `boolean`               | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                               |
-| `keyboardNavigationLabel` | `string`                | **Unreleased.** Accessible region name; defaults to `Full page navigation`.                            |
+| Prop                      | Type                             | Description                                                                                            |
+| ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `children`                | `ReactNode`                      | Each direct child becomes a page.                                                                      |
+| `pageNav`                 | `PageNavItem[] \| null`          | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
+| `indicatorStyle`          | `CSSProperties`                  | Base inline styles applied to each page indicator.                                                     |
+| `indicatorStyleActive`    | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
+| `scrollLockDuration`      | `number`                         | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
+| `preservePageChildren`    | `boolean`                        | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
+| `keyboardNavigation`      | `boolean`                        | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                               |
+| `keyboardNavigationLabel` | `string`                         | **Unreleased.** Accessible region name; defaults to `Full page navigation`.                            |
+| `accessibleNavigation`    | `boolean`                        | **Unreleased.** Render semantic navigation buttons; defaults to `false`.                               |
+| `getPageIndicatorLabel`   | `(pageNumber: number) => string` | **Unreleased.** Localize indicator names using a one-based page number.                                |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
 milliseconds. Invalid values throw a `RangeError`. It controls the delay before
@@ -181,7 +183,38 @@ localized name; an empty name throws an error when this mode is enabled.
 In this mode, native window scrolling is not automatically snapped to a page;
 the active indicator follows the nearest page. Wheel and touch gestures still
 use the existing window-level page navigation. The built-in indicators and
-navigation controls do not yet have keyboard or ARIA button semantics.
+navigation controls retain their historical semantics unless
+`accessibleNavigation` is also enabled.
+
+#### Accessible navigation controls
+
+The unreleased `accessibleNavigation` option renders indicators and navigation
+items as named buttons. They support Tab, Enter and Space, and expose the
+active page with `aria-current="page"`. Activating a button does not
+programmatically move focus. This option is independent of
+`keyboardNavigation`; enable both to also navigate from the focused region.
+
+```jsx
+<FullPage
+  accessibleNavigation
+  keyboardNavigation
+  getPageIndicatorLabel={(pageNumber) => `Go to section ${pageNumber}`}
+  pageNav={[{ title: 'Welcome' }, { title: 'About' }]}
+>
+  <div>Welcome</div>
+  <div>About</div>
+</FullPage>
+```
+
+Indicator names default to `Go to page 1`, `Go to page 2`, etc. The callback
+must return a non-empty name; otherwise rendering throws. Navigation titles
+provide button names: empty titles omit a button, and whitespace-only titles
+throw in this mode. Buttons can have different browser-default styling from the
+historical `div` controls. Supply indicator styles with sufficient contrast
+and preserve a visible focus outline and sufficiently large targets in your
+CSS. When indicator styles are omitted in this mode, indicators default to
+24-by-24-pixel dots with a 40-pixel-wide active dot and a black-and-white
+outline.
 
 ### `PageNavItem`
 
@@ -207,9 +240,10 @@ Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
 - Scroll handling uses the browser window. Wheel and touch gestures move one
   page at a time; by default, a one-second lock limits repeated transitions. Scrollable
   elements inside a page can scroll until they reach their edge.
-- Navigation items and indicators are clickable elements, but currently do
-  not provide built-in keyboard navigation or ARIA button semantics. Consider
-  this accessibility limitation when deciding whether to use the library.
+- In 0.2.1, navigation items and indicators are clickable elements without
+  keyboard or ARIA button semantics. The unreleased `accessibleNavigation`
+  option provides semantic controls, but reduced-motion support and manual
+  screen-reader validation remain outstanding.
 
 ## Development
 

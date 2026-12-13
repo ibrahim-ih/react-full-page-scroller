@@ -104,3 +104,64 @@ test('preserves Tab, modified keys, nested scrolling and wheel locking', async (
     .poll(() => page.evaluate(() => window.scrollY))
     .toBe(pageTop + 720)
 })
+
+test('activates accessible controls by keyboard without moving focus', async ({
+  page
+}) => {
+  await page.goto(`${fixtureUrl}?accessible`)
+  const secondNav = page.getByRole('button', { name: 'Second section' })
+  const firstNav = page.getByRole('button', { name: 'First section' })
+  const firstIndicator = page.getByRole('button', {
+    name: 'Page 1',
+    exact: true
+  })
+  const secondIndicator = page.getByRole('button', {
+    name: 'Page 2',
+    exact: true
+  })
+  const region = page.getByRole('region', { name: 'Sections' })
+  const pageTop = await region.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY
+  )
+  await expect(secondIndicator).toHaveCSS('width', '24px')
+  await expect(secondIndicator).toHaveCSS('height', '24px')
+
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(firstIndicator).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(secondIndicator).toBeFocused()
+  expect(
+    await secondIndicator.evaluate((element) =>
+      element.matches(':focus-visible')
+    )
+  ).toBe(true)
+  expect(
+    await secondIndicator.evaluate(
+      (element) => getComputedStyle(element).outlineStyle
+    )
+  ).not.toBe('none')
+  await page.keyboard.press('Space')
+  await expect(secondIndicator).toBeFocused()
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+  await expect(secondIndicator).toHaveAttribute('aria-current', 'page')
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBe(pageTop + 720)
+
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(firstNav).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(firstNav).toBeFocused()
+  await expect(firstIndicator).toHaveAttribute('aria-current', 'page')
+  await expect(firstNav).toHaveAttribute('aria-current', 'page')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(pageTop)
+
+  await page.evaluate((top) => window.scrollTo(0, top), pageTop + 720)
+  await expect(secondNav).toHaveAttribute('aria-current', 'page')
+  await expect(secondIndicator).toHaveAttribute('aria-current', 'page')
+  await expect(firstNav).toBeFocused()
+})

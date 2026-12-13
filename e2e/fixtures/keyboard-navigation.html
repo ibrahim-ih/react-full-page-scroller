@@ -5,6 +5,12 @@
       body {
         margin: 0;
       }
+      .page-nav {
+        position: fixed;
+        right: 0;
+        top: 0;
+        z-index: 1;
+      }
     </style>
   </head>
   <body>
@@ -15,6 +21,9 @@
       import { createRoot } from 'react-dom/client'
       import FullPage from '/src/index.tsx'
 
+      const accessibleNavigation = new URLSearchParams(location.search).has(
+        'accessible'
+      )
       const nested = React.createElement(
         'div',
         {
@@ -31,13 +40,18 @@
             keyboardNavigation: true,
             keyboardNavigationLabel: 'Sections',
             preservePageChildren: true,
+            accessibleNavigation,
+            getPageIndicatorLabel: (page) => `Page ${page}`,
+            pageNav: accessibleNavigation
+              ? [{ title: 'First section' }, { title: 'Second section' }]
+              : undefined,
             scrollLockDuration: 150,
-            indicatorStyle: {
-              width: '8px',
-              height: '8px',
-              backgroundColor: 'black'
-            },
-            indicatorStyleActive: { backgroundColor: 'red' }
+            indicatorStyle: accessibleNavigation
+              ? undefined
+              : { width: '8px', height: '8px', backgroundColor: 'black' },
+            indicatorStyleActive: accessibleNavigation
+              ? undefined
+              : { backgroundColor: 'red' }
           },
           React.createElement('div', { key: 'first' }, 'First', nested),
           React.createElement('div', { key: 'second' }, 'Second'),

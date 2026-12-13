@@ -324,7 +324,8 @@ export default class PageScroller extends React.Component<
       childElements.push(
         React.cloneElement(pageNav, {
           goToPage: this.goToPage,
-          navButtons
+          navButtons,
+          activePage: this.state.pageIndex
         })
       )
     }
