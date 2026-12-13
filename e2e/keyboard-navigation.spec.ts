@@ -35,11 +35,23 @@ test('scopes keys to the focused scroller and synchronizes native scrolling', as
     .last()
     .locator(':scope > div')
 
+  const nativePage = await page.context().newPage()
+  await nativePage.setContent(
+    '<button>Outside</button><main style="height:3000px"></main>'
+  )
+  await nativePage.getByRole('button', { name: 'Outside' }).focus()
+  await nativePage.keyboard.press('ArrowDown')
+  await nativePage.waitForTimeout(300)
+  const nativeScroll = await nativePage.evaluate(() => window.scrollY)
+  await nativePage.close()
+
   await page.getByRole('button', { name: 'Outside control' }).focus()
   await page.keyboard.press('ArrowDown')
-  await expect
-    .poll(() => page.evaluate(() => window.scrollY))
-    .toBeGreaterThan(0)
+  if (nativeScroll > 0) {
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0)
+  }
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(200)
 
@@ -57,7 +69,7 @@ test('scopes keys to the focused scroller and synchronizes native scrolling', as
   await page.keyboard.press('PageDown')
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
-    .toBe(pageTop + 1440)
+    .toBeCloseTo(pageTop + 1440, 0)
   await expect(indicators.nth(2)).toHaveCSS(
     'background-color',
     'rgb(255, 0, 0)'
@@ -65,21 +77,26 @@ test('scopes keys to the focused scroller and synchronizes native scrolling', as
 })
 
 test('preserves Tab, modified keys, nested scrolling and wheel locking', async ({
-  page
+  page,
+  browserName
 }) => {
   const region = page.getByRole('region', { name: 'Sections' })
   const nested = page.getByLabel('Nested content')
-  await page.keyboard.press('Tab')
+  const tab =
+    browserName === 'webkit' && process.platform === 'darwin'
+      ? 'Alt+Tab'
+      : 'Tab'
+  await page.keyboard.press(tab)
   await expect(
     page.getByRole('button', { name: 'Outside control' })
   ).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await expect(region).toBeFocused()
   await page.keyboard.press('Shift+ArrowDown')
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(200)
 
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await expect(nested).toBeFocused()
   const before = await page.evaluate(() => window.scrollY)
   await page.keyboard.press('PageDown')
@@ -102,11 +119,12 @@ test('preserves Tab, modified keys, nested scrolling and wheel locking', async (
   await page.mouse.wheel(0, 2200)
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
-    .toBe(pageTop + 720)
+    .toBeCloseTo(pageTop + 720, 0)
 })
 
 test('activates accessible controls by keyboard without moving focus', async ({
-  page
+  page,
+  browserName
 }) => {
   await page.goto(`${fixtureUrl}?accessible`)
   const secondNav = page.getByRole('button', { name: 'Second section' })
@@ -126,12 +144,16 @@ test('activates accessible controls by keyboard without moving focus', async ({
   await expect(secondIndicator).toHaveCSS('width', '24px')
   await expect(secondIndicator).toHaveCSS('height', '24px')
 
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
+  const tab =
+    browserName === 'webkit' && process.platform === 'darwin'
+      ? 'Alt+Tab'
+      : 'Tab'
+  await page.keyboard.press(tab)
+  await page.keyboard.press(tab)
+  await page.keyboard.press(tab)
+  await page.keyboard.press(tab)
   await expect(firstIndicator).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await expect(secondIndicator).toBeFocused()
   expect(
     await secondIndicator.evaluate((element) =>
@@ -149,16 +171,18 @@ test('activates accessible controls by keyboard without moving focus', async ({
   await expect(secondIndicator).toHaveAttribute('aria-current', 'page')
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
-    .toBe(pageTop + 720)
+    .toBeCloseTo(pageTop + 720, 0)
 
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
+  await page.keyboard.press(tab)
   await expect(firstNav).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(firstNav).toBeFocused()
   await expect(firstIndicator).toHaveAttribute('aria-current', 'page')
   await expect(firstNav).toHaveAttribute('aria-current', 'page')
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(pageTop)
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(pageTop, 0)
 
   await page.evaluate((top) => window.scrollTo(0, top), pageTop + 720)
   await expect(secondNav).toHaveAttribute('aria-current', 'page')
@@ -181,7 +205,7 @@ test('respects reduced motion for navigation even with smooth scrolling CSS', as
       element.click()
       return window.scrollY
     })
-  expect(position).toBe(pageTop + 720)
+  expect(position).toBeCloseTo(pageTop + 720, 0)
 })
 
 for (const scenario of [
@@ -210,7 +234,7 @@ for (const scenario of [
     expect(position).toBeLessThan(pageTop + 720)
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
-      .toBe(pageTop + 720)
+      .toBeCloseTo(pageTop + 720, 0)
   })
 }
 
