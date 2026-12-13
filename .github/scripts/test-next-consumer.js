@@ -89,10 +89,12 @@ async function main() {
       ],
       { cwd: consumer, env, stdio: 'inherit' }
     )
-    const installedReact = require(
-      path.join(consumer, 'node_modules/react/package.json')
-    )
-    assert.strictEqual(installedReact.version, reactVersion)
+    for (const name of ['react', 'react-dom']) {
+      const installed = require(
+        path.join(consumer, `node_modules/${name}/package.json`)
+      )
+      assert.strictEqual(installed.version, reactVersion)
+    }
     execFileSync('npm', ['run', 'build'], {
       cwd: consumer,
       env,
