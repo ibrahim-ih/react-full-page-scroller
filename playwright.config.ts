@@ -29,6 +29,14 @@ export default defineConfig({
         // Set E2E_BROWSER_CHANNEL=chrome to reuse an installed Google Chrome.
         channel: process.env.E2E_BROWSER_CHANNEL || 'chromium'
       }
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] }
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] }
     }
   ],
   webServer: {

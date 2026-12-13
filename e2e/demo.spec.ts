@@ -339,8 +339,10 @@ test('reaches the next page when smooth scrolling is enabled', async ({
 })
 
 test('touch swipes advance one page without exposing later pages', async ({
-  page
+  page,
+  browserName
 }) => {
+  test.skip(browserName !== 'chromium', 'Touch emulation uses Chromium CDP')
   const client = await page.context().newCDPSession(page)
   await client.send('Emulation.setTouchEmulationEnabled', {
     enabled: true,
@@ -386,7 +388,8 @@ test('touch swipes advance one page without exposing later pages', async ({
   await client.detach()
 })
 
-test('allows touch scrolling inside a page', async ({ page }) => {
+test('allows touch scrolling inside a page', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Touch emulation uses Chromium CDP')
   const client = await page.context().newCDPSession(page)
   await client.send('Emulation.setTouchEmulationEnabled', {
     enabled: true,

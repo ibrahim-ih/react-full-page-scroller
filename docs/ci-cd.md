@@ -85,26 +85,32 @@ the module entry or budget requires an explicit review.
 ## End-to-end tests
 
 `e2e/demo.spec.ts` drives the production demo (`example/build`, served by
-`e2e/serve-demo.js`) in a real Chromium browser with Playwright. It covers page
+`e2e/serve-demo.js`) in Chromium, Firefox and WebKit with Playwright. It covers page
 layout, nav buttons, mouse-wheel paging in both directions, first/last page
 boundaries, the one-second scroll lock, and absence of console errors. The
-config (`playwright.config.ts`) fixes browser, 1280x720 viewport, a single
-worker, no retries and a local static server, so humans, agents and CI get the
-same result. The CI `build` job runs it after the demo build and uploads
+touch-gesture cases use Chromium's CDP and are skipped in Firefox and WebKit.
+The focused `e2e/keyboard-navigation.spec.ts` suite runs against source in
+all three engines to exercise keyboard, reduced motion and resize.
+The config (`playwright.config.ts`) fixes a 1280x720 viewport, a single
+worker, no retries and a local static server. These desktop-engine tests do
+not replace checks on real iOS or Android devices. The CI `build` job runs
+them after the demo build and uploads
 `e2e-report-<run_id>-<run_attempt>` (HTML report, traces, failure screenshots).
 
 ```bash
 npm ci
-npx playwright install chromium   # once
+npx playwright install chromium firefox webkit  # once
 npm run build
 npm ci --prefix example --ignore-scripts  # refresh the packed local library
 npm run build --prefix example    # production demo build
 npm run test:e2e                  # headless; test:e2e:headed to watch
 ```
 
-If the browser download is unavailable, use an installed Chrome with
-`E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. e2e is not part of `npm test`
-because it needs a browser; run it for any change to library or demo behavior.
+If the Chromium download is unavailable, use an installed Chrome with
+`E2E_BROWSER_CHANNEL=chrome npm run test:e2e`; Firefox and WebKit are still
+required for the full suite. For Chromium alone, add `-- --project=chromium`.
+E2E is not part of `npm test` because it needs browsers; run it for any change
+to library or demo behavior.
 
 ## Triggers and expected scenarios
 

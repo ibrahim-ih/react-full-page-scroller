@@ -195,6 +195,8 @@ items as named buttons. They support Tab, Enter and Space, and expose the
 active page with `aria-current="page"`. Activating a button does not
 programmatically move focus. This option is independent of
 `keyboardNavigation`; enable both to also navigate from the focused region.
+Depending on Safari's macOS keyboard-navigation settings, Option+Tab may be
+required to focus buttons.
 
 ```jsx
 <FullPage
@@ -301,13 +303,16 @@ See the [example README](example/README.md) for details.
 npm test                              # unit tests, lint, formatting, typecheck, build
 npm run typecheck --prefix example    # demo typecheck
 npm test --prefix example             # demo unit test
-npx playwright install chromium       # once
+npx playwright install chromium firefox webkit  # once
 npm run build --prefix example        # production demo build
 npm run test:e2e                      # browser tests against the built demo
 ```
 
-Run the browser tests after library or demo behavior changes. For an installed
-Google Chrome, use `E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. See the
+Run the browser tests after library or demo behavior changes. The demo and
+focused keyboard suites run in Chromium, Firefox and WebKit; touch-gesture
+tests currently run only in Chromium. For an installed Google Chrome, use
+`E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. These automated desktop tests
+do not replace checks on physical mobile devices. See the
 [CI/CD guide](docs/ci-cd.md#end-to-end-tests) for more.
 
 ## Contributing

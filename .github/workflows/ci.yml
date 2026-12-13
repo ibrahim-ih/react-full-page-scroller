@@ -135,8 +135,8 @@ jobs:
         run: npm test --prefix example -- --watchAll=false --runInBand
       - name: Build production demo
         run: npm run build --prefix example
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Run end-to-end tests against production demo
         run: npm run test:e2e
       - name: Upload React 19 demo
