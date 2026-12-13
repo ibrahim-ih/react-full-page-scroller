@@ -136,6 +136,11 @@ All props are optional.
 | `automaticScrolling`      | `boolean`                        | **Unreleased.** Intercept wheel and touch for page navigation; defaults to `true`.                     |
 | `responsiveMode`          | `ResponsiveMode`                 | **Unreleased.** Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.     |
 | `responsiveBreakpoint`    | `number`                         | **Unreleased.** CSS-pixel width threshold in breakpoint mode; defaults to `768`.                       |
+| `pageIndex`               | `number`                         | **Unreleased.** Controlled, zero-based active page index.                                              |
+| `initialPageIndex`        | `number`                         | **Unreleased.** Initial zero-based page index in uncontrolled mode; defaults to `0`.                   |
+| `onPageIndexChange`       | `PageIndexChangeHandler`         | **Unreleased.** Reports a page change or requests a controlled index update.                           |
+| `onBeforePageChange`      | `(event) => boolean \| void`     | **Unreleased.** Observe a page change; return `false` to cancel component-initiated navigation.        |
+| `onAfterPageChange`       | `(event) => void`                | **Unreleased.** Runs once the page index is committed and any library scroll is initiated.             |
 | `preservePageChildren`    | `boolean`                        | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
 | `preserveActivePage`      | `boolean`                        | **Unreleased.** Keep the active keyed child across changes; defaults to `false`.                       |
 | `keyboardNavigation`      | `boolean`                        | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                               |
@@ -162,6 +167,63 @@ is currently locked.
 The scroll position is window-wide, so simultaneous `FullPage` instances with
 automatic scrolling enabled in one document are unsupported. Use a single
 automatic-scrolling instance per document.
+
+#### Controlled and imperative navigation
+
+Without `pageIndex`, the scroller manages its active page. Use
+`initialPageIndex` to choose the starting page; it is read only on mount.
+Alternatively, pass `pageIndex` to make the active page controlled and update
+that prop in response to `onPageIndexChange`. The two props are mutually
+exclusive, and a scroller must not switch between controlled and uncontrolled
+mode after mounting.
+
+The named `FullPageHandle` type exposes `goToPage`, which accepts a zero-based
+index and returns `true` when the request is accepted or `false` for an invalid,
+unchanged, cancelled, or pending request:
+
+```tsx
+import React from 'react'
+import FullPage, { type FullPageHandle } from 'react-full-page-scroller'
+
+function App() {
+  const scroller = React.useRef<FullPageHandle>(null)
+
+  return (
+    <>
+      <button onClick={() => scroller.current?.goToPage(1)}>
+        Open the second page
+      </button>
+      <FullPage ref={scroller}>
+        <section>First page</section>
+        <section>Second page</section>
+      </FullPage>
+    </>
+  )
+}
+```
+
+`onPageIndexChange` receives the requested or committed index and a
+`PageChangeEvent` containing `previousIndex`, `nextIndex`, and `trigger`.
+Triggers are `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`,
+`controlled`, and `children`. In uncontrolled mode, the callback runs after the
+index is committed. In controlled mode, it reports an accepted request; the
+scroller waits for the owner to update `pageIndex` before it moves and calls
+`onAfterPageChange`. External `pageIndex` changes also invoke the before/after
+callbacks with the `controlled` trigger. Initial positioning does not emit
+change callbacks.
+
+`onBeforePageChange` runs before component-initiated navigation. Returning
+`false` cancels that request: wheel, touch and keyboard defaults remain
+available, and controls and imperative navigation do nothing. A parent-provided
+`pageIndex` is authoritative, so changes to that prop cannot be cancelled.
+Likewise, index changes caused by keyed child updates use the `children` trigger
+and cannot be cancelled.
+`onAfterPageChange` runs once after the page index is committed and any
+library-issued scroll begins. For native scroll changes, it runs after the
+active index is tracked. It does not wait for a smooth browser scroll animation
+to finish. Invalid `pageIndex` or `initialPageIndex` values (non-integers or
+indices outside the available pages) throw a `RangeError`; passing both throws
+a `TypeError`. `goToPage` instead returns `false` for an invalid index.
 
 #### Native scrolling
 
