@@ -41,7 +41,12 @@ export const FullPage = ({
         indicatorStyleActive={indicatorStyleActive}
       />
       {React.Children.toArray(children).map((child, id) => (
-        <Page key={`react-full-page-${id}`} pageNav={pageNav}>
+        <Page
+          key={
+            React.isValidElement(child) ? child.key : `react-full-page-${id}`
+          }
+          pageNav={pageNav}
+        >
           {child}
         </Page>
       ))}

@@ -157,6 +157,9 @@ Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
   library uses its `className`, `style`, and `children` to create the page
   container; other element props and the child component itself are not
   preserved. Page width and height are controlled by the library.
+- **Unreleased:** Stable React keys on direct page elements preserve the state
+  of remaining nested components when pages are added, removed or reordered.
+  Navigation and the active page remain position-based.
 - Scroll handling uses the browser window. Wheel and touch gestures move one
   page at a time; by default, a one-second lock limits repeated transitions. Scrollable
   elements inside a page can scroll until they reach their edge.
