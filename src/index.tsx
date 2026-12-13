@@ -14,6 +14,8 @@ export interface FullPageProps {
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
   preservePageChildren?: boolean
+  keyboardNavigation?: boolean
+  keyboardNavigationLabel?: string
 }
 
 export const FullPage = ({
@@ -28,14 +30,32 @@ export const FullPage = ({
   },
   indicatorStyleActive = { backgroundColor: '#fff' },
   scrollLockDuration,
-  preservePageChildren = false
+  preservePageChildren = false,
+  keyboardNavigation = false,
+  keyboardNavigationLabel = 'Full page navigation'
 }: FullPageProps): React.ReactElement | null => {
   const pageNav = pageNavProp ?? []
 
+  if (
+    keyboardNavigation &&
+    (typeof keyboardNavigationLabel !== 'string' ||
+      keyboardNavigationLabel.trim().length === 0)
+  ) {
+    throw new Error('keyboardNavigationLabel must be a non-empty string')
+  }
+
   return (
     <PageScroller
-      style={{ display: 'flex', flexDirection: 'column' }}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        outlineOffset: keyboardNavigation ? '-3px' : undefined
+      }}
       scrollLockDuration={scrollLockDuration}
+      keyboardNavigation={keyboardNavigation}
+      tabIndex={keyboardNavigation ? 0 : undefined}
+      role={keyboardNavigation ? 'region' : undefined}
+      aria-label={keyboardNavigation ? keyboardNavigationLabel : undefined}
     >
       {pageNav.length > 0 && <PageNav />}
       <PageIndicator
