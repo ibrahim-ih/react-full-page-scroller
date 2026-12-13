@@ -16,8 +16,8 @@ tar -xOzf "$archive" package/package.json | node -e '
 '
 
 bytes="$(tar -xOzf "$archive" package/dist/index.modern.js | gzip -n -9 | wc -c)"
-printf 'Packed ESM bundle: %s bytes gzip (limit: 5120 bytes)\n' "$bytes"
-if (( bytes > 5120 )); then
+printf 'Packed ESM bundle: %s bytes gzip (limit: 5632 bytes)\n' "$bytes"
+if (( bytes > 5632 )); then
   echo "ESM bundle exceeds the gzip size budget." >&2
   exit 1
 fi

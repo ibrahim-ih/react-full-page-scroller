@@ -9,3 +9,24 @@ export interface PageNavItem {
 }
 
 export type ResponsiveMode = 'fullpage' | 'flow' | 'breakpoint'
+
+export type PageChangeTrigger =
+  | 'wheel'
+  | 'touch'
+  | 'keyboard'
+  | 'navigation'
+  | 'imperative'
+  | 'scroll'
+  | 'controlled'
+  | 'children'
+
+export interface PageChangeEvent {
+  previousIndex: number
+  nextIndex: number
+  trigger: PageChangeTrigger
+}
+
+export type PageIndexChangeHandler = (
+  pageIndex: number,
+  event: PageChangeEvent
+) => void
