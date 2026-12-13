@@ -39,11 +39,12 @@
         React.createElement(
           FullPage,
           {
-            keyboardNavigation: true,
+            keyboardNavigation: !options.has('legacy'),
             keyboardNavigationLabel: 'Sections',
             preservePageChildren: true,
             accessibleNavigation,
             respectReducedMotion: options.has('respectMotion'),
+            realignOnResize: options.has('realign'),
             getPageIndicatorLabel: (page) => `Page ${page}`,
             pageNav: accessibleNavigation
               ? [{ title: 'First section' }, { title: 'Second section' }]

@@ -9,6 +9,7 @@ type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
   scrollLockDuration?: number
   keyboardNavigation?: boolean
   respectReducedMotion?: boolean
+  realignOnResize?: boolean
 }
 
 interface PageScrollerState {
@@ -26,6 +27,8 @@ export default class PageScroller extends React.Component<
   private touchStart: { x: number; y: number } | null = null
   private touchHandled = false
   private scrollerRef = React.createRef<HTMLDivElement>()
+  private viewportHeight = 0
+  private resizeScrollTop: number | null = null
 
   state: PageScrollerState = {
     scrollPos: 0,
@@ -34,7 +37,9 @@ export default class PageScroller extends React.Component<
   }
 
   componentDidMount(): void {
+    this.viewportHeight = window.innerHeight
     window.addEventListener('scroll', this.handleScroll)
+    window.addEventListener('resize', this.handleResize)
     window.addEventListener('wheel', this.handleWheel, { passive: false })
     window.addEventListener('touchstart', this.handleTouchStart, {
       passive: true
@@ -68,6 +73,7 @@ export default class PageScroller extends React.Component<
 
   componentWillUnmount(): void {
     window.removeEventListener('scroll', this.handleScroll)
+    window.removeEventListener('resize', this.handleResize)
     window.removeEventListener('wheel', this.handleWheel)
     window.removeEventListener('touchstart', this.handleTouchStart)
     window.removeEventListener('touchmove', this.handleTouchMove)
@@ -215,6 +221,11 @@ export default class PageScroller extends React.Component<
   }
 
   private handleScroll = (): void => {
+    if (this.resizeScrollTop !== null) {
+      if (window.scrollY === this.resizeScrollTop) return
+      this.resizeScrollTop = null
+    }
+
     const { scrollPos, pageIndex, scrollAgain } = this.state
     const winHeight = window.innerHeight
 
@@ -244,6 +255,28 @@ export default class PageScroller extends React.Component<
     } else {
       this.scrollWindowTo(this.pageTop(winHeight, pageIndex))
     }
+  }
+
+  private handleResize = (): void => {
+    const height = window.innerHeight
+    const previousHeight = this.viewportHeight
+    this.viewportHeight = height
+    if (
+      !this.props.realignOnResize ||
+      height <= 0 ||
+      height === previousHeight ||
+      this.pages === 0
+    ) {
+      return
+    }
+
+    window.scrollTo({
+      left: 0,
+      top: this.pageTop(height, this.state.pageIndex),
+      behavior: 'instant'
+    })
+    this.resizeScrollTop = window.scrollY
+    this.setState({ scrollPos: document.body.getBoundingClientRect().top })
   }
 
   private scrollWindowTo = (top: number): void => {
@@ -351,6 +384,7 @@ export default class PageScroller extends React.Component<
       scrollLockDuration,
       keyboardNavigation,
       respectReducedMotion,
+      realignOnResize,
       onKeyDown,
       ...divProps
     } = this.props
