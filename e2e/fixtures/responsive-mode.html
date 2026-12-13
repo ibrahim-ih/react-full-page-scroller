@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      body {
+        margin: 0;
+      }
+
+      .page-nav {
+        position: fixed;
+        z-index: 1;
+        top: 0;
+        right: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import FullPage from '/src/index.tsx'
+
+      createRoot(document.getElementById('root')).render(
+        React.createElement(
+          FullPage,
+          {
+            responsiveMode: 'breakpoint',
+            responsiveBreakpoint: 768,
+            accessibleNavigation: true,
+            pageNav: [
+              { title: 'First section' },
+              { title: 'Second section' },
+              { title: 'Third section' }
+            ],
+            preservePageChildren: true
+          },
+          React.createElement(
+            'section',
+            { 'data-testid': 'first-section' },
+            'First section'
+          ),
+          React.createElement(
+            'section',
+            { 'data-testid': 'second-section' },
+            'Second section'
+          ),
+          React.createElement(
+            'section',
+            { 'data-testid': 'third-section' },
+            'Third section'
+          )
+        )
+      )
+    </script>
+  </body>
+</html>

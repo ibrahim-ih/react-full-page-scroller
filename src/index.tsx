@@ -3,9 +3,9 @@ import Page from './Page'
 import PageIndicator from './PageIndicator'
 import PageNav from './PageNav'
 import PageScroller from './PageScroller'
-import type { PageNavItem } from './types'
+import type { PageNavItem, ResponsiveMode } from './types'
 
-export type { PageNavItem } from './types'
+export type { PageNavItem, ResponsiveMode } from './types'
 
 export interface FullPageProps {
   children?: React.ReactNode
@@ -14,6 +14,8 @@ export interface FullPageProps {
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
   automaticScrolling?: boolean
+  responsiveMode?: ResponsiveMode
+  responsiveBreakpoint?: number
   preservePageChildren?: boolean
   preserveActivePage?: boolean
   keyboardNavigation?: boolean
@@ -31,6 +33,8 @@ export const FullPage = ({
   indicatorStyleActive,
   scrollLockDuration,
   automaticScrolling = true,
+  responsiveMode = 'fullpage',
+  responsiveBreakpoint,
   preservePageChildren = false,
   preserveActivePage = false,
   keyboardNavigation = false,
@@ -84,6 +88,8 @@ export const FullPage = ({
       }}
       scrollLockDuration={scrollLockDuration}
       automaticScrolling={automaticScrolling}
+      responsiveMode={responsiveMode}
+      responsiveBreakpoint={responsiveBreakpoint}
       preserveActivePage={preserveActivePage}
       keyboardNavigation={keyboardNavigation}
       respectReducedMotion={respectReducedMotion}

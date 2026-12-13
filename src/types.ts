@@ -7,3 +7,5 @@ export interface PageNavItem {
   className?: string
   style?: React.CSSProperties
 }
+
+export type ResponsiveMode = 'fullpage' | 'flow' | 'breakpoint'
