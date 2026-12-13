@@ -82,7 +82,7 @@ try {
     const { renderToString } = require('react-dom/server')
     const app = React.createElement(
       library.default,
-      null,
+      { preserveActivePage: true },
       React.createElement('div', null, 'Hydrated consumer')
     )
     assert.strictEqual(library.default, library.FullPage)
@@ -166,6 +166,7 @@ try {
       pageNav,
       scrollLockDuration: 0,
       preservePageChildren: true,
+      preserveActivePage: true,
       keyboardNavigation: true,
       keyboardNavigationLabel: 'Sections',
       accessibleNavigation: true,
