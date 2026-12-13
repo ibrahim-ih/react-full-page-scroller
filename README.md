@@ -255,14 +255,19 @@ scroll lock duration are unchanged.
 
 ### `PageNavItem`
 
-| Property    | Type            | Required | Description                                                                                       |
-| ----------- | --------------- | -------- | ------------------------------------------------------------------------------------------------- |
-| `title`     | `string`        | Yes      | Button label. An empty title hides that page's button.                                            |
-| `className` | `string`        | No       | CSS class for the button; defaults to `page-nav-button`.                                          |
-| `style`     | `CSSProperties` | No       | Inline styles for the button.                                                                     |
-| `id`        | `number`        | No       | Accepted by the type, but not used for navigation; the item's array position determines its page. |
+| Property    | Type            | Required | Description                                                                                             |
+| ----------- | --------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `title`     | `string`        | Yes      | Button label. An empty title hides that page's button.                                                  |
+| `className` | `string`        | No       | CSS class for the button; defaults to `page-nav-button`.                                                |
+| `style`     | `CSSProperties` | No       | Inline styles for the button.                                                                           |
+| `id`        | `number`        | No       | Deprecated: accepted for compatibility but not used for navigation; array position determines the page. |
 
 Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
+Existing `id` values need no immediate migration. New integrations should omit
+them; removal or assigning them meaning requires a separate breaking change.
+See the
+[0.x API contract](https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/docs/api-contract.md)
+for the naming policy and the proposed controlled navigation behavior.
 
 ### Behavior and limitations
 
