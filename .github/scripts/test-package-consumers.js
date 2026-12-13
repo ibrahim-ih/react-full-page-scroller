@@ -161,10 +161,23 @@ try {
     import FullPage, { FullPage as NamedFullPage } from 'react-full-page-scroller'
     import type { FullPageProps, PageNavItem } from 'react-full-page-scroller'
 
-    const pageNav: PageNavItem[] = [{ title: 'Page one' }]
-    const props: FullPageProps = { pageNav }
+    const pageNav: PageNavItem[] = [{ id: 1, title: 'Page one' }]
+    const props: FullPageProps = {
+      pageNav,
+      scrollLockDuration: 0,
+      preservePageChildren: true,
+      keyboardNavigation: true,
+      keyboardNavigationLabel: 'Sections',
+      accessibleNavigation: true,
+      getPageIndicatorLabel: (pageNumber) => \`Section \${pageNumber}\`,
+      respectReducedMotion: true,
+      realignOnResize: true
+    }
+    // @ts-expect-error Navigation IDs remain numeric in 0.x.
+    const invalidNavItem: PageNavItem = { id: 'one', title: 'Page one' }
     const defaultExport: React.ReactElement | null = FullPage(props)
     const namedExport: React.ReactElement | null = NamedFullPage(props)
+    void invalidNavItem
     void defaultExport
     void namedExport
   `
