@@ -6,6 +6,8 @@
 
 - Optional `scrollLockDuration` prop to configure the delay between wheel or
   touch page transitions while retaining the one-second default.
+- Opt-in `preservePageChildren` prop to render original page children inside
+  viewport-sized wrappers.
 
 ## 0.2.1
 

@@ -13,6 +13,7 @@ export interface FullPageProps {
   indicatorStyle?: React.CSSProperties
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
+  preservePageChildren?: boolean
 }
 
 export const FullPage = ({
@@ -26,7 +27,8 @@ export const FullPage = ({
     justifyContent: 'center'
   },
   indicatorStyleActive = { backgroundColor: '#fff' },
-  scrollLockDuration
+  scrollLockDuration,
+  preservePageChildren = false
 }: FullPageProps): React.ReactElement | null => {
   const pageNav = pageNavProp ?? []
 
@@ -46,6 +48,7 @@ export const FullPage = ({
             React.isValidElement(child) ? child.key : `react-full-page-${id}`
           }
           pageNav={pageNav}
+          preservePageChildren={preservePageChildren}
         >
           {child}
         </Page>
