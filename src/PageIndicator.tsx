@@ -11,6 +11,8 @@ export interface PageIndicatorProps extends IndicatorStyle {
   activePage?: number
   goToPage?: (index: number) => void
   style?: React.CSSProperties
+  accessibleNavigation?: boolean
+  getPageIndicatorLabel?: (pageNumber: number) => string
 }
 
 const defaultIndicatorStyle: React.CSSProperties = {
@@ -28,7 +30,9 @@ const PageIndicator = ({
   goToPage = () => {},
   style = {},
   indicatorStyle = defaultIndicatorStyle,
-  indicatorStyleActive = { width: '20px' }
+  indicatorStyleActive = { width: '20px' },
+  accessibleNavigation = false,
+  getPageIndicatorLabel = (pageNumber) => `Go to page ${pageNumber}`
 }: PageIndicatorProps): React.ReactElement => {
   const pageIndicatorStyle: React.CSSProperties = {
     ...style,
@@ -43,6 +47,17 @@ const PageIndicator = ({
     <div style={pageIndicatorStyle}>
       {Array.from({ length: pageCount }, (_, index) => {
         const active = index === activePage
+        const label = accessibleNavigation
+          ? getPageIndicatorLabel(index + 1)
+          : undefined
+        if (
+          accessibleNavigation &&
+          (typeof label !== 'string' || label.trim().length === 0)
+        ) {
+          throw new Error(
+            'getPageIndicatorLabel must return a non-empty string'
+          )
+        }
         return (
           <PageIndicatorButton
             active={active}
@@ -51,6 +66,8 @@ const PageIndicator = ({
             key={index}
             indicatorStyle={indicatorStyle}
             indicatorStyleActive={indicatorStyleActive}
+            accessibleNavigation={accessibleNavigation}
+            label={label}
           />
         )
       })}

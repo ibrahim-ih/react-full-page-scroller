@@ -10,6 +10,8 @@
   viewport-sized wrappers.
 - Opt-in focused keyboard navigation with a customizable accessible label and
   native window scrolling outside explicit page-navigation gestures.
+- Opt-in semantic navigation buttons with current-page state and localizable
+  indicator labels.
 
 ## 0.2.1
 
