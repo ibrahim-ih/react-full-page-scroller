@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test'
+import { createServer, type ViteDevServer } from 'vite'
+
+let server: ViteDevServer
+let fixtureUrl: string
+
+test.beforeAll(async () => {
+  server = await createServer({
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0, strictPort: true }
+  })
+  await server.listen()
+  const address = server.httpServer?.address()
+  if (!address || typeof address === 'string') {
+    throw new Error('Keyboard fixture server did not start')
+  }
+  fixtureUrl = `http://127.0.0.1:${address.port}/e2e/fixtures/keyboard-navigation.html`
+})
+
+test.afterAll(async () => {
+  if (server) await server.close()
+})
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(fixtureUrl)
+  await expect(page.getByRole('region', { name: 'Sections' })).toBeVisible()
+})
+
+test('scopes keys to the focused scroller and synchronizes native scrolling', async ({
+  page
+}) => {
+  const region = page.getByRole('region', { name: 'Sections' })
+  const indicators = region
+    .locator(':scope > div')
+    .last()
+    .locator(':scope > div')
+
+  await page.getByRole('button', { name: 'Outside control' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(200)
+
+  await page.evaluate(() => window.scrollTo(0, 800))
+  await expect(indicators.nth(1)).toHaveCSS(
+    'background-color',
+    'rgb(255, 0, 0)'
+  )
+  const pageTop = await region.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY
+  )
+  await region.evaluate((element: HTMLElement) =>
+    element.focus({ preventScroll: true })
+  )
+  await page.keyboard.press('PageDown')
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBe(pageTop + 1440)
+  await expect(indicators.nth(2)).toHaveCSS(
+    'background-color',
+    'rgb(255, 0, 0)'
+  )
+})
+
+test('preserves Tab, modified keys, nested scrolling and wheel locking', async ({
+  page
+}) => {
+  const region = page.getByRole('region', { name: 'Sections' })
+  const nested = page.getByLabel('Nested content')
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('button', { name: 'Outside control' })
+  ).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(region).toBeFocused()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(200)
+
+  await page.keyboard.press('Tab')
+  await expect(nested).toBeFocused()
+  const before = await page.evaluate(() => window.scrollY)
+  await page.keyboard.press('PageDown')
+  await expect
+    .poll(() => nested.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => window.scrollY)).toBe(before)
+
+  await page.reload()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await region.evaluate((element: HTMLElement) =>
+    element.focus({ preventScroll: true })
+  )
+  const pageTop = await region.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY
+  )
+  await page.mouse.move(640, 360)
+  await page.mouse.wheel(0, 2200)
+  await page.mouse.wheel(0, 2200)
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBe(pageTop + 720)
+})

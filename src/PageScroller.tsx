@@ -7,6 +7,7 @@ import type { PageProps } from './Page'
 
 type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
   scrollLockDuration?: number
+  keyboardNavigation?: boolean
 }
 
 interface PageScrollerState {
@@ -23,6 +24,7 @@ export default class PageScroller extends React.Component<
   private scrollLocker: ReturnType<typeof setTimeout> | null = null
   private touchStart: { x: number; y: number } | null = null
   private touchHandled = false
+  private scrollerRef = React.createRef<HTMLDivElement>()
 
   state: PageScrollerState = {
     scrollPos: 0,
@@ -41,9 +43,20 @@ export default class PageScroller extends React.Component<
     })
     window.addEventListener('touchend', this.handleTouchEnd)
     window.addEventListener('touchcancel', this.handleTouchEnd)
+    if (this.props.keyboardNavigation) this.handleScroll()
   }
 
-  componentDidUpdate(): void {
+  componentDidUpdate(previousProps: PageScrollerProps): void {
+    if (
+      this.props.keyboardNavigation &&
+      !previousProps.keyboardNavigation &&
+      this.pages > 0 &&
+      window.innerHeight > 0
+    ) {
+      this.handleScroll()
+      return
+    }
+
     const lastPageIndex = Math.max(0, this.pages - 1)
     if (this.state.pageIndex > lastPageIndex) {
       // The guard prevents an update loop when pages are removed.
@@ -169,9 +182,54 @@ export default class PageScroller extends React.Component<
     this.touchHandled = false
   }
 
+  private handleKeyDown = (
+    event: React.KeyboardEvent<HTMLDivElement>
+  ): void => {
+    this.props.onKeyDown?.(event)
+    if (
+      event.defaultPrevented ||
+      !event.cancelable ||
+      event.target !== event.currentTarget ||
+      document.activeElement !== event.currentTarget ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    ) {
+      return
+    }
+
+    let direction = 0
+    if (event.key === 'ArrowDown' || event.key === 'PageDown') direction = 1
+    if (event.key === 'ArrowUp' || event.key === 'PageUp') direction = -1
+    if (direction === 0) return
+
+    const nextPage = this.state.pageIndex + direction
+    if (nextPage < 0 || nextPage >= this.pages) return
+
+    event.preventDefault()
+    if (this.scrollLocker !== null || !this.state.scrollAgain) return
+    this.scroll(window.innerHeight, nextPage)
+  }
+
   private handleScroll = (): void => {
     const { scrollPos, pageIndex, scrollAgain } = this.state
     const winHeight = window.innerHeight
+
+    if (this.props.keyboardNavigation) {
+      if (this.pages === 0 || winHeight <= 0) return
+      const currentPos = document.body.getBoundingClientRect().top
+      const relativeScroll = window.scrollY - this.pageTop(winHeight, 0)
+      const nextPage = Math.max(
+        0,
+        Math.min(this.pages - 1, Math.round(relativeScroll / winHeight))
+      )
+      if (nextPage !== pageIndex || currentPos !== scrollPos) {
+        this.setState({ pageIndex: nextPage, scrollPos: currentPos })
+      }
+      return
+    }
 
     if (scrollAgain) {
       const currentPos = document.body.getBoundingClientRect().top
@@ -183,12 +241,24 @@ export default class PageScroller extends React.Component<
         this.scroll(winHeight, pageIndex + 1)
       }
     } else {
-      window.scrollTo(0, pageIndex * winHeight)
+      window.scrollTo(0, this.pageTop(winHeight, pageIndex))
     }
   }
 
+  private pageTop = (winHeight: number, pageIndex: number): number => {
+    if (!this.props.keyboardNavigation) return winHeight * pageIndex
+
+    const scroller = this.scrollerRef.current
+    if (!scroller) throw new Error('Cannot locate the page scroller')
+    return (
+      scroller.getBoundingClientRect().top +
+      window.scrollY +
+      winHeight * pageIndex
+    )
+  }
+
   private scroll = (winHeight: number, pageIndex: number): void => {
-    window.scrollTo(0, winHeight * pageIndex)
+    window.scrollTo(0, this.pageTop(winHeight, pageIndex))
     if (this.scrollLocker !== null) {
       clearTimeout(this.scrollLocker)
     }
@@ -263,7 +333,8 @@ export default class PageScroller extends React.Component<
   }
 
   render(): React.ReactElement {
-    const { scrollLockDuration, ...divProps } = this.props
+    const { scrollLockDuration, keyboardNavigation, onKeyDown, ...divProps } =
+      this.props
     if (
       scrollLockDuration !== undefined &&
       (!Number.isFinite(scrollLockDuration) ||
@@ -275,6 +346,14 @@ export default class PageScroller extends React.Component<
       )
     }
 
-    return <div {...divProps}>{this.renderChildren()}</div>
+    return (
+      <div
+        {...divProps}
+        ref={this.scrollerRef}
+        onKeyDown={keyboardNavigation ? this.handleKeyDown : onKeyDown}
+      >
+        {this.renderChildren()}
+      </div>
+    )
   }
 }

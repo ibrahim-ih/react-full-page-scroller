@@ -126,14 +126,16 @@ The library does not provide a navigation stylesheet. For example:
 
 All props are optional.
 
-| Prop                   | Type                    | Description                                                                                            |
-| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `children`             | `ReactNode`             | Each direct child becomes a page.                                                                      |
-| `pageNav`              | `PageNavItem[] \| null` | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
-| `indicatorStyle`       | `CSSProperties`         | Base inline styles applied to each page indicator.                                                     |
-| `indicatorStyleActive` | `CSSProperties`         | Inline styles merged over `indicatorStyle` for the active page.                                        |
-| `scrollLockDuration`   | `number`                | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
-| `preservePageChildren` | `boolean`               | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
+| Prop                      | Type                    | Description                                                                                            |
+| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `children`                | `ReactNode`             | Each direct child becomes a page.                                                                      |
+| `pageNav`                 | `PageNavItem[] \| null` | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
+| `indicatorStyle`          | `CSSProperties`         | Base inline styles applied to each page indicator.                                                     |
+| `indicatorStyleActive`    | `CSSProperties`         | Inline styles merged over `indicatorStyle` for the active page.                                        |
+| `scrollLockDuration`      | `number`                | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                     |
+| `preservePageChildren`    | `boolean`               | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                    |
+| `keyboardNavigation`      | `boolean`               | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                               |
+| `keyboardNavigationLabel` | `string`                | **Unreleased.** Accessible region name; defaults to `Full page navigation`.                            |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
 milliseconds. Invalid values throw a `RangeError`. It controls the delay before
@@ -159,6 +161,27 @@ wrapper. Set the child's dimensions explicitly if it must fill the page and
 account for margins or overflow in its content. Fragments remain a single
 page; empty conditional children are omitted. Omitting the option preserves
 the 0.2.1 rendering behavior.
+
+#### Keyboard navigation
+
+The unreleased keyboard mode is opt-in. When enabled, the scroller is a
+focusable region; use Tab to focus it, then use Arrow Up/Down or Page Up/Down
+to move one page. Focus stays on the region. Keys in inputs, nested scroll
+areas and other descendants are not intercepted, and Tab and modified keys
+retain their normal behavior. Set `keyboardNavigationLabel` to a non-empty
+localized name; an empty name throws an error when this mode is enabled.
+
+```jsx
+<FullPage keyboardNavigation keyboardNavigationLabel='Page sections'>
+  <div>First page</div>
+  <div>Second page</div>
+</FullPage>
+```
+
+In this mode, native window scrolling is not automatically snapped to a page;
+the active indicator follows the nearest page. Wheel and touch gestures still
+use the existing window-level page navigation. The built-in indicators and
+navigation controls do not yet have keyboard or ARIA button semantics.
 
 ### `PageNavItem`
 

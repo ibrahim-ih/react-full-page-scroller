@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="outside">Outside control</button>
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import FullPage from '/src/index.tsx'
+
+      const nested = React.createElement(
+        'div',
+        {
+          tabIndex: 0,
+          'aria-label': 'Nested content',
+          style: { overflowY: 'auto', height: '100px' }
+        },
+        React.createElement('div', { style: { height: '500px' } }, 'Scrollable')
+      )
+      createRoot(document.getElementById('root')).render(
+        React.createElement(
+          FullPage,
+          {
+            keyboardNavigation: true,
+            keyboardNavigationLabel: 'Sections',
+            preservePageChildren: true,
+            scrollLockDuration: 150,
+            indicatorStyle: {
+              width: '8px',
+              height: '8px',
+              backgroundColor: 'black'
+            },
+            indicatorStyleActive: { backgroundColor: 'red' }
+          },
+          React.createElement('div', { key: 'first' }, 'First', nested),
+          React.createElement('div', { key: 'second' }, 'Second'),
+          React.createElement('div', { key: 'third' }, 'Third')
+        )
+      )
+    </script>
+  </body>
+</html>

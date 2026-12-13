@@ -8,6 +8,8 @@
   touch page transitions while retaining the one-second default.
 - Opt-in `preservePageChildren` prop to render original page children inside
   viewport-sized wrappers.
+- Opt-in focused keyboard navigation with a customizable accessible label and
+  native window scrolling outside explicit page-navigation gestures.
 
 ## 0.2.1
 
