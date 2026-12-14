@@ -189,6 +189,8 @@ worker, no retries and a local static server. These desktop-engine tests do
 not replace checks on real iOS or Android devices. The CI `build` job runs
 them after the demo build and uploads
 `e2e-report-<run_id>-<run_attempt>` (HTML report, traces, failure screenshots).
+See the [tested compatibility matrix](compatibility-matrix.md) for exact
+automated coverage and outstanding device and screen-reader checks.
 
 ```bash
 npm ci
