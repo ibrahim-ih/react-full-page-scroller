@@ -13,7 +13,7 @@ describe('packed ESM size budget', () => {
     mkdirSync(path.join(directory, 'package', 'dist'), { recursive: true })
     writeFileSync(
       path.join(directory, 'package', 'package.json'),
-      JSON.stringify({ module: 'dist/index.modern.js' })
+      JSON.stringify({ module: 'dist/index.modern.mjs' })
     )
   })
 
@@ -24,7 +24,7 @@ describe('packed ESM size budget', () => {
   const createArchive = (content?: Buffer) => {
     if (content) {
       writeFileSync(
-        path.join(directory, 'package', 'dist', 'index.modern.js'),
+        path.join(directory, 'package', 'dist', 'index.modern.mjs'),
         content
       )
     }
@@ -60,7 +60,7 @@ describe('packed ESM size budget', () => {
       encoding: 'utf8'
     })
     expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain('index.modern.js')
+    expect(result.stderr).toContain('index.modern.mjs')
   })
 
   it('fails when no package archive is provided', () => {
