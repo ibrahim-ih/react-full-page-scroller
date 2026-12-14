@@ -11,6 +11,16 @@ type PerformanceWindow = Window & {
   __performanceMeasurements?: PerformanceMeasurements
 }
 
+type LayoutTraceEvent = {
+  name: string
+  dur?: number
+}
+
+type LayoutWork = {
+  eventCount: number
+  durationMs: number
+}
+
 test.use({
   viewport: { width: 1280, height: 720 },
   deviceScaleFactor: 1
@@ -40,6 +50,60 @@ const summarize = (samples: number[]) => {
     samples,
     medianMs,
     p95Ms: sorted[Math.ceil(sorted.length * 0.95) - 1]
+  }
+}
+
+async function profileLayoutWork(
+  page: Page,
+  action: () => Promise<void>
+): Promise<{
+  layout: LayoutWork
+  styleRecalculation: LayoutWork
+}> {
+  const client = await page.context().newCDPSession(page)
+  const events: LayoutTraceEvent[] = []
+  const collectEvents = ({ value }: { value: LayoutTraceEvent[] }) => {
+    events.push(...value)
+  }
+  client.on('Tracing.dataCollected', collectEvents)
+
+  try {
+    await client.send('Tracing.start', {
+      categories: 'devtools.timeline',
+      transferMode: 'ReportEvents'
+    })
+    try {
+      await action()
+    } finally {
+      const tracingComplete = new Promise<void>((resolve) => {
+        client.once('Tracing.tracingComplete', () => resolve())
+      })
+      await client.send('Tracing.end')
+      await tracingComplete
+    }
+  } finally {
+    client.off('Tracing.dataCollected', collectEvents)
+    await client.detach()
+  }
+
+  const summarizeEvents = (names: string[]): LayoutWork => {
+    const relevantEvents = events.filter((event) => names.includes(event.name))
+    const durationUs = relevantEvents.reduce(
+      (total, event) => total + (event.dur ?? 0),
+      0
+    )
+    return {
+      eventCount: relevantEvents.length,
+      durationMs: Number((durationUs / 1000).toFixed(3))
+    }
+  }
+
+  return {
+    layout: summarizeEvents(['Layout']),
+    styleRecalculation: summarizeEvents([
+      'UpdateLayoutTree',
+      'RecalculateStyles'
+    ])
   }
 }
 
@@ -285,6 +349,86 @@ test('records a reproducible page-scrolling performance baseline', async ({
   const body = JSON.stringify(observations, null, 2)
   console.log(`PERFORMANCE_OBSERVATION ${JSON.stringify(observations)}`)
   await testInfo.attach('page-scroller-performance.json', {
+    body,
+    contentType: 'application/json'
+  })
+})
+
+test('profiles layout work for page and nested scrolling in Chromium', async ({
+  page,
+  browser,
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Chrome tracing requires the CDP')
+  test.setTimeout(60_000)
+
+  await page.goto('/')
+  await page.mouse.move(640, 360)
+  const pageWheelLayout = await profileLayoutWork(page, async () => {
+    const transitions = [
+      { deltaY: 100, pageIndex: 1 },
+      { deltaY: 100, pageIndex: 2 },
+      { deltaY: 100, pageIndex: 3 },
+      { deltaY: -100, pageIndex: 2 },
+      { deltaY: -100, pageIndex: 1 },
+      { deltaY: -100, pageIndex: 0 }
+    ]
+
+    for (const { deltaY, pageIndex } of transitions) {
+      await page.mouse.wheel(0, deltaY)
+      await expectPage(page, pageIndex)
+      await page.waitForTimeout(1100)
+    }
+  })
+
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await expectPage(page, 1)
+
+  const longPage = page.locator('.demo-page.page-navigation')
+  await longPage.evaluate((element) => {
+    const content = document.createElement('div')
+    content.dataset.performanceLongContent = 'true'
+    for (let index = 0; index < 300; index++) {
+      const paragraph = document.createElement('p')
+      paragraph.textContent = `Performance fixture paragraph ${index}`
+      content.appendChild(paragraph)
+    }
+    element.appendChild(content)
+    element.scrollTop = 0
+  })
+
+  const longPageLayout = await profileLayoutWork(page, async () => {
+    for (let sample = 0; sample < 3; sample++) {
+      const previousScrollTop = await longPage.evaluate(
+        (element) => element.scrollTop
+      )
+      await page.mouse.wheel(0, 600)
+      await expect
+        .poll(() => longPage.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(previousScrollTop)
+      await expectPage(page, 1)
+    }
+  })
+
+  const viewport = page.viewportSize()
+  if (!viewport) throw new Error('Performance viewport is unavailable')
+
+  const profile = {
+    browserName,
+    browserVersion: browser.version(),
+    nodeVersion: process.version,
+    hostPlatform: process.platform,
+    deviceScaleFactor: await page.evaluate(() => window.devicePixelRatio),
+    viewport,
+    pageWheelLayout,
+    nestedLongPageLayout: longPageLayout
+  }
+  const body = JSON.stringify(profile, null, 2)
+  console.log(`LAYOUT_PROFILE ${JSON.stringify(profile)}`)
+  await testInfo.attach('page-scroller-layout-profile.json', {
     body,
     contentType: 'application/json'
   })
