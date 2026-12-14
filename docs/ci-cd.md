@@ -93,9 +93,9 @@ at a fixed 1280x720 viewport and device scale factor 1, and attaches raw samples
 with median and p95 summaries to the Playwright report. These are
 characterization measurements, not pass/fail latency targets or claims that one
 browser is faster than another. Compare results only across runs with the same
-CI image and browser versions. Cross-library comparisons and browser-level
-profiling of lifecycle or layout work remain follow-up tasks; this baseline
-makes no comparative claims.
+CI image and browser versions. Cross-library comparisons remain a follow-up
+task; the lifecycle and layout evidence below is limited to source review, unit
+coverage, and one Chromium trace.
 
 Reference results from [GitHub Actions run `49305907903`](https://github.com/ibrahim-ih/react-full-page-scroller/actions/runs/49305907903)
 (Linux, Node 26.15.0, 1280x720 viewport, device scale factor 1):
@@ -144,9 +144,19 @@ timeout; scroll-duration tests cover animation-frame cancellation.
 The scroll handler exits while a scripted animation frame is active. Geometry
 reads otherwise occur when measuring page height, resolving a target page, or
 updating scroll position. They are not cached because responsive mode and
-dynamic children can change page geometry. This is a source-level review, not
-a browser layout/heap trace; no additional caching or layout optimization is
-claimed, and runtime profiling remains open.
+dynamic children can change page geometry.
+
+The performance suite separately records Chromium `devtools.timeline` trace
+events for six page-wheel transitions and three wheel inputs over a nested
+300-paragraph page. In [GitHub Actions run `49315966257`](https://github.com/ibrahim-ih/react-full-page-scroller/actions/runs/49315966257)
+(Linux, Node 26.15.0, Chromium 160.0.8195.19, 1280x720, DPR 1), the page-wheel
+sequence recorded 107 `Layout` events with 9.510 ms cumulative duration and
+114 `UpdateLayoutTree`/`RecalculateStyles` events with 8.838 ms cumulative
+duration. The nested-page sequence recorded no events with those names. These
+are counts and summed trace-event durations from one run, not wall-clock totals
+or a heap-retention measurement; a zero event count does not prove that no
+geometry reads occur. The trace is Chromium-specific and is not a cross-browser
+comparison or a latency threshold.
 
 The current packed ESM entry measures 6,648 bytes gzip in the recorded macOS
 ARM64 environment, 1,528 bytes above the proposed 5,120-byte target. The
