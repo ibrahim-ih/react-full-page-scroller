@@ -18,16 +18,18 @@ test('records snap behavior', async ({ page, browserName }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(experimentUrl)
 
-  const supportsSnap = await page.locator('main').evaluate(
-    () =>
-      CSS.supports('scroll-snap-type', 'y mandatory') &&
-      CSS.supports('scroll-snap-stop', 'always')
-  )
+  const supportsSnap = await page
+    .locator('main')
+    .evaluate(
+      () =>
+        CSS.supports('scroll-snap-type', 'y mandatory') &&
+        CSS.supports('scroll-snap-stop', 'always')
+    )
   expect(supportsSnap).toBe(true)
   await page.getByLabel('Snap mode').selectOption('proximity')
-  const proximitySnap = await page.locator('main').evaluate(
-    (element) => getComputedStyle(element).scrollSnapType
-  )
+  const proximitySnap = await page
+    .locator('main')
+    .evaluate((element) => getComputedStyle(element).scrollSnapType)
   await page.getByLabel('Snap mode').selectOption('mandatory')
 
   await page.mouse.move(640, 400)
@@ -109,13 +111,13 @@ test('records snap behavior', async ({ page, browserName }, testInfo) => {
   const keyboardSection = await activeSection(page)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const reducedMotionBehavior = await page.locator('main').evaluate(
-    (element) => getComputedStyle(element).scrollBehavior
-  )
+  const reducedMotionBehavior = await page
+    .locator('main')
+    .evaluate((element) => getComputedStyle(element).scrollBehavior)
   await page.setViewportSize({ width: 390, height: 844 })
-  const mobileViewportHeight = await page.locator('main').evaluate(
-    (element) => element.clientHeight
-  )
+  const mobileViewportHeight = await page
+    .locator('main')
+    .evaluate((element) => element.clientHeight)
 
   await testInfo.attach('css-scroll-snap-observations.json', {
     body: JSON.stringify(
