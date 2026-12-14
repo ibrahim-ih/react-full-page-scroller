@@ -181,6 +181,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
             indicatorStyleActive={resolvedIndicatorStyleActive}
             accessibleNavigation={accessibleNavigation}
             getPageIndicatorLabel={getPageIndicatorLabel}
+            respectReducedMotion={respectReducedMotion}
             className={pageIndicatorsContainerClassName}
             containerStyle={pageIndicatorsContainerStyle}
           />

@@ -159,7 +159,7 @@ All props are optional.
 | `keyboardNavigationLabel`          | `string`                         | **Unreleased.** Accessible region name; defaults to `Full page navigation`.                              |
 | `accessibleNavigation`             | `boolean`                        | **Unreleased.** Render semantic navigation buttons; defaults to `false`.                                 |
 | `getPageIndicatorLabel`            | `(pageNumber: number) => string` | **Unreleased.** Localize indicator names using a one-based page number.                                  |
-| `respectReducedMotion`             | `boolean`                        | **Unreleased.** Honor reduced-motion preference for library-driven scrolling; defaults to `false`.       |
+| `respectReducedMotion`             | `boolean`                        | **Unreleased.** Respect reduced motion for scrolling and default indicators; defaults to `false`.        |
 | `realignOnResize`                  | `boolean`                        | **Unreleased.** Realign the active page when its measured height changes; defaults to `false`.           |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
@@ -173,9 +173,10 @@ Invalid values throw a `RangeError`. When omitted, scrolling keeps its existing
 browser behavior. A positive value uses a library-managed ease-out transition;
 `0` scrolls immediately. This duration is independent of `scrollLockDuration`.
 If `respectReducedMotion` is enabled and the user prefers reduced motion, the
-library scrolls immediately instead. A new navigation interrupts an active
-transition and continues from the current viewport position. Changes take
-effect on the next navigation.
+library scrolls immediately and the built-in page-indicator transition is
+disabled. Transitions supplied through custom indicator styles are unchanged.
+A new navigation interrupts an active transition and continues from the
+current viewport position. Changes take effect on the next navigation.
 
 Automatic wheel and touch handling applies only to gestures that start inside
 the scroller. The library leaves browser zoom, horizontal gestures, editable
@@ -512,10 +513,11 @@ outline.
 #### Reduced motion
 
 The unreleased `respectReducedMotion` option makes library-driven window
-navigation instant when the browser reports `prefers-reduced-motion: reduce`,
-even if the page uses `scroll-behavior: smooth`. The preference is checked on
-each navigation, so changes take effect without remounting. If `matchMedia` is
-unavailable, existing scroll behavior is retained.
+navigation instant and disables the built-in page-indicator transition when
+the browser reports `prefers-reduced-motion: reduce`, even if the page uses
+`scroll-behavior: smooth`. The preference is checked on each navigation and
+indicator updates, so changes take effect without remounting. If `matchMedia`
+is unavailable, existing scroll behavior is retained.
 
 ```jsx
 <FullPage accessibleNavigation keyboardNavigation respectReducedMotion>
@@ -524,10 +526,9 @@ unavailable, existing scroll behavior is retained.
 </FullPage>
 ```
 
-This affects only window scrolling initiated by the library, not native
-scrolling or animations and transitions supplied by the application. Use the
-`prefers-reduced-motion` CSS media query for those. The scroll lock duration
-is unchanged.
+Native scrolling, custom indicator transitions, and other application
+animations are unchanged. Use the `prefers-reduced-motion` CSS media query to
+control application animations. The scroll lock duration is unchanged.
 
 #### Viewport resize
 
