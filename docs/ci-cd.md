@@ -96,6 +96,20 @@ Compare results only across runs with the same CI image and browser versions.
 Cross-library comparisons and profiling of listener/timer cleanup or layout
 work remain follow-up tasks; this baseline makes no comparative claims.
 
+Reference results from GitHub Actions run `49299681778` (Linux, Node 26.15.0,
+1280x720 viewport):
+
+| Browser (version, scale)     | DCL / load / FCP (ms) | Page wheel median / p95 (ms) | Long-page wheel median / p95 (ms) | Touch median / p95 (ms) |
+| ---------------------------- | --------------------: | ---------------------------: | --------------------------------: | ----------------------: |
+| Chromium (160.0.8195.19, 1x) |          85 / 85 / 72 |                    0.6 / 1.6 |                       17.4 / 18.7 |             31.9 / 33.3 |
+| Firefox (162.0, 1x)          |         82 / 133 / 59 |                       1 / 15 |                           19 / 25 |            Not measured |
+| WebKit (27.2, 2x)            |          63 / 63 / 33 |                      15 / 17 |                           16 / 16 |            Not measured |
+
+This single run contains 18 page-wheel samples, three long-page samples per
+engine, and three Chromium touch samples. Treat the results as an initial
+reference only: the sample counts are small, browser engines and device scale
+differ, and no latency threshold is enforced.
+
 The current packed ESM entry measures 6,648 bytes gzip in the recorded macOS
 ARM64 environment, 1,528 bytes above the proposed 5,120-byte target. The
 6,912-byte CI guard remains unchanged; reducing the bundle or revising that
