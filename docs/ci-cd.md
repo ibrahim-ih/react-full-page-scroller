@@ -3,9 +3,10 @@
 ## Repository findings
 
 The Git history establishes `feature/*` branches merging into `develop`, then
-`release/*` branches merging into `master`. `master` is the remote default branch,
-not the integration branch. Existing release tags use bare versions such as
-`0.1.6`. There is no `main` branch.
+`release/*` branches merging into `master`. `develop` is the remote default
+branch and integration branch; `master` is the production release branch.
+Existing release tags use bare versions such as `0.1.6`. There is no `main`
+branch.
 
 Before this change:
 
@@ -248,9 +249,9 @@ PR could leave a required check pending forever. Feature pushes are excluded
 while PR and post-merge checks remain distinct and necessary. Tag pushes do not trigger CI. Non-PR concurrency groups include the run ID
 so GitHub cannot replace an older pending integration/release run in the group.
 
-Release/manual triggers and Dependabot configuration become fully available
-when this configuration reaches the default branch (`master`) through the normal
-release flow; merging into `develop` does not change the default branch.
+Workflows and Dependabot configuration are available from the current default
+branch (`develop`). Merging into `develop` runs integration CI; npm publication
+and GitHub Pages deployment remain separate actions.
 
 ## Installation, caching, and versions
 
