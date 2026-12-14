@@ -12,15 +12,19 @@ export interface PageNavProps {
   navButtons?: NavButton[]
   activePage?: number
   accessibleNavigation?: boolean
+  className?: string
+  style?: React.CSSProperties
 }
 
 const PageNav = ({
   goToPage = () => {},
   navButtons = [],
   activePage = 0,
-  accessibleNavigation = false
+  accessibleNavigation = false,
+  className,
+  style
 }: PageNavProps): React.ReactElement => (
-  <div className='page-nav'>
+  <div className={className ?? 'page-nav'} style={style}>
     {navButtons.map((buttonInfo) => {
       if (accessibleNavigation) {
         if (buttonInfo.title.trim().length === 0) {

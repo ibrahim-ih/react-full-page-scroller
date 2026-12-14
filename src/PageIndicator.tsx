@@ -10,6 +10,8 @@ export interface PageIndicatorProps extends IndicatorStyle {
   pageCount?: number
   activePage?: number
   goToPage?: (index: number) => void
+  className?: string
+  containerStyle?: React.CSSProperties
   style?: React.CSSProperties
   accessibleNavigation?: boolean
   getPageIndicatorLabel?: (pageNumber: number) => string
@@ -28,6 +30,8 @@ const PageIndicator = ({
   pageCount = 1,
   activePage = 0,
   goToPage = () => {},
+  className,
+  containerStyle,
   style = {},
   indicatorStyle = defaultIndicatorStyle,
   indicatorStyleActive = { width: '20px' },
@@ -40,11 +44,12 @@ const PageIndicator = ({
     position: 'fixed',
     display: 'flex',
     flexDirection: 'column',
-    justifyContent: 'center'
+    justifyContent: 'center',
+    ...containerStyle
   }
 
   return (
-    <div style={pageIndicatorStyle}>
+    <div className={className} style={pageIndicatorStyle}>
       {Array.from({ length: pageCount }, (_, index) => {
         const active = index === activePage
         const label = accessibleNavigation
