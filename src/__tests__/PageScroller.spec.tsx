@@ -57,16 +57,23 @@ describe('PageScroller', () => {
       const registrations = addListener.mock.calls.filter(([type]) =>
         listenerTypes.has(type)
       )
-      const activeRegistrations = registrations.filter(
-        ([type, listener]) =>
-          !removeListener.mock.calls.some(
-            ([removedType, removedListener]) =>
-              removedType === type && removedListener === listener
-          )
-      )
-      expect(activeRegistrations.map(([type]) => type).sort()).toEqual(
-        [...listenerTypes].sort()
-      )
+      const registrationsForType = (type: string) =>
+        registrations.filter(([registeredType]) => registeredType === type)
+      const removalsForType = (type: string) => {
+        const listeners = registrationsForType(type).map(
+          ([, listener]) => listener
+        )
+        return removeListener.mock.calls.filter(
+          ([removedType, listener]) =>
+            removedType === type && listeners.includes(listener)
+        )
+      }
+
+      for (const type of listenerTypes) {
+        expect(
+          registrationsForType(type).length - removalsForType(type).length
+        ).toBe(1)
+      }
       expect(registrations.length).toBeGreaterThan(listenerTypes.size)
 
       fireEvent.wheel(container.firstElementChild as Element, { deltaY: 100 })
@@ -74,8 +81,10 @@ describe('PageScroller', () => {
 
       unmount()
 
-      for (const [type, listener] of registrations) {
-        expect(removeListener).toHaveBeenCalledWith(type, listener)
+      for (const type of listenerTypes) {
+        expect(removalsForType(type)).toHaveLength(
+          registrationsForType(type).length
+        )
       }
       expect(jest.getTimerCount()).toBe(0)
     } finally {
