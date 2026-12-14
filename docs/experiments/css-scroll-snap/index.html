@@ -255,16 +255,21 @@
 
       const updateStatus = () => {
         const viewportCenter = scroller.scrollTop + scroller.clientHeight / 2
-        const active = sections.reduce((closest, section) => {
-          const sectionTop =
-            section.getBoundingClientRect().top -
-            scroller.getBoundingClientRect().top +
-            scroller.scrollTop
-          return Math.abs(sectionTop - viewportCenter) <
-            Math.abs(closest.top - viewportCenter)
-            ? { id: section.id, top: sectionTop }
-            : closest
-        }, { id: sections[0].id, top: 0 })
+        const active = sections.reduce(
+          (closest, section) => {
+            const sectionTop =
+              section.getBoundingClientRect().top -
+              scroller.getBoundingClientRect().top +
+              scroller.scrollTop
+            const sectionDistance = Math.abs(sectionTop - viewportCenter)
+            const closestDistance = Math.abs(closest.top - viewportCenter)
+
+            return sectionDistance < closestDistance
+              ? { id: section.id, top: sectionTop }
+              : closest
+          },
+          { id: sections[0].id, top: 0 }
+        )
 
         status.textContent =
           `Nearest section: ${active.id} | ` +

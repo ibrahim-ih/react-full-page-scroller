@@ -11,10 +11,10 @@ const activeSection = async (page: Page): Promise<string> => {
   return status?.match(/Nearest section: ([a-z]+)/)?.[1] ?? ''
 }
 
-test('records native scroll snap behavior in each browser engine', async ({
-  page,
-  browserName
-}, testInfo) => {
+const scrollTop = (page: Page, selector = 'main'): Promise<number> =>
+  page.locator(selector).evaluate((element) => element.scrollTop)
+
+test('records snap behavior', async ({ page, browserName }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(experimentUrl)
 
@@ -46,25 +46,19 @@ test('records native scroll snap behavior in each browser engine', async ({
     nestedBox.y + nestedBox.height / 2
   )
   await page.mouse.wheel(0, 160)
-  await expect
-    .poll(() => nested.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0)
+  await expect.poll(() => scrollTop(page, '.nested')).toBeGreaterThan(0)
 
   await nested.evaluate((element) => {
     element.scrollTop = element.scrollHeight
   })
-  const outerBeforeAuto = await page.locator('main').evaluate(
-    (element) => element.scrollTop
-  )
+  const outerBeforeAuto = await scrollTop(page)
   await page.mouse.move(
     nestedBox.x + nestedBox.width / 2,
     nestedBox.y + nestedBox.height / 2
   )
   await page.mouse.wheel(0, 1200)
   await page.waitForTimeout(500)
-  const outerAfterAuto = await page.locator('main').evaluate(
-    (element) => element.scrollTop
-  )
+  const outerAfterAuto = await scrollTop(page)
 
   await page.getByRole('link', { name: 'Nested scroll' }).click()
   await expect.poll(() => activeSection(page)).toBe('nested')
@@ -72,32 +66,24 @@ test('records native scroll snap behavior in each browser engine', async ({
   await nested.evaluate((element) => {
     element.scrollTop = element.scrollHeight
   })
-  const outerBeforeContain = await page.locator('main').evaluate(
-    (element) => element.scrollTop
-  )
+  const outerBeforeContain = await scrollTop(page)
   await page.mouse.move(
     nestedBox.x + nestedBox.width / 2,
     nestedBox.y + nestedBox.height / 2
   )
   await page.mouse.wheel(0, 1200)
   await page.waitForTimeout(500)
-  const outerAfterContain = await page.locator('main').evaluate(
-    (element) => element.scrollTop
-  )
+  const outerAfterContain = await scrollTop(page)
 
   await page.getByRole('link', { name: 'Tall page' }).click()
   await expect.poll(() => activeSection(page)).toBe('tall')
-  const tallStart = await page.locator('main').evaluate(
-    (element) => element.scrollTop
-  )
+  const tallStart = await scrollTop(page)
   await page.mouse.move(640, 400)
   await page.mouse.wheel(0, 300)
   await page.waitForTimeout(400)
   const tallAfterWheel = {
     section: await activeSection(page),
-    scrollTop: await page.locator('main').evaluate(
-      (element) => element.scrollTop
-    )
+    scrollTop: await scrollTop(page)
   }
 
   await page.getByRole('link', { name: 'Last page' }).click()
