@@ -46,7 +46,8 @@ test('records native scroll snap behavior in each browser engine', async ({
     nestedBox.y + nestedBox.height / 2
   )
   await page.mouse.wheel(0, 160)
-  await expect.poll(() => nested.evaluate((element) => element.scrollTop))
+  await expect
+    .poll(() => nested.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0)
 
   await nested.evaluate((element) => {

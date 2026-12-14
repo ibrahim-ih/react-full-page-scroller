@@ -234,13 +234,17 @@
       const sections = [...scroller.querySelectorAll('section')]
       const status = document.querySelector('#status')
 
-      document.querySelector('#snap-mode').addEventListener('change', (event) => {
-        scroller.dataset.snap = event.target.value
-      })
+      document
+        .querySelector('#snap-mode')
+        .addEventListener('change', (event) => {
+          scroller.dataset.snap = event.target.value
+        })
 
-      document.querySelector('#stop-mode').addEventListener('change', (event) => {
-        scroller.style.setProperty('--snap-stop', event.target.value)
-      })
+      document
+        .querySelector('#stop-mode')
+        .addEventListener('change', (event) => {
+          scroller.style.setProperty('--snap-stop', event.target.value)
+        })
 
       document
         .querySelector('#overscroll-mode')
