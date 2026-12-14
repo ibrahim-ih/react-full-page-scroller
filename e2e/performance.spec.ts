@@ -166,11 +166,27 @@ test('records a reproducible page-scrolling performance baseline', async ({
   )
 
   await page.mouse.move(640, 360)
-  await page.mouse.wheel(0, 600)
-  await expect
-    .poll(() => longPage.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0)
-  await expectPage(page, 1)
+  for (let sample = 0; sample < 3; sample++) {
+    const previousScrollTop = await longPage.evaluate(
+      (element) => element.scrollTop
+    )
+    await page.mouse.wheel(0, 600)
+    await expect
+      .poll(() => longPage.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(previousScrollTop)
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const value = (window as PerformanceWindow).__performanceMeasurements
+          if (!value) {
+            throw new Error('Performance measurements are unavailable')
+          }
+          return value.nestedScrollResponseMs.length
+        })
+      )
+      .toBe(sample + 1)
+    await expectPage(page, 1)
+  }
   const longPageScrollTop = await longPage.evaluate(
     (element) => element.scrollTop
   )
@@ -243,7 +259,7 @@ test('records a reproducible page-scrolling performance baseline', async ({
   expect(measurements.pageScrollResponseMs.length).toBe(
     wheelTransitions.length * wheelCycles
   )
-  expect(measurements.nestedScrollResponseMs.length).toBeGreaterThan(0)
+  expect(measurements.nestedScrollResponseMs.length).toBe(3)
 
   const observations = {
     browserName,
