@@ -27,6 +27,54 @@ describe('PageScroller', () => {
     expect(container.firstElementChild?.children).toHaveLength(3)
   })
 
+  it('cleans up global listeners and the scroll lock when unmounted', () => {
+    jest.useFakeTimers()
+    jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const addListener = jest.spyOn(window, 'addEventListener')
+    const removeListener = jest.spyOn(window, 'removeEventListener')
+    const listenerTypes = new Set([
+      'scroll',
+      'resize',
+      'wheel',
+      'touchstart',
+      'touchmove',
+      'touchend',
+      'touchcancel',
+      'hashchange',
+      'popstate'
+    ])
+    const originalUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
+    const { container, unmount } = render(
+      <PageScroller sectionIds={['first', 'second']} syncHash>
+        <Page>First</Page>
+        <Page>Second</Page>
+      </PageScroller>
+    )
+
+    try {
+      const registrations = addListener.mock.calls.filter(([type]) =>
+        listenerTypes.has(type)
+      )
+      expect(registrations.map(([type]) => type).sort()).toEqual(
+        [...listenerTypes].sort()
+      )
+
+      fireEvent.wheel(container.firstElementChild as Element, { deltaY: 100 })
+      expect(jest.getTimerCount()).toBe(1)
+
+      unmount()
+
+      for (const [type, listener] of registrations) {
+        expect(removeListener).toHaveBeenCalledWith(type, listener)
+      }
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      unmount()
+      window.history.replaceState(window.history.state, '', originalUrl)
+      jest.useRealTimers()
+    }
+  })
+
   it('updates children and clamps the active page when pages are removed', () => {
     jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
