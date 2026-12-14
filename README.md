@@ -440,7 +440,9 @@ for the naming policy and the proposed controlled navigation behavior.
 - In 0.2.1, navigation items and indicators are clickable elements without
   keyboard or ARIA button semantics. The unreleased `accessibleNavigation`
   option provides semantic controls, and `respectReducedMotion` opts
-  library-driven scrolling into reduced motion. Manual screen-reader
+  library-driven scrolling into reduced motion. Automated checks and a
+  manual screen-reader checklist are documented in
+  [Accessibility validation](docs/accessibility.md); manual screen-reader
   validation remains outstanding.
 
 ## Development

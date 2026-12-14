@@ -1,9 +1,23 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keyboard navigation test fixture</title>
     <style>
       body {
         margin: 0;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
       .page-nav {
         position: fixed;
@@ -14,8 +28,11 @@
     </style>
   </head>
   <body>
-    <button id="outside">Outside control</button>
-    <div id="root"></div>
+    <main>
+      <h1 class="visually-hidden">Keyboard navigation test</h1>
+      <button id="outside">Outside control</button>
+      <div id="root"></div>
+    </main>
     <script type="module">
       import React from 'react'
       import { createRoot } from 'react-dom/client'
