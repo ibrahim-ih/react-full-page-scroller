@@ -27,7 +27,7 @@ describe('PageScroller', () => {
     expect(container.firstElementChild?.children).toHaveLength(3)
   })
 
-  it('cleans up global listeners and the scroll lock when unmounted', () => {
+  it('cleans up global listeners and the scroll lock under Strict Mode', () => {
     jest.useFakeTimers()
     jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const addListener = jest.spyOn(window, 'addEventListener')
@@ -45,19 +45,29 @@ describe('PageScroller', () => {
     ])
     const originalUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
     const { container, unmount } = render(
-      <PageScroller sectionIds={['first', 'second']} syncHash>
-        <Page>First</Page>
-        <Page>Second</Page>
-      </PageScroller>
+      <React.StrictMode>
+        <PageScroller sectionIds={['first', 'second']} syncHash>
+          <Page>First</Page>
+          <Page>Second</Page>
+        </PageScroller>
+      </React.StrictMode>
     )
 
     try {
       const registrations = addListener.mock.calls.filter(([type]) =>
         listenerTypes.has(type)
       )
-      expect(registrations.map(([type]) => type).sort()).toEqual(
+      const activeRegistrations = registrations.filter(
+        ([type, listener]) =>
+          !removeListener.mock.calls.some(
+            ([removedType, removedListener]) =>
+              removedType === type && removedListener === listener
+          )
+      )
+      expect(activeRegistrations.map(([type]) => type).sort()).toEqual(
         [...listenerTypes].sort()
       )
+      expect(registrations.length).toBeGreaterThan(listenerTypes.size)
 
       fireEvent.wheel(container.firstElementChild as Element, { deltaY: 100 })
       expect(jest.getTimerCount()).toBe(1)
