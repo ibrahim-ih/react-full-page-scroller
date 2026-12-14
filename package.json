@@ -46,6 +46,7 @@
     "test:unit": "jest --selectProjects library --watchAll=false",
     "e2e:build": "npm run build && npm run build --prefix example",
     "test:e2e": "playwright test",
+    "test:e2e:next": "playwright test --config playwright.next.config.ts",
     "test:e2e:headed": "playwright test --headed",
     "test:watch": "jest --selectProjects library --watch",
     "jest": "jest --selectProjects library",

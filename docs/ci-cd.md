@@ -48,6 +48,7 @@ Detect changes
   +-- Build library and verify demo:
       library build -> locked demo install -> demo typecheck -> demo Jest project
       -> demo build -> Playwright e2e on the built demo
+      -> Next.js App Router build and hydration/navigation e2e
       -> verify/package library -> upload artifacts
 All selected jobs -> CI checks (stable required merge gate)
 ```
@@ -192,6 +193,12 @@ them after the demo build and uploads
 See the [tested compatibility matrix](compatibility-matrix.md) for exact
 automated coverage and outstanding device and screen-reader checks.
 
+The separate `example/next-app-router` fixture keeps its route as a Server
+Component and places the scroller behind a client boundary. Its production
+build and Chromium test verify the initial server response, hydration without
+browser errors, and navigation after hydration. See the [Next.js example](../example/next-app-router/README.md)
+for the client boundary pattern and supported test versions.
+
 ```bash
 npm ci
 npx playwright install chromium firefox webkit  # once
@@ -199,6 +206,9 @@ npm run build
 npm ci --prefix example --ignore-scripts  # refresh the packed local library
 npm run build --prefix example    # production demo build
 npm run test:e2e                  # headless; test:e2e:headed to watch
+npm ci --prefix example/next-app-router --ignore-scripts
+npm run build --prefix example/next-app-router
+npm run test:e2e:next
 ```
 
 If the Chromium download is unavailable, use an installed Chrome with
