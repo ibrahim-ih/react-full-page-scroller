@@ -15,6 +15,7 @@ export interface PageIndicatorProps extends IndicatorStyle {
   style?: React.CSSProperties
   accessibleNavigation?: boolean
   getPageIndicatorLabel?: (pageNumber: number) => string
+  respectReducedMotion?: boolean
 }
 
 const defaultIndicatorStyle: React.CSSProperties = {
@@ -33,11 +34,44 @@ const PageIndicator = ({
   className,
   containerStyle,
   style = {},
-  indicatorStyle = defaultIndicatorStyle,
+  indicatorStyle,
   indicatorStyleActive = { width: '20px' },
   accessibleNavigation = false,
-  getPageIndicatorLabel = (pageNumber) => `Go to page ${pageNumber}`
+  getPageIndicatorLabel = (pageNumber) => `Go to page ${pageNumber}`,
+  respectReducedMotion = false
 }: PageIndicatorProps): React.ReactElement => {
+  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false)
+
+  React.useEffect(() => {
+    if (!respectReducedMotion || typeof window.matchMedia !== 'function') {
+      setPrefersReducedMotion(false)
+      return
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updatePreference = (event: MediaQueryListEvent): void => {
+      setPrefersReducedMotion(event.matches)
+    }
+
+    setPrefersReducedMotion(mediaQuery.matches)
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', updatePreference)
+      return () => mediaQuery.removeEventListener('change', updatePreference)
+    }
+
+    if (typeof mediaQuery.addListener === 'function') {
+      mediaQuery.addListener(updatePreference)
+      return () => mediaQuery.removeListener(updatePreference)
+    }
+  }, [respectReducedMotion])
+
+  const resolvedIndicatorStyle =
+    indicatorStyle ??
+    (prefersReducedMotion
+      ? { ...defaultIndicatorStyle, transition: 'none' }
+      : defaultIndicatorStyle)
+
   const pageIndicatorStyle: React.CSSProperties = {
     ...style,
     height: '100vh',
@@ -69,7 +103,7 @@ const PageIndicator = ({
             pageIndex={index}
             goToPage={goToPage}
             key={index}
-            indicatorStyle={indicatorStyle}
+            indicatorStyle={resolvedIndicatorStyle}
             indicatorStyleActive={indicatorStyleActive}
             accessibleNavigation={accessibleNavigation}
             label={label}

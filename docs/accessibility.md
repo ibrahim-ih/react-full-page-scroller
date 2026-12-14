@@ -22,8 +22,9 @@ with Firefox or Chrome on Windows.
   Space. Confirm focus remains on the activated control and is not moved
   unexpectedly when the page changes.
 - Enable the operating system's reduced-motion preference and confirm
-  library-driven navigation is immediate. Disable the preference and confirm
-  the configured normal scrolling behavior remains.
+  library-driven navigation is immediate and default indicator changes do not
+  animate. Disable the preference and confirm the configured normal scrolling
+  and indicator behavior returns.
 - Record any missing, duplicated, stale, or confusing announcements and
   retest after fixes.
 

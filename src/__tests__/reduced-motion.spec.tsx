@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import FullPage from '../index'
 
 describe('reduced motion', () => {
@@ -61,6 +61,81 @@ describe('reduced motion', () => {
     preference.matches = false
     fireEvent.click(screen.getByRole('button', { name: 'Go to page 1' }))
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
+  })
+
+  it('disables the default indicator transition when reduced motion is enabled', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn(() => ({ matches: true }))
+    })
+    const { container } = render(
+      <FullPage respectReducedMotion>
+        <div>Page</div>
+      </FullPage>
+    )
+    const indicator = Array.from(container.querySelectorAll('div')).find(
+      (element) => element.style.borderRadius === '4px'
+    )
+
+    expect(indicator?.style.transition).toBe('none')
+  })
+
+  it('preserves application-provided indicator transitions', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn(() => ({ matches: true }))
+    })
+    const { container } = render(
+      <FullPage
+        respectReducedMotion
+        indicatorStyle={{
+          borderRadius: '4px',
+          transition: 'width 500ms ease'
+        }}
+      >
+        <div>Page</div>
+      </FullPage>
+    )
+    const indicator = Array.from(container.querySelectorAll('div')).find(
+      (element) => element.style.borderRadius === '4px'
+    )
+
+    expect(indicator?.style.transition).toBe('width 500ms')
+  })
+
+  it('updates the default indicator transition when the preference changes', () => {
+    let updatePreference = (_event: MediaQueryListEvent): void => {}
+    const removeEventListener = jest.fn()
+    const mediaQuery = {
+      matches: true,
+      addEventListener: jest.fn(
+        (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+          updatePreference = listener
+        }
+      ),
+      removeEventListener
+    }
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn(() => mediaQuery)
+    })
+    const { container, unmount } = render(
+      <FullPage respectReducedMotion>
+        <div>Page</div>
+      </FullPage>
+    )
+    const indicator = Array.from(container.querySelectorAll('div')).find(
+      (element) => element.style.borderRadius === '4px'
+    )
+    const event = new Event('change')
+    Object.defineProperty(event, 'matches', { value: false })
+
+    expect(indicator?.style.transition).toBe('none')
+    act(() => updatePreference(event as MediaQueryListEvent))
+    expect(indicator?.style.transition).toBe('width 500ms')
+
+    unmount()
+    expect(removeEventListener).toHaveBeenCalledWith('change', updatePreference)
   })
 
   it('keeps existing scrolling when matchMedia is unavailable', () => {
