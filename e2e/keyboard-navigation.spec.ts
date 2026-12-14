@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createServer, type ViteDevServer } from 'vite'
 
@@ -24,6 +25,16 @@ test.afterAll(async () => {
 test.beforeEach(async ({ page }) => {
   await page.goto(fixtureUrl)
   await expect(page.getByRole('region', { name: 'Sections' })).toBeVisible()
+})
+
+test('has no axe violations with accessible navigation enabled', async ({
+  page
+}) => {
+  await page.goto(`${fixtureUrl}?accessible`)
+
+  const results = await new AxeBuilder({ page }).analyze()
+
+  expect(results.violations).toEqual([])
 })
 
 test('allows native wheel scrolling when automatic scrolling is disabled', async ({
