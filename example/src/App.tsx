@@ -7,6 +7,7 @@ import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javasc
 SyntaxHighlighter.registerLanguage('javascript', javascript)
 
 const initialTitles = ['Home', 'Navigation', 'Indicators', 'Code']
+const sectionIds = ['home', 'navigation', 'indicators', 'code']
 
 const App = (): React.ReactElement => {
   const [titles, setTitles] = useState(initialTitles)
@@ -19,6 +20,7 @@ const App = (): React.ReactElement => {
   const [keyboardNavigation, setKeyboardNavigation] = useState(false)
   const [respectReducedMotion, setRespectReducedMotion] = useState(false)
   const [automaticScrolling, setAutomaticScrolling] = useState(true)
+  const [syncHash, setSyncHash] = useState(false)
   const [scrollDuration, setScrollDuration] = useState('default')
   const [copyStatus, setCopyStatus] = useState('')
 
@@ -48,6 +50,7 @@ const App = (): React.ReactElement => {
     accessibleNavigation && '      accessibleNavigation',
     keyboardNavigation && '      keyboardNavigation',
     respectReducedMotion && '      respectReducedMotion',
+    syncHash && '      syncHash',
     scrollDuration !== 'default' && `      scrollDuration={${scrollDuration}}`,
     !automaticScrolling && '      automaticScrolling={false}'
   ]
@@ -56,6 +59,7 @@ const App = (): React.ReactElement => {
   const codeString = `import { FullPage } from 'react-full-page-scroller'
 
 const pageNav = ${JSON.stringify(nav, null, 2)}
+const sectionIds = ${JSON.stringify(sectionIds, null, 2)}
 
 const indicatorStyle = ${JSON.stringify(indicatorStyle, null, 2)}
 
@@ -65,6 +69,7 @@ export default function App() {
   return (
     <FullPage
       pageNav={pageNav}
+      sectionIds={sectionIds}
       indicatorStyle={indicatorStyle}
       indicatorStyleActive={indicatorStyleActive}${interactionProps ? `\n${interactionProps}` : ''}
     >
@@ -105,6 +110,7 @@ export default function App() {
     keyboardNavigation,
     respectReducedMotion,
     automaticScrolling,
+    syncHash,
     scrollDuration
   ])
 
@@ -127,6 +133,8 @@ export default function App() {
     <div className={accessibleNavigation ? 'demo demo-accessible' : 'demo'}>
       <FullPage
         pageNav={nav}
+        sectionIds={sectionIds}
+        syncHash={syncHash}
         indicatorStyle={indicatorStyle}
         indicatorStyleActive={indicatorStyleActive}
         accessibleNavigation={accessibleNavigation}
@@ -373,6 +381,14 @@ export default function App() {
                   />
                   Automatic wheel and touch navigation
                 </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={syncHash}
+                    onChange={(event) => setSyncHash(event.target.checked)}
+                  />
+                  Sync page to browser history
+                </label>
               </details>
             </div>
           </section>
@@ -443,6 +459,7 @@ export default function App() {
                     <code>preserveActivePage</code>,{' '}
                     <code>keyboardNavigation</code>,{' '}
                     <code>keyboardNavigationLabel</code>,{' '}
+                    <code>sectionIds</code>, <code>syncHash</code>,{' '}
                     <code>accessibleNavigation</code>,{' '}
                     <code>getPageIndicatorLabel</code>,{' '}
                     <code>respectReducedMotion</code> and{' '}

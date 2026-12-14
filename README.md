@@ -133,6 +133,8 @@ All props are optional.
 | ---------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `children`                         | `ReactNode`                      | Each direct child becomes a page.                                                                        |
 | `pageNav`                          | `PageNavItem[] \| null`          | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar.   |
+| `sectionIds`                       | `string[]`                       | **Unreleased.** Unique HTML ID for each page, in the same order as `children`; enables deep links.       |
+| `syncHash`                         | `boolean`                        | **Unreleased.** Write page changes to browser history; defaults to `false` and requires `sectionIds`.    |
 | `showPageNav`                      | `boolean`                        | **Unreleased.** Show the built-in navigation bar; defaults to `true`.                                    |
 | `showPageIndicators`               | `boolean`                        | **Unreleased.** Show the built-in page indicators; defaults to `true`.                                   |
 | `pageNavContainerClassName`        | `string`                         | **Unreleased.** Class applied to the built-in navigation container.                                      |
@@ -224,12 +226,12 @@ function App() {
 `onPageIndexChange` receives the requested or committed index and a
 `PageChangeEvent` containing `previousIndex`, `nextIndex`, and `trigger`.
 Triggers are `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`,
-`controlled`, and `children`. In uncontrolled mode, the callback runs after the
-index is committed. In controlled mode, it reports an accepted request; the
-scroller waits for the owner to update `pageIndex` before it moves and calls
-`onAfterPageChange`. External `pageIndex` changes also invoke the before/after
-callbacks with the `controlled` trigger. Initial positioning does not emit
-change callbacks.
+`controlled`, `children`, and `history`. In uncontrolled mode, the callback
+runs after the index is committed. In controlled mode, it reports an accepted
+request; the scroller waits for the owner to update `pageIndex` before it moves
+and calls `onAfterPageChange`. External `pageIndex` changes also invoke the
+before/after callbacks with the `controlled` trigger. Initial positioning does
+not emit change callbacks.
 
 `onBeforePageChange` runs before component-initiated navigation. Returning
 `false` cancels that request: wheel, touch and keyboard defaults remain
@@ -244,6 +246,53 @@ a smooth browser scroll animation to finish. Invalid `pageIndex` or
 `initialPageIndex` values (non-integers or indices outside the available pages)
 throw a `RangeError`; passing both throws a `TypeError`. `goToPage` instead
 returns `false` for an invalid index.
+
+#### Section deep links and browser history
+
+Pass one unique, non-empty `sectionIds` value for every direct page child. IDs
+are rendered on the page wrappers, so ordinary links can target them:
+
+```tsx
+<nav aria-label='Sections'>
+  <a href='#intro'>Intro</a>
+  <a href='#features'>Features</a>
+</nav>
+<FullPage sectionIds={['intro', 'features']}>
+  <section>Introduction</section>
+  <section>Features</section>
+</FullPage>
+```
+
+When this markup is server-rendered or otherwise present in static HTML, these
+links work as native fragment links without the scroller's JavaScript. A
+matching fragment on mount selects the corresponding page in uncontrolled
+mode, overriding `initialPageIndex`; the location is read after hydration, not
+during rendering. With controlled `pageIndex`, the prop remains authoritative
+and a matching fragment is reported as a `history` request through
+`onPageIndexChange`. Matching fragment changes also navigate to their page.
+Unknown or malformed fragments are ignored.
+
+`sectionIds` must stay in the same order and have the same length as the page
+children when pages are added, removed, or reordered. Duplicate, empty, or
+whitespace-containing IDs throw a `TypeError`; a count mismatch throws a
+`RangeError`. Update the IDs in the same render as dynamic page changes. If a
+fragment becomes unknown after a page is removed, it is ignored. Keep these
+IDs unique across the whole document; the scroller validates duplicates in
+`sectionIds` but does not inspect unrelated elements.
+
+The scroller never writes to the URL by default. Set `syncHash` to push a
+fragment history entry after a committed page change. This preserves the
+current path, query, and `history.state`; browser back/forward restores the
+matching page, and returning to a URL without a fragment restores the initial
+page. Location-originated changes do not write another entry. `syncHash`
+requires `sectionIds`; leave it disabled when an application router owns URL
+updates.
+
+This is intentionally simpler than [fullPage.js anchors and `data-anchor`](https://github.com/alvarotrigo/fullPage.js#creating-links-to-sections-or-slides),
+which also support section/slide fragments and warn about anchor collisions
+with page IDs. [Swiper React](https://swiperjs.com/react) exposes optional
+`HashNavigation` and `History` modules for slide navigation; this component
+uses one native fragment ID per page and does not add nested slide routes.
 
 #### Custom navigation controls
 

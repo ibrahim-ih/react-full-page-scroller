@@ -89,6 +89,35 @@ test('navigation buttons jump to the matching page', async ({ page }) => {
   await expect(page.getByText(/React Full Page Scroller/)).toBeInViewport()
 })
 
+for (const width of [1280, 390]) {
+  test(`resolves section links and browser history at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 812 })
+    await page.goto('/#indicators')
+    await expectPage(page, 2)
+    await expect(
+      page.getByRole('heading', { name: /The details/ })
+    ).toBeInViewport()
+
+    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByLabel('Sync page to browser history').check()
+    await page
+      .locator('.page-nav')
+      .getByText('Navigation', { exact: true })
+      .click()
+    await expectPage(page, 1)
+    await expect(page).toHaveURL(/#navigation$/)
+
+    await page.goBack()
+    await expectPage(page, 2)
+    await expect(page).toHaveURL(/#indicators$/)
+    await expect(
+      page.getByRole('heading', { name: /The details/ })
+    ).toBeVisible()
+  })
+}
+
 test('animates for the configured duration on a narrow viewport', async ({
   page
 }) => {

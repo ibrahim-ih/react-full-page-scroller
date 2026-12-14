@@ -19,6 +19,7 @@ export type PageChangeTrigger =
   | 'scroll'
   | 'controlled'
   | 'children'
+  | 'history'
 
 export interface PageChangeEvent {
   previousIndex: number
