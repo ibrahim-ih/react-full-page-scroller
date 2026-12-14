@@ -401,6 +401,7 @@ test('profiles layout work for page and nested scrolling in Chromium', async ({
     element.scrollTop = 0
   })
 
+  await page.mouse.move(640, 360)
   const longPageLayout = await profileLayoutWork(page, async () => {
     for (let sample = 0; sample < 3; sample++) {
       const previousScrollTop = await longPage.evaluate(
