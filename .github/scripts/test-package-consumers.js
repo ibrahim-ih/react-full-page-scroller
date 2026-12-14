@@ -180,6 +180,12 @@ try {
     }
     const props: FullPageProps = {
       pageNav,
+      showPageNav: false,
+      showPageIndicators: false,
+      pageNavContainerClassName: 'custom-page-nav',
+      pageNavContainerStyle: { position: 'fixed' },
+      pageIndicatorsContainerClassName: 'custom-page-indicators',
+      pageIndicatorsContainerStyle: { position: 'absolute' },
       scrollLockDuration: 0,
       automaticScrolling: false,
       pageIndex: 0,

@@ -25,6 +25,12 @@ export interface FullPageHandle {
 export interface FullPageProps {
   children?: React.ReactNode
   pageNav?: PageNavItem[] | null
+  showPageNav?: boolean
+  showPageIndicators?: boolean
+  pageNavContainerClassName?: string
+  pageNavContainerStyle?: React.CSSProperties
+  pageIndicatorsContainerClassName?: string
+  pageIndicatorsContainerStyle?: React.CSSProperties
   indicatorStyle?: React.CSSProperties
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
@@ -60,6 +66,12 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     {
       children = null,
       pageNav: pageNavProp,
+      showPageNav = true,
+      showPageIndicators = true,
+      pageNavContainerClassName,
+      pageNavContainerStyle,
+      pageIndicatorsContainerClassName,
+      pageIndicatorsContainerStyle,
       indicatorStyle,
       indicatorStyleActive,
       scrollLockDuration,
@@ -103,19 +115,15 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
               backgroundColor: '#fff',
               boxShadow: '0 0 0 1px #fff, 0 0 0 2px #000'
             }
-          : {
-              height: '100vh',
-              position: 'fixed',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center'
-            }
+          : undefined
         : indicatorStyle
     const resolvedIndicatorStyleActive =
       indicatorStyleActive === undefined
         ? accessibleNavigation
           ? { width: '40px' }
-          : { backgroundColor: '#fff' }
+          : indicatorStyle === undefined
+            ? undefined
+            : { backgroundColor: '#fff' }
         : indicatorStyleActive
 
     if (
@@ -151,15 +159,23 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         role={keyboardNavigation ? 'region' : undefined}
         aria-label={keyboardNavigation ? keyboardNavigationLabel : undefined}
       >
-        {pageNav.length > 0 && (
-          <PageNav accessibleNavigation={accessibleNavigation} />
+        {showPageNav && pageNav.length > 0 && (
+          <PageNav
+            accessibleNavigation={accessibleNavigation}
+            className={pageNavContainerClassName}
+            style={pageNavContainerStyle}
+          />
         )}
-        <PageIndicator
-          indicatorStyle={resolvedIndicatorStyle}
-          indicatorStyleActive={resolvedIndicatorStyleActive}
-          accessibleNavigation={accessibleNavigation}
-          getPageIndicatorLabel={getPageIndicatorLabel}
-        />
+        {showPageIndicators && (
+          <PageIndicator
+            indicatorStyle={resolvedIndicatorStyle}
+            indicatorStyleActive={resolvedIndicatorStyleActive}
+            accessibleNavigation={accessibleNavigation}
+            getPageIndicatorLabel={getPageIndicatorLabel}
+            className={pageIndicatorsContainerClassName}
+            containerStyle={pageIndicatorsContainerStyle}
+          />
+        )}
         {React.Children.toArray(children).map((child, id) => (
           <Page
             key={
