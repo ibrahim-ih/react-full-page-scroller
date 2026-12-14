@@ -386,6 +386,7 @@ test('profiles layout work for page and nested scrolling in Chromium', async ({
     .getByText('Navigation', { exact: true })
     .click()
   await expectPage(page, 1)
+  await page.waitForTimeout(1100)
 
   const longPage = page.locator('.demo-page.page-navigation')
   await longPage.evaluate((element) => {
