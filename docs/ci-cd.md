@@ -102,7 +102,7 @@ Reference results from [GitHub Actions run `49305907903`](https://github.com/ibr
 
 | Browser (version, scale)     | DCL / load / FCP (ms) | Page wheel median / p95 (ms) | Long-page wheel median / p95 (ms) | Touch median / p95 (ms) |
 | ---------------------------- | --------------------: | ---------------------------: | --------------------------------: | ----------------------: |
-| Chromium (160.0.8195.19, 1x) |          76 / 76 / 56 |                    0.6 / 1.4 |                     17 / 20.3 |             32.8 / 33.1 |
+| Chromium (160.0.8195.19, 1x) |          76 / 76 / 56 |                    0.6 / 1.4 |                         17 / 20.3 |             32.8 / 33.1 |
 | Firefox (162.0, 1x)          |         70 / 115 / 48 |                       0 / 15 |                           25 / 30 |            Not measured |
 | WebKit (27.2, 1x)            |          65 / 66 / 26 |                      16 / 19 |                           16 / 16 |            Not measured |
 
