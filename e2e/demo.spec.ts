@@ -89,6 +89,31 @@ test('navigation buttons jump to the matching page', async ({ page }) => {
   await expect(page.getByText(/React Full Page Scroller/)).toBeInViewport()
 })
 
+test('animates for the configured duration on a narrow viewport', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page
+    .locator('.page-nav')
+    .getByText('Indicators', { exact: true })
+    .click()
+  await expectPage(page, 2)
+  await page.waitForTimeout(1100)
+
+  await page.getByText('Interaction options (unreleased)').click()
+  await page.getByLabel('Transition duration').selectOption('600')
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await page.waitForTimeout(150)
+  const intermediateScrollY = await scrollY(page)
+  expect(intermediateScrollY).toBeLessThan(2 * (await viewportHeight(page)))
+  expect(intermediateScrollY).toBeGreaterThan(await viewportHeight(page))
+  await expectPage(page, 1)
+  await expect(page.locator('.code-card')).toContainText('scrollDuration={600}')
+})
+
 test('mouse wheel scrolls one page at a time in both directions', async ({
   page
 }) => {

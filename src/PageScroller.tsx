@@ -13,6 +13,7 @@ import type {
 
 type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
   scrollLockDuration?: number
+  scrollDuration?: number
   automaticScrolling?: boolean
   responsiveMode?: ResponsiveMode
   responsiveBreakpoint?: number
@@ -45,6 +46,7 @@ export default class PageScroller extends React.Component<
 > {
   private pages = 0
   private scrollLocker: ReturnType<typeof setTimeout> | null = null
+  private scrollAnimationFrame: number | null = null
   private touchStart: { x: number; y: number } | null = null
   private touchHandled = false
   private scrollerRef = React.createRef<HTMLDivElement>()
@@ -188,6 +190,7 @@ export default class PageScroller extends React.Component<
           trigger: 'children'
         }
         this.props.onBeforePageChange?.(change)
+        this.cancelScrollAnimation()
         window.scrollTo({
           left: 0,
           top: this.pageTop(nextIndex),
@@ -242,6 +245,7 @@ export default class PageScroller extends React.Component<
       this.props.pageIndex === undefined &&
       this.state.pageIndex > lastPageIndex
     ) {
+      this.cancelScrollAnimation()
       // The guard prevents an update loop when pages are removed.
       const change: PageChangeEvent = {
         previousIndex: this.state.pageIndex,
@@ -268,6 +272,7 @@ export default class PageScroller extends React.Component<
     if (this.scrollLocker !== null) {
       clearTimeout(this.scrollLocker)
     }
+    this.cancelScrollAnimation()
   }
 
   private getActivePageIndex = (): number =>
@@ -459,6 +464,8 @@ export default class PageScroller extends React.Component<
   }
 
   private handleScroll = (): void => {
+    if (this.scrollAnimationFrame !== null) return
+
     if (this.resizeScrollTop !== null) {
       if (window.scrollY === this.resizeScrollTop) return
       this.resizeScrollTop = null
@@ -549,6 +556,7 @@ export default class PageScroller extends React.Component<
       return
     }
 
+    this.cancelScrollAnimation()
     window.scrollTo({
       left: 0,
       top: this.pageTop(this.getActivePageIndex()),
@@ -587,6 +595,7 @@ export default class PageScroller extends React.Component<
         return
       }
       const top = this.pageTop(pageIndex)
+      this.cancelScrollAnimation()
       window.scrollTo({ left: 0, top, behavior: 'instant' })
       this.resizeScrollTop = window.scrollY
       this.setState(
@@ -604,12 +613,44 @@ export default class PageScroller extends React.Component<
     }
   }
 
+  private cancelScrollAnimation = (): void => {
+    if (this.scrollAnimationFrame !== null) {
+      window.cancelAnimationFrame(this.scrollAnimationFrame)
+      this.scrollAnimationFrame = null
+    }
+  }
+
   private scrollWindowTo = (top: number): void => {
-    if (
+    this.cancelScrollAnimation()
+    const prefersReducedMotion =
       this.props.respectReducedMotion &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    const duration = this.props.scrollDuration
+
+    if (duration !== undefined && duration > 0 && !prefersReducedMotion) {
+      const start = window.scrollY
+      if (start === top) return
+      const startTime = window.performance.now()
+      const animate = (time: number): void => {
+        const progress = Math.min((time - startTime) / duration, 1)
+        window.scrollTo({
+          left: 0,
+          top: start + (top - start) * progress * (2 - progress),
+          behavior: 'instant'
+        })
+        if (progress < 1) {
+          this.scrollAnimationFrame = window.requestAnimationFrame(animate)
+        } else {
+          this.scrollAnimationFrame = null
+          this.resizeScrollTop = window.scrollY
+          this.setState({
+            scrollPos: document.body.getBoundingClientRect().top
+          })
+        }
+      }
+      this.scrollAnimationFrame = window.requestAnimationFrame(animate)
+    } else if (prefersReducedMotion || duration === 0) {
       window.scrollTo({ left: 0, top, behavior: 'instant' })
     } else {
       window.scrollTo(0, top)
@@ -777,6 +818,7 @@ export default class PageScroller extends React.Component<
   render(): React.ReactElement {
     const {
       scrollLockDuration,
+      scrollDuration,
       automaticScrolling,
       responsiveMode,
       responsiveBreakpoint,
@@ -800,6 +842,16 @@ export default class PageScroller extends React.Component<
     ) {
       throw new RangeError(
         'scrollLockDuration must be a finite number between 0 and 2147483647 milliseconds'
+      )
+    }
+    if (
+      scrollDuration !== undefined &&
+      (!Number.isFinite(scrollDuration) ||
+        scrollDuration < 0 ||
+        scrollDuration > 2147483647)
+    ) {
+      throw new RangeError(
+        'scrollDuration must be finite and in the range 0 to 2147483647 milliseconds'
       )
     }
     if (

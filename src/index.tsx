@@ -34,6 +34,7 @@ export interface FullPageProps {
   indicatorStyle?: React.CSSProperties
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
+  scrollDuration?: number
   automaticScrolling?: boolean
   responsiveMode?: ResponsiveMode
   responsiveBreakpoint?: number
@@ -75,6 +76,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       indicatorStyle,
       indicatorStyleActive,
       scrollLockDuration,
+      scrollDuration,
       automaticScrolling = true,
       responsiveMode = 'fullpage',
       responsiveBreakpoint,
@@ -143,6 +145,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
           outlineOffset: keyboardNavigation ? '-3px' : undefined
         }}
         scrollLockDuration={scrollLockDuration}
+        scrollDuration={scrollDuration}
         automaticScrolling={automaticScrolling}
         responsiveMode={responsiveMode}
         responsiveBreakpoint={responsiveBreakpoint}
