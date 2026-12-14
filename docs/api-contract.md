@@ -80,7 +80,8 @@ interface PageControlProps {
   including reorders.
 - `scrollLockDuration` continues to govern repeated wheel and touch input,
   not browser animation completion. A notification does not mean that a
-  smooth scroll has finished. Reduced-motion behavior remains independent.
+  smooth scroll has finished. `scrollDuration` independently controls
+  library-managed transitions, and reduced-motion behavior can override it.
   A separate after-animation callback needs a reliable completion contract and
   is not part of this proposal.
 - Automatic wheel and touch handling is scoped to the scroller containing the

@@ -1,0 +1,276 @@
+import React, { act } from 'react'
+import { fireEvent, render } from '@testing-library/react'
+import FullPage, { FullPageHandle } from '../index'
+
+describe('scroll duration', () => {
+  let currentScrollY = 0
+  let nextFrameId = 0
+  let frames: Map<number, FrameRequestCallback>
+  let originalInnerHeight: number
+  let originalScrollY: PropertyDescriptor | undefined
+  let originalRequestAnimationFrame: PropertyDescriptor | undefined
+  let originalCancelAnimationFrame: PropertyDescriptor | undefined
+  let originalMatchMedia: PropertyDescriptor | undefined
+
+  const runFrame = (time: number): void => {
+    const [frameId, callback] = frames.entries().next().value ?? []
+    if (frameId === undefined || callback === undefined) {
+      throw new Error('No animation frame is pending')
+    }
+    frames.delete(frameId)
+    act(() => callback(time))
+  }
+
+  beforeEach(() => {
+    currentScrollY = 0
+    nextFrameId = 0
+    frames = new Map()
+    originalInnerHeight = window.innerHeight
+    originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+    originalRequestAnimationFrame = Object.getOwnPropertyDescriptor(
+      window,
+      'requestAnimationFrame'
+    )
+    originalCancelAnimationFrame = Object.getOwnPropertyDescriptor(
+      window,
+      'cancelAnimationFrame'
+    )
+    originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+    window.innerHeight = 600
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get: () => currentScrollY
+    })
+    Object.defineProperty(window, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        const frameId = ++nextFrameId
+        frames.set(frameId, callback)
+        return frameId
+      }
+    })
+    Object.defineProperty(window, 'cancelAnimationFrame', {
+      configurable: true,
+      value: (frameId: number) => frames.delete(frameId)
+    })
+    jest.spyOn(window.performance, 'now').mockReturnValue(0)
+    jest
+      .spyOn(window, 'scrollTo')
+      .mockImplementation(
+        (position: number | ScrollToOptions, top?: number) => {
+          currentScrollY =
+            typeof position === 'number' ? (top ?? 0) : (position.top ?? 0)
+          window.dispatchEvent(new Event('scroll'))
+        }
+      )
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+    jest.useRealTimers()
+    window.innerHeight = originalInnerHeight
+    if (originalScrollY) {
+      Object.defineProperty(window, 'scrollY', originalScrollY)
+    } else {
+      Reflect.deleteProperty(window, 'scrollY')
+    }
+    if (originalRequestAnimationFrame) {
+      Object.defineProperty(
+        window,
+        'requestAnimationFrame',
+        originalRequestAnimationFrame
+      )
+    } else {
+      Reflect.deleteProperty(window, 'requestAnimationFrame')
+    }
+    if (originalCancelAnimationFrame) {
+      Object.defineProperty(
+        window,
+        'cancelAnimationFrame',
+        originalCancelAnimationFrame
+      )
+    } else {
+      Reflect.deleteProperty(window, 'cancelAnimationFrame')
+    }
+    if (originalMatchMedia) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMedia)
+    } else {
+      Reflect.deleteProperty(window, 'matchMedia')
+    }
+  })
+
+  it('animates for the configured duration with instant scroll steps', () => {
+    const ref = React.createRef<FullPageHandle>()
+    const scrollTo = jest.spyOn(window, 'scrollTo')
+    const { unmount } = render(
+      <FullPage ref={ref} scrollDuration={200}>
+        <div>First</div>
+        <div>Second</div>
+      </FullPage>
+    )
+
+    act(() => {
+      ref.current?.goToPage(1)
+    })
+    expect(frames.size).toBe(1)
+
+    runFrame(100)
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 0,
+      top: 450,
+      behavior: 'instant'
+    })
+    expect(frames.size).toBe(1)
+
+    runFrame(200)
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 0,
+      top: 600,
+      behavior: 'instant'
+    })
+    expect(frames.size).toBe(0)
+
+    unmount()
+  })
+
+  it('cancels an active transition when a new page is requested', () => {
+    const ref = React.createRef<FullPageHandle>()
+    const cancelAnimationFrame = jest.spyOn(window, 'cancelAnimationFrame')
+    const { container, unmount } = render(
+      <FullPage ref={ref} scrollDuration={200}>
+        <div>First</div>
+        <div>Second</div>
+        <div>Third</div>
+      </FullPage>
+    )
+    const scroller = container.firstElementChild as HTMLElement
+    jest
+      .spyOn(scroller, 'getBoundingClientRect')
+      .mockImplementation(() => new DOMRect(0, -currentScrollY, 0, 1800))
+
+    act(() => {
+      ref.current?.goToPage(1)
+    })
+    runFrame(50)
+    const interruptedFrame = [...frames.keys()][0]
+
+    act(() => {
+      ref.current?.goToPage(2)
+    })
+
+    expect(cancelAnimationFrame).toHaveBeenCalledWith(interruptedFrame)
+    expect(frames.size).toBe(1)
+    runFrame(100)
+    expect(currentScrollY).toBe(965.625)
+    expect(ref.current?.goToPage(2)).toBe(false)
+
+    unmount()
+  })
+
+  it('keeps input locking independent from animation duration', () => {
+    jest.useFakeTimers()
+    const ref = React.createRef<FullPageHandle>()
+    const onPageIndexChange = jest.fn()
+    const cancelAnimationFrame = jest.spyOn(window, 'cancelAnimationFrame')
+    const { container, unmount } = render(
+      <FullPage
+        ref={ref}
+        scrollDuration={2000}
+        scrollLockDuration={0}
+        onPageIndexChange={onPageIndexChange}
+      >
+        <div>First</div>
+        <div>Second</div>
+        <div>Third</div>
+      </FullPage>
+    )
+    const scroller = container.firstElementChild as HTMLElement
+
+    fireEvent.wheel(scroller, { deltaY: 100 })
+    expect(onPageIndexChange).toHaveBeenCalledTimes(1)
+    act(() => jest.advanceTimersByTime(0))
+    fireEvent.wheel(scroller, { deltaY: 100 })
+
+    expect(onPageIndexChange).toHaveBeenCalledTimes(2)
+    expect(onPageIndexChange).toHaveBeenLastCalledWith(
+      2,
+      expect.objectContaining({ previousIndex: 1, nextIndex: 2 })
+    )
+    expect(cancelAnimationFrame).toHaveBeenCalled()
+
+    unmount()
+  })
+
+  it('uses an immediate scroll when duration is zero', () => {
+    const ref = React.createRef<FullPageHandle>()
+    const scrollTo = jest.spyOn(window, 'scrollTo')
+    const { unmount } = render(
+      <FullPage ref={ref} scrollDuration={0}>
+        <div>First</div>
+        <div>Second</div>
+      </FullPage>
+    )
+
+    act(() => {
+      ref.current?.goToPage(1)
+    })
+
+    expect(scrollTo).toHaveBeenCalledWith({
+      left: 0,
+      top: 600,
+      behavior: 'instant'
+    })
+    expect(frames.size).toBe(0)
+
+    unmount()
+  })
+
+  it('lets reduced motion override a configured duration', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({ matches: true })
+    })
+    const ref = React.createRef<FullPageHandle>()
+    const scrollTo = jest.spyOn(window, 'scrollTo')
+    const { unmount } = render(
+      <FullPage ref={ref} scrollDuration={200} respectReducedMotion>
+        <div>First</div>
+        <div>Second</div>
+      </FullPage>
+    )
+
+    act(() => {
+      ref.current?.goToPage(1)
+    })
+
+    expect(scrollTo).toHaveBeenCalledWith({
+      left: 0,
+      top: 600,
+      behavior: 'instant'
+    })
+    expect(frames.size).toBe(0)
+
+    unmount()
+  })
+
+  it('cancels pending animation frames when unmounted', () => {
+    const ref = React.createRef<FullPageHandle>()
+    const cancelAnimationFrame = jest.spyOn(window, 'cancelAnimationFrame')
+    const { unmount } = render(
+      <FullPage ref={ref} scrollDuration={200}>
+        <div>First</div>
+        <div>Second</div>
+      </FullPage>
+    )
+
+    act(() => {
+      ref.current?.goToPage(1)
+    })
+    const pendingFrame = [...frames.keys()][0]
+
+    unmount()
+
+    expect(cancelAnimationFrame).toHaveBeenCalledWith(pendingFrame)
+    expect(frames.size).toBe(0)
+  })
+})

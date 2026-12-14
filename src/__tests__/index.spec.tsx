@@ -60,6 +60,15 @@ describe('FullPage', () => {
     }
   )
 
+  it.each([-1, NaN, Infinity, 2147483648])(
+    'rejects invalid scroll duration %s',
+    (scrollDuration) => {
+      expect(() =>
+        renderToString(<FullPage scrollDuration={scrollDuration} />)
+      ).toThrow(RangeError)
+    }
+  )
+
   it('does not navigate again for a delayed scroll event after a zero lock', () => {
     jest.useFakeTimers()
     const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {})

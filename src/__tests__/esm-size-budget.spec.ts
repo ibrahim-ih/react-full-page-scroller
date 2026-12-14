@@ -34,8 +34,8 @@ describe('packed ESM size budget', () => {
   }
 
   it.each([
-    [5609, 5632, 0],
-    [5610, 5633, 1]
+    [5865, 5888, 0],
+    [5866, 5889, 1]
   ])(
     'checks the exact %i-byte fixture boundary',
     (length, expected, status) => {

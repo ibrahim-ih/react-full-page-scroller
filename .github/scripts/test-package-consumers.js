@@ -187,6 +187,7 @@ try {
       pageIndicatorsContainerClassName: 'custom-page-indicators',
       pageIndicatorsContainerStyle: { position: 'absolute' },
       scrollLockDuration: 0,
+      scrollDuration: 0,
       automaticScrolling: false,
       pageIndex: 0,
       onPageIndexChange,

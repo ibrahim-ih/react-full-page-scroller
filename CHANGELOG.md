@@ -4,6 +4,8 @@
 
 ### Added
 
+- Optional `scrollDuration` prop for library-managed page transitions, separate
+  from the wheel and touch input lock.
 - Optional `scrollLockDuration` prop to configure the delay between wheel or
   touch page transitions while retaining the one-second default.
 - Opt-in `preservePageChildren` prop to render original page children inside

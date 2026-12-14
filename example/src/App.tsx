@@ -19,6 +19,7 @@ const App = (): React.ReactElement => {
   const [keyboardNavigation, setKeyboardNavigation] = useState(false)
   const [respectReducedMotion, setRespectReducedMotion] = useState(false)
   const [automaticScrolling, setAutomaticScrolling] = useState(true)
+  const [scrollDuration, setScrollDuration] = useState('default')
   const [copyStatus, setCopyStatus] = useState('')
 
   const nav = titles.map((title, index) => ({
@@ -47,6 +48,7 @@ const App = (): React.ReactElement => {
     accessibleNavigation && '      accessibleNavigation',
     keyboardNavigation && '      keyboardNavigation',
     respectReducedMotion && '      respectReducedMotion',
+    scrollDuration !== 'default' && `      scrollDuration={${scrollDuration}}`,
     !automaticScrolling && '      automaticScrolling={false}'
   ]
     .filter(Boolean)
@@ -102,7 +104,8 @@ export default function App() {
     accessibleNavigation,
     keyboardNavigation,
     respectReducedMotion,
-    automaticScrolling
+    automaticScrolling,
+    scrollDuration
   ])
 
   const updateTitle = (index: number, title: string): void => {
@@ -129,6 +132,9 @@ export default function App() {
         accessibleNavigation={accessibleNavigation}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}
+        scrollDuration={
+          scrollDuration === 'default' ? undefined : Number(scrollDuration)
+        }
         automaticScrolling={automaticScrolling}
       >
         <div className='demo-page page-home'>
@@ -344,6 +350,19 @@ export default function App() {
                   />
                   Respect reduced motion
                 </label>
+                <label className='select-field'>
+                  <span>Transition duration</span>
+                  <select
+                    aria-label='Transition duration'
+                    value={scrollDuration}
+                    onChange={(event) => setScrollDuration(event.target.value)}
+                  >
+                    <option value='default'>Browser default</option>
+                    <option value='0'>Instant</option>
+                    <option value='300'>300 ms</option>
+                    <option value='600'>600 ms</option>
+                  </select>
+                </label>
                 <label>
                   <input
                     type='checkbox'
@@ -418,8 +437,8 @@ export default function App() {
                   </dd>
                   <dt>Unreleased options</dt>
                   <dd>
-                    <code>scrollLockDuration</code>,{' '}
-                    <code>automaticScrolling</code>,{' '}
+                    <code>scrollLockDuration</code>, <code>scrollDuration</code>
+                    , <code>automaticScrolling</code>,{' '}
                     <code>preservePageChildren</code>,{' '}
                     <code>preserveActivePage</code>,{' '}
                     <code>keyboardNavigation</code>,{' '}
