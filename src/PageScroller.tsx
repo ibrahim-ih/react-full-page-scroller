@@ -286,9 +286,11 @@ export default class PageScroller extends React.Component<
     window.removeEventListener('touchcancel', this.handleTouchEnd)
     if (this.listeningForHashChanges) {
       window.removeEventListener('hashchange', this.handleHashChange)
+      this.listeningForHashChanges = false
     }
     if (this.listeningForPopState) {
       window.removeEventListener('popstate', this.handlePopState)
+      this.listeningForPopState = false
     }
     if (this.scrollLocker !== null) {
       clearTimeout(this.scrollLocker)
