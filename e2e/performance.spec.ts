@@ -11,6 +11,11 @@ type PerformanceWindow = Window & {
   __performanceMeasurements?: PerformanceMeasurements
 }
 
+test.use({
+  viewport: { width: 1280, height: 720 },
+  deviceScaleFactor: 1
+})
+
 const scrollY = (page: Page): Promise<number> =>
   page.evaluate(() => Math.round(window.scrollY))
 
@@ -44,7 +49,6 @@ test('records a reproducible page-scrolling performance baseline', async ({
   browserName
 }, testInfo) => {
   test.setTimeout(60_000)
-  await page.setViewportSize({ width: 1280, height: 720 })
   await page.addInitScript(() => {
     const measurements: PerformanceMeasurements = {
       pendingInput: null,

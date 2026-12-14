@@ -110,6 +110,43 @@ engine, and three Chromium touch samples. Treat the results as an initial
 reference only: the sample counts are small, browser engines and device scale
 differ, and no latency threshold is enforced.
 
+## Comparison boundaries
+
+Package versions and licenses below were checked against npm metadata and the
+projects' official documentation on 2026-12-14. This is a feature and licensing
+comparison only; no timing results from the other packages are claimed.
+
+| Library                                                                          | Version and license | Scope relevant to comparison                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [react-full-page-scroller](../package.json)                                      | 0.2.1, MIT          | React full-page vertical scroller; React is a peer dependency and the package has no direct production dependencies.                                                                                                                                              |
+| [fullPage.js](https://www.npmjs.com/package/fullpage.js/v/4.0.41)                | 4.0.41, GPL-3.0     | Framework-independent full-page sections, horizontal slides, anchors, and extensions ([official docs](https://github.com/alvarotrigo/fullPage.js#introduction)); its license is a material difference for downstream use.                                         |
+| [react-page-scroller](https://www.npmjs.com/package/react-page-scroller/v/3.0.1) | 3.0.1, MIT          | React page component with wheel, touch, keyboard, page callbacks, and a configurable animation timer ([official README](https://github.com/vikliegostaiev/react-page-scroller#properties)); its published package lists `babel-polyfill` as a runtime dependency. |
+| [Swiper](https://www.npmjs.com/package/swiper/v/14.5.0)                          | 14.5.0, MIT         | General-purpose slider with a React wrapper and optional vertical, mousewheel, keyboard, history, and touch features ([React docs](https://swiperjs.com/react)); it is not a full-page scroller API by default.                                                   |
+
+A future like-for-like run should use four content-only, viewport-height
+vertical panels; 1280x720 at device scale factor 1; the same browser builds;
+wheel, touch, and keyboard transitions; and a 1000ms transition setting where
+each API permits it. Exclude horizontal slides, effects, autoplay, and optional
+extensions/modules. Exercise nested long content separately because support
+and configuration differ. The current CI run measures only this package; the
+other packages have not been installed or benchmarked, so cross-library
+performance comparison remains open.
+
+## Lifecycle and layout review
+
+`PageScroller` registers seven window listeners on mount and adds `hashchange`
+and `popstate` only when their options require them. Unmount removes those
+listeners, clears the scroll-lock timeout, and cancels an active animation
+frame. The focused lifecycle test checks all nine listeners and the pending
+timeout; scroll-duration tests cover animation-frame cancellation.
+
+The scroll handler exits while a scripted animation frame is active. Geometry
+reads otherwise occur when measuring page height, resolving a target page, or
+updating scroll position. They are not cached because responsive mode and
+dynamic children can change page geometry. This is a source-level review, not
+a browser layout/heap trace; no additional caching or layout optimization is
+claimed, and runtime profiling remains open.
+
 The current packed ESM entry measures 6,648 bytes gzip in the recorded macOS
 ARM64 environment, 1,528 bytes above the proposed 5,120-byte target. The
 6,912-byte CI guard remains unchanged; reducing the bundle or revising that
