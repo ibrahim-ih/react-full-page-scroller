@@ -139,6 +139,12 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Run end-to-end tests against production demo
         run: npm run test:e2e
+      - name: Install Next.js App Router example dependencies
+        run: npm ci --prefix example/next-app-router --ignore-scripts --no-audit --no-fund
+      - name: Build Next.js App Router example
+        run: npm run build --prefix example/next-app-router
+      - name: Test Next.js App Router hydration and navigation
+        run: npm run test:e2e:next
       - name: Upload React 19 demo
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
