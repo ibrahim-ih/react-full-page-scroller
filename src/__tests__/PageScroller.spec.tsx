@@ -27,7 +27,7 @@ describe('PageScroller', () => {
     expect(container.firstElementChild?.children).toHaveLength(3)
   })
 
-  it('cleans up global listeners and the scroll lock when unmounted', () => {
+  it('cleans up global listeners and the scroll lock under Strict Mode', () => {
     jest.useFakeTimers()
     jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const addListener = jest.spyOn(window, 'addEventListener')
@@ -45,27 +45,46 @@ describe('PageScroller', () => {
     ])
     const originalUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
     const { container, unmount } = render(
-      <PageScroller sectionIds={['first', 'second']} syncHash>
-        <Page>First</Page>
-        <Page>Second</Page>
-      </PageScroller>
+      <React.StrictMode>
+        <PageScroller sectionIds={['first', 'second']} syncHash>
+          <Page>First</Page>
+          <Page>Second</Page>
+        </PageScroller>
+      </React.StrictMode>
     )
 
     try {
       const registrations = addListener.mock.calls.filter(([type]) =>
         listenerTypes.has(type)
       )
-      expect(registrations.map(([type]) => type).sort()).toEqual(
-        [...listenerTypes].sort()
-      )
+      const registrationsForType = (type: string) =>
+        registrations.filter(([registeredType]) => registeredType === type)
+      const removalsForType = (type: string) => {
+        const listeners = registrationsForType(type).map(
+          ([, listener]) => listener
+        )
+        return removeListener.mock.calls.filter(
+          ([removedType, listener]) =>
+            removedType === type && listeners.includes(listener)
+        )
+      }
+
+      for (const type of listenerTypes) {
+        expect(
+          registrationsForType(type).length - removalsForType(type).length
+        ).toBe(1)
+      }
+      expect(registrations.length).toBeGreaterThan(listenerTypes.size)
 
       fireEvent.wheel(container.firstElementChild as Element, { deltaY: 100 })
       expect(jest.getTimerCount()).toBe(1)
 
       unmount()
 
-      for (const [type, listener] of registrations) {
-        expect(removeListener).toHaveBeenCalledWith(type, listener)
+      for (const type of listenerTypes) {
+        expect(removalsForType(type)).toHaveLength(
+          registrationsForType(type).length
+        )
       }
       expect(jest.getTimerCount()).toBe(0)
     } finally {
