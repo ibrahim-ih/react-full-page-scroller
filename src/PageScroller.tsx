@@ -19,6 +19,8 @@ type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> & {
   responsiveBreakpoint?: number
   pageIndex?: number
   initialPageIndex?: number
+  sectionIds?: string[]
+  syncHash?: boolean
   onPageIndexChange?: PageIndexChangeHandler
   onBeforePageChange?: (event: PageChangeEvent) => boolean | void
   onAfterPageChange?: (event: PageChangeEvent) => void
@@ -53,6 +55,13 @@ export default class PageScroller extends React.Component<
   private pageHeight = 0
   private resizeScrollTop: number | null = null
   private pendingControlledChange: PendingControlledChange | null = null
+  private listeningForHashChanges = false
+  private listeningForPopState = false
+  private lastObservedHash: string | null = null
+  private lastLocationPageChange: { hash: string; pageIndex: number } | null =
+    null
+  private historyFallbackPageIndex =
+    this.props.pageIndex ?? this.props.initialPageIndex ?? 0
 
   state: PageScrollerState = {
     scrollPos: 0,
@@ -62,8 +71,6 @@ export default class PageScroller extends React.Component<
   }
 
   componentDidMount(): void {
-    const activePageIndex = this.getActivePageIndex()
-    const initialPageSelected = activePageIndex > 0 && this.pages > 0
     this.pageHeight = this.measurePageHeight()
     window.addEventListener('scroll', this.handleScroll)
     window.addEventListener('resize', this.handleResize)
@@ -76,22 +83,19 @@ export default class PageScroller extends React.Component<
     })
     window.addEventListener('touchend', this.handleTouchEnd)
     window.addEventListener('touchcancel', this.handleTouchEnd)
+    this.updateHistoryListeners()
+    this.lastObservedHash = window.location.hash
     const normalFlow = this.shouldUseNormalFlow()
     if (normalFlow !== this.state.normalFlow) {
-      this.setNormalFlow(normalFlow)
-    } else if (activePageIndex > 0 && this.pages > 0) {
-      this.scrollWindowTo(this.pageTop(activePageIndex))
-    }
-    if (
-      this.props.keyboardNavigation ||
-      this.props.automaticScrolling === false ||
-      this.state.normalFlow
-    ) {
-      if (!initialPageSelected) this.handleScroll()
+      this.setNormalFlow(normalFlow, this.initializePageFromLocation)
+    } else {
+      this.initializePageFromLocation()
     }
   }
 
   componentDidUpdate(previousProps: PageScrollerProps): void {
+    this.updateHistoryListeners()
+
     const disabledAutomaticScrolling =
       this.props.automaticScrolling === false &&
       previousProps.automaticScrolling !== false
@@ -160,6 +164,15 @@ export default class PageScroller extends React.Component<
       if (this.state.normalFlow !== this.shouldUseNormalFlow()) return
     }
 
+    const sectionIdsChanged =
+      previousProps.sectionIds?.length !== this.props.sectionIds?.length ||
+      previousProps.sectionIds?.some(
+        (sectionId, index) => sectionId !== this.props.sectionIds?.[index]
+      ) === true
+    if (sectionIdsChanged && this.navigateToLocationHash()) {
+      return
+    }
+
     if (
       this.props.preserveActivePage &&
       this.props.pageIndex === undefined &&
@@ -212,6 +225,7 @@ export default class PageScroller extends React.Component<
             ) {
               this.handleScroll()
             }
+            this.syncPageToHash(change)
             this.props.onPageIndexChange?.(nextIndex, change)
             this.props.onAfterPageChange?.(change)
           }
@@ -255,6 +269,7 @@ export default class PageScroller extends React.Component<
       this.props.onBeforePageChange?.(change)
       // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
       this.setState({ pageIndex: lastPageIndex }, () => {
+        this.syncPageToHash(change)
         this.props.onPageIndexChange?.(lastPageIndex, change)
         this.props.onAfterPageChange?.(change)
       })
@@ -269,6 +284,12 @@ export default class PageScroller extends React.Component<
     window.removeEventListener('touchmove', this.handleTouchMove)
     window.removeEventListener('touchend', this.handleTouchEnd)
     window.removeEventListener('touchcancel', this.handleTouchEnd)
+    if (this.listeningForHashChanges) {
+      window.removeEventListener('hashchange', this.handleHashChange)
+    }
+    if (this.listeningForPopState) {
+      window.removeEventListener('popstate', this.handlePopState)
+    }
     if (this.scrollLocker !== null) {
       clearTimeout(this.scrollLocker)
     }
@@ -277,6 +298,116 @@ export default class PageScroller extends React.Component<
 
   private getActivePageIndex = (): number =>
     this.props.pageIndex ?? this.state.pageIndex
+
+  private updateHistoryListeners = (): void => {
+    const shouldListenForHashChanges = this.props.sectionIds !== undefined
+    const shouldListenForPopState =
+      shouldListenForHashChanges && this.props.syncHash === true
+
+    if (shouldListenForHashChanges !== this.listeningForHashChanges) {
+      if (shouldListenForHashChanges) {
+        window.addEventListener('hashchange', this.handleHashChange)
+      } else {
+        window.removeEventListener('hashchange', this.handleHashChange)
+      }
+      this.listeningForHashChanges = shouldListenForHashChanges
+    }
+
+    if (shouldListenForPopState !== this.listeningForPopState) {
+      if (shouldListenForPopState) {
+        window.addEventListener('popstate', this.handlePopState)
+      } else {
+        window.removeEventListener('popstate', this.handlePopState)
+      }
+      this.listeningForPopState = shouldListenForPopState
+    }
+  }
+
+  private getPageIndexFromHash = (): number | null => {
+    if (
+      this.props.sectionIds === undefined ||
+      window.location.hash.length <= 1
+    ) {
+      return null
+    }
+
+    let sectionId: string
+    try {
+      sectionId = decodeURIComponent(window.location.hash.slice(1))
+    } catch {
+      return null
+    }
+
+    const pageIndex = this.props.sectionIds.indexOf(sectionId)
+    return pageIndex < 0 ? null : pageIndex
+  }
+
+  private navigateToLocationHash = (): boolean => {
+    const pageIndex = this.getPageIndexFromHash()
+    if (pageIndex === null) return false
+
+    const hash = window.location.hash
+    if (
+      this.lastLocationPageChange?.hash === hash &&
+      this.lastLocationPageChange.pageIndex === pageIndex
+    ) {
+      return false
+    }
+
+    this.lastLocationPageChange = { hash, pageIndex }
+    this.lastObservedHash = hash
+    return this.requestPageChange(pageIndex, 'history')
+  }
+
+  private handleHashChange = (): void => {
+    this.lastObservedHash = window.location.hash
+    this.navigateToLocationHash()
+  }
+
+  private handlePopState = (): void => {
+    this.lastObservedHash = window.location.hash
+    const pageIndex = this.getPageIndexFromHash()
+    if (pageIndex !== null) {
+      this.navigateToLocationHash()
+    } else if (window.location.hash.length === 0) {
+      const fallbackPageIndex = Math.min(
+        this.historyFallbackPageIndex,
+        Math.max(0, this.pages - 1)
+      )
+      this.lastLocationPageChange = {
+        hash: window.location.hash,
+        pageIndex: fallbackPageIndex
+      }
+      this.requestPageChange(fallbackPageIndex, 'history')
+    }
+  }
+
+  private initializePageFromLocation = (): void => {
+    const activePageIndex = this.getActivePageIndex()
+    const hashPageIndex = this.getPageIndexFromHash()
+    if (hashPageIndex !== null && hashPageIndex !== activePageIndex) {
+      if (this.props.pageIndex === undefined) {
+        this.setState({ pageIndex: hashPageIndex }, () => {
+          this.scrollWindowTo(this.pageTop(hashPageIndex))
+        })
+      } else {
+        this.navigateToLocationHash()
+      }
+      return
+    }
+
+    const initialPageSelected = activePageIndex > 0 && this.pages > 0
+    if (initialPageSelected) {
+      this.scrollWindowTo(this.pageTop(activePageIndex))
+    }
+    if (
+      this.props.keyboardNavigation ||
+      this.props.automaticScrolling === false ||
+      this.state.normalFlow
+    ) {
+      if (!initialPageSelected) this.handleScroll()
+    }
+  }
 
   private canScrollWithin = (
     target: EventTarget | null,
@@ -465,6 +596,19 @@ export default class PageScroller extends React.Component<
 
   private handleScroll = (): void => {
     if (this.scrollAnimationFrame !== null) return
+
+    const currentHash = window.location.hash
+    if (currentHash !== this.lastObservedHash) {
+      this.lastObservedHash = currentHash
+      const hashPageIndex = this.getPageIndexFromHash()
+      if (
+        hashPageIndex !== null &&
+        hashPageIndex !== this.getActivePageIndex()
+      ) {
+        this.navigateToLocationHash()
+        return
+      }
+    }
 
     if (this.resizeScrollTop !== null) {
       if (window.scrollY === this.resizeScrollTop) return
@@ -697,6 +841,7 @@ export default class PageScroller extends React.Component<
       scrollAgain: align ? false : this.state.scrollAgain
     }
     const callbacks = (): void => {
+      this.syncPageToHash(event)
       if (notifyIndexChange) {
         this.props.onPageIndexChange?.(event.nextIndex, event)
       }
@@ -708,6 +853,21 @@ export default class PageScroller extends React.Component<
     } else {
       this.setState(stateUpdate, callbacks)
     }
+  }
+
+  private syncPageToHash = (event: PageChangeEvent): void => {
+    if (event.trigger !== 'history') {
+      this.lastLocationPageChange = null
+    }
+    if (!this.props.syncHash || event.trigger === 'history') return
+    const sectionId = this.props.sectionIds?.[event.nextIndex]
+    if (sectionId === undefined) return
+
+    const hash = `#${encodeURIComponent(sectionId)}`
+    if (window.location.hash !== hash) {
+      window.history.pushState(window.history.state, '', hash)
+    }
+    this.lastObservedHash = window.location.hash
   }
 
   private requestPageChange = (
@@ -824,6 +984,8 @@ export default class PageScroller extends React.Component<
       responsiveBreakpoint,
       pageIndex,
       initialPageIndex,
+      sectionIds,
+      syncHash,
       onPageIndexChange,
       onBeforePageChange,
       onAfterPageChange,
@@ -887,6 +1049,35 @@ export default class PageScroller extends React.Component<
       throw new RangeError(
         `page index must be an integer between 0 and ${Math.max(0, this.pages - 1)}`
       )
+    }
+    if (syncHash && sectionIds === undefined) {
+      throw new TypeError('syncHash requires sectionIds')
+    }
+    if (sectionIds !== undefined) {
+      if (!Array.isArray(sectionIds)) {
+        throw new TypeError('sectionIds must be an array')
+      }
+      if (sectionIds.length !== this.pages) {
+        throw new RangeError(
+          `sectionIds must contain one identifier for each of the ${this.pages} pages`
+        )
+      }
+      const uniqueIds = new Set<string>()
+      for (const sectionId of sectionIds) {
+        if (
+          typeof sectionId !== 'string' ||
+          sectionId.length === 0 ||
+          /\s/.test(sectionId)
+        ) {
+          throw new TypeError(
+            'sectionIds must contain non-empty identifiers without whitespace'
+          )
+        }
+        if (uniqueIds.has(sectionId)) {
+          throw new TypeError('sectionIds must contain unique identifiers')
+        }
+        uniqueIds.add(sectionId)
+      }
     }
 
     return (

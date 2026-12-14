@@ -25,6 +25,8 @@ export interface FullPageHandle {
 export interface FullPageProps {
   children?: React.ReactNode
   pageNav?: PageNavItem[] | null
+  sectionIds?: string[]
+  syncHash?: boolean
   showPageNav?: boolean
   showPageIndicators?: boolean
   pageNavContainerClassName?: string
@@ -67,6 +69,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     {
       children = null,
       pageNav: pageNavProp,
+      sectionIds,
+      syncHash = false,
       showPageNav = true,
       showPageIndicators = true,
       pageNavContainerClassName,
@@ -151,6 +155,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         responsiveBreakpoint={responsiveBreakpoint}
         pageIndex={pageIndex}
         initialPageIndex={initialPageIndex}
+        sectionIds={sectionIds}
+        syncHash={syncHash}
         onPageIndexChange={onPageIndexChange}
         onBeforePageChange={onBeforePageChange}
         onAfterPageChange={onAfterPageChange}
@@ -184,6 +190,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
             key={
               React.isValidElement(child) ? child.key : `react-full-page-${id}`
             }
+            sectionId={sectionIds?.[id]}
             pageNav={pageNav}
             preservePageChildren={preservePageChildren}
           >

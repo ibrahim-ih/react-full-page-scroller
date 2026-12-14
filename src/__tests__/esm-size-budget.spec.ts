@@ -34,13 +34,13 @@ describe('packed ESM size budget', () => {
   }
 
   it.each([
-    [5865, 5888, 0],
-    [5866, 5889, 1]
+    [6889, 6912, 0],
+    [6890, 6913, 1]
   ])(
     'checks the exact %i-byte fixture boundary',
     (length, expected, status) => {
       const content = Buffer.concat(
-        Array.from({ length: 200 }, (_, index) =>
+        Array.from({ length: Math.ceil(length / 32) }, (_, index) =>
           createHash('sha256').update(String(index)).digest()
         )
       ).subarray(0, length)

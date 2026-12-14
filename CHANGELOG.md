@@ -18,6 +18,7 @@
 - Opt-in active-page realignment when viewport height changes.
 - Opt-in preservation of the active keyed page when children change.
 - Optional native window scrolling without automatic wheel or touch navigation.
+- Optional stable section IDs and browser hash/history synchronization.
 
 ## 0.2.1
 

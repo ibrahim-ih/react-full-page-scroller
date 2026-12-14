@@ -65,9 +65,11 @@ after full verification; prereleases and manual CI runs do not publish.
 
 The package build keeps React and React DOM external. CI extracts the ESM entry
 from the exact `npm pack` archive and requires its `gzip -n -9` size to be at
-most **5,120 bytes**. The baseline at commit `b3f0f7e`, built with Node 26.15.0
-and measured on macOS ARM64 with Apple gzip 475, was 2,324 bytes. This measures
-the ESM bundle only, not React or the full npm archive.
+most **6,912 bytes**. The allowance was raised from 5,888 bytes for the
+optional section deep-link and browser-history support; the current packed
+bundle measures 6,648 bytes on macOS ARM64 with Apple gzip 475. The baseline at
+commit `b3f0f7e` was 2,324 bytes. This measures the ESM bundle only, not React
+or the full npm archive.
 
 To check a local build and archive:
 
