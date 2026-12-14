@@ -84,6 +84,23 @@ The script fails if the archive or ESM entry is missing, the package points to
 a different ESM entry, or the compressed size exceeds the budget. A change to
 the module entry or budget requires an explicit review.
 
+## Performance characterization
+
+`e2e/performance.spec.ts` records navigation timing, first-scroll response for
+repeated page-wheel input, a long scrollable page, and touch response in
+Chromium. It runs against the production demo in Chromium, Firefox, and WebKit
+at a fixed 1280x720 viewport and attaches raw samples with median and p95
+summaries to the Playwright report. These are characterization measurements,
+not pass/fail latency targets or claims that one browser is faster than another.
+Compare results only across runs with the same CI image and browser versions.
+Cross-library comparisons and profiling of listener/timer cleanup or layout
+work remain follow-up tasks; this baseline makes no comparative claims.
+
+The current packed ESM entry measures 6,648 bytes gzip in the recorded macOS
+ARM64 environment, 1,528 bytes above the proposed 5,120-byte target. The
+6,912-byte CI guard remains unchanged; reducing the bundle or revising that
+budget needs a separately reviewed compatibility trade-off.
+
 ## End-to-end tests
 
 `e2e/demo.spec.ts` drives the production demo (`example/build`, served by
