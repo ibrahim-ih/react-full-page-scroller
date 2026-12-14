@@ -5,7 +5,7 @@ Build full-screen, section-by-section scrolling experiences with React.
 [![npm version](https://img.shields.io/npm/v/react-full-page-scroller)](https://www.npmjs.com/package/react-full-page-scroller)
 [![CI](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml)
 
-[Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
+[Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Compatibility](docs/compatibility-matrix.md) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
 > **Version status:** This README describes version 0.2.1. Check
 > [npm](https://www.npmjs.com/package/react-full-page-scroller) for its
