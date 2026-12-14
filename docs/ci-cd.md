@@ -27,9 +27,12 @@ Before this change:
 
 ## Architecture
 
-The library uses Vite library mode for `dist/index.js` and
-`dist/index.modern.js`, with `tsc` emitting declarations. The demo uses Vite
-with React deduplication and installs a packed local `file:..` library copy;
+The library uses Vite library mode for CommonJS `dist/index.js` and ESM
+`dist/index.modern.mjs`, with `tsc` emitting declarations. Conditional package
+exports route native Node imports to the `.mjs` entry and `require` to the CJS
+entry; the top-level `main`, `module`, and `types` fields remain available for
+older tools. The demo uses Vite with React deduplication and installs a packed
+local `file:..` library copy;
 its `install-links` setting keeps the library's development dependencies out of
 the demo tree. The library keeps Vite's widely available browser baseline, and
 the demo derives its JavaScript and CSS targets from its existing browserslist.
@@ -77,12 +80,21 @@ To check a local build and archive:
 npm run build
 archive="$(npm pack --ignore-scripts)"
 bash .github/scripts/check-esm-size.sh "$archive"
-tar -xOzf "$archive" package/dist/index.modern.js | gzip -n -9 | wc -c
+tar -xOzf "$archive" package/dist/index.modern.mjs | gzip -n -9 | wc -c
 ```
 
 The script fails if the archive or ESM entry is missing, the package points to
 a different ESM entry, or the compressed size exceeds the budget. A change to
 the module entry or budget requires an explicit review.
+
+## Packed package consumers
+
+The package consumer check installs the exact `npm pack` archive into an
+isolated temporary project and verifies CommonJS `require`, native Node ESM
+imports by package name, TypeScript declarations, and a Vite production build.
+The native ESM check uses the package's conditional `import` export directly;
+it does not copy or rename the bundle. This tests the real package metadata and
+resolution paths with React 18 and 19.
 
 ## Performance characterization
 

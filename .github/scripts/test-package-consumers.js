@@ -27,6 +27,16 @@ for (const field of ['main', 'module', 'types']) {
   )
 }
 
+for (const condition of ['types', 'import', 'require']) {
+  const target = pkg.exports?.['.']?.[condition]
+  assert(
+    typeof target === 'string' &&
+      target.startsWith('./') &&
+      entrySet.has(`package/${target.slice(2)}`),
+    `Archive is missing the package export for ${condition}`
+  )
+}
+
 assert(
   entries.every(
     (entry) =>
@@ -132,18 +142,13 @@ try {
     stdio: 'inherit'
   })
 
-  const esmBundle = path.join(consumer, 'index.modern.mjs')
-  fs.copyFileSync(
-    path.join(consumer, 'node_modules', pkg.name, pkg.module),
-    esmBundle
-  )
   const esmConsumer = path.join(consumer, 'consumer.mjs')
   fs.writeFileSync(
     esmConsumer,
     `
-    import assert from 'assert'
+    import assert from 'node:assert/strict'
     import React from 'react'
-    import FullPage, { FullPage as NamedFullPage } from './index.modern.mjs'
+    import FullPage, { FullPage as NamedFullPage } from '${pkg.name}'
     assert.strictEqual(FullPage, NamedFullPage)
     assert(React.isValidElement(React.createElement(FullPage)))
   `
@@ -152,6 +157,33 @@ try {
     cwd: consumer,
     stdio: 'inherit'
   })
+
+  fs.writeFileSync(
+    path.join(consumer, 'index.html'),
+    '<!doctype html><html><body><script type="module" src="/consumer.js"></script></body></html>'
+  )
+  fs.writeFileSync(
+    path.join(consumer, 'consumer.js'),
+    `
+    import React from 'react'
+    import FullPage, { FullPage as NamedFullPage } from '${pkg.name}'
+    if (FullPage !== NamedFullPage) {
+      throw new Error('Vite resolved different default and named exports')
+    }
+    if (!React.isValidElement(React.createElement(FullPage))) {
+      throw new Error('Vite resolved an invalid React component')
+    }
+  `
+  )
+  execFileSync(
+    process.execPath,
+    [path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build'],
+    { cwd: consumer, stdio: 'inherit' }
+  )
+  assert(
+    fs.existsSync(path.join(consumer, 'dist', 'index.html')),
+    'Vite did not produce the browser consumer build'
+  )
 
   const typesConsumer = path.join(consumer, 'consumer.tsx')
   fs.writeFileSync(
@@ -238,7 +270,9 @@ try {
     { cwd: consumer, stdio: 'inherit' }
   )
 
-  console.log('Verified isolated CommonJS, ESM, and TypeScript consumers')
+  console.log(
+    'Verified package-name CommonJS, native ESM, Vite, and TypeScript consumers'
+  )
 } finally {
   fs.rmSync(consumer, { recursive: true, force: true })
 }

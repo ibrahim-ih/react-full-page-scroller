@@ -10,8 +10,15 @@
   "homepage": "https://ibrahim-ih.github.io/react-full-page-scroller/",
   "repository": "https://github.com/ibrahim-ih/react-full-page-scroller.git",
   "main": "dist/index.js",
-  "module": "dist/index.modern.js",
+  "module": "dist/index.modern.mjs",
   "types": "dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.modern.mjs",
+      "require": "./dist/index.js"
+    }
+  },
   "source": "src/index.tsx",
   "devEngines": {
     "runtime": {
@@ -105,7 +112,7 @@
   },
   "files": [
     "dist/index.js",
-    "dist/index.modern.js",
+    "dist/index.modern.mjs",
     "dist/types"
   ],
   "keywords": [
