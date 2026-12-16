@@ -26,6 +26,11 @@ for (const width of [1280, 390]) {
     await expect(
       navigation.getByRole('button', { name: 'How it works' })
     ).toHaveAttribute('aria-current', 'page')
+    await expect(
+      page.getByRole('heading', { name: 'One source of truth.' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Count: 0' }).click()
+    await expect(page.getByRole('button', { name: 'Count: 1' })).toBeVisible()
 
     await page.waitForTimeout(1100)
     await page.mouse.move(width / 2, 200)
@@ -54,6 +59,9 @@ for (const width of [1280, 390]) {
     await expect
       .poll(() => page.evaluate(() => Math.round(window.scrollY)))
       .toBe(812)
+    await expect(
+      page.getByRole('button', { name: 'Count: 1' })
+    ).toBeInViewport()
 
     await navigation.getByRole('button', { name: 'Introduction' }).click()
     await page.getByRole('link', { name: 'Back to the main demo' }).click()

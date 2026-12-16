@@ -487,7 +487,8 @@ export default function App() {
               <p className='controlled-example-link'>
                 <a href='?example=controlled'>
                   Try the controlled state example (unreleased)
-                </a>
+                </a>{' '}
+                It also demonstrates custom page components.
               </p>
               <button className='copy-button' type='button' onClick={copyCode}>
                 Copy code <span aria-hidden='true'>↗</span>
