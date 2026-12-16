@@ -484,6 +484,11 @@ export default function App() {
                 This code uses unreleased options unavailable in npm version
                 0.2.1, including <code>sectionIds</code>.
               </p>
+              <p className='controlled-example-link'>
+                <a href='?example=controlled'>
+                  Try the controlled state example (unreleased)
+                </a>
+              </p>
               <button className='copy-button' type='button' onClick={copyCode}>
                 Copy code <span aria-hidden='true'>↗</span>
               </button>
