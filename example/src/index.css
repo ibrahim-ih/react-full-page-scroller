@@ -242,6 +242,55 @@ h2 em {
   font-size: 0.9em;
 }
 
+.section-copy > .controlled-example-link {
+  margin: 20px 0 0;
+  font-size: 14px;
+}
+
+.controlled-example-link a {
+  color: #d4ff70;
+}
+
+.controlled-example .page-content {
+  padding-bottom: 200px;
+}
+
+.controlled-toolbar {
+  position: fixed;
+  z-index: 10;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 12px 20px;
+  background: #101e31;
+  border-top: 1px solid #597083;
+}
+
+.controlled-toolbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controlled-toolbar button {
+  padding: 8px 12px;
+  border: 1px solid #597083;
+  border-radius: 6px;
+  background: #263c5a;
+  color: white;
+  cursor: pointer;
+}
+
+.controlled-toolbar button[aria-current='page'] {
+  border-color: #d4ff70;
+  color: #d4ff70;
+}
+
+.controlled-toolbar p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
 .nested-demo {
   margin-top: 20px;
   color: #c4d1de;

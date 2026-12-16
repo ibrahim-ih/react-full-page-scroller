@@ -22,6 +22,14 @@ navigation-item fields. Section IDs make the demo pages addressable by URL
 fragments; the generated code always includes the unreleased `sectionIds` prop,
 and the optional browser-history control demonstrates `syncHash`.
 
+The Code page links to a separate controlled-state example. Its parent
+stores `pageIndex`, accepts scroller requests through `onPageIndexChange`, and
+also changes the index with external buttons. It displays the latest
+`onAfterPageChange` trigger. These props are unreleased and unavailable in npm
+version 0.2.1; the example uses the development build. See
+[`src/ControlledExample.tsx`](./src/ControlledExample.tsx) for the complete
+implementation.
+
 On the Navigation page, expand **Try nested scrolling** to try wheel, touch, or
 keyboard scrolling inside a focusable nested region. At the region's edge,
 scrolling can continue in the surrounding page or navigate to another section.
