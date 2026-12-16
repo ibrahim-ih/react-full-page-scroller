@@ -255,6 +255,10 @@ h2 em {
   padding-bottom: 200px;
 }
 
+.controlled-example .demo-page {
+  height: 100%;
+}
+
 .controlled-toolbar {
   position: fixed;
   z-index: 10;

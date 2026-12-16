@@ -30,6 +30,12 @@ version 0.2.1; the example uses the development build. See
 [`src/ControlledExample.tsx`](./src/ControlledExample.tsx) for the complete
 implementation.
 
+Its second page is a custom React component passed directly to `FullPage` with
+the unreleased `preservePageChildren` option. Its button changes local state,
+which remains when navigating away and back. The original component is inside a
+viewport-sized wrapper; the demo explicitly sizes its child to fill that wrapper.
+Without `preservePageChildren`, the library retains its legacy rendering.
+
 On the Navigation page, expand **Try nested scrolling** to try wheel, touch, or
 keyboard scrolling inside a focusable nested region. At the region's edge,
 scrolling can continue in the surrounding page or navigate to another section.

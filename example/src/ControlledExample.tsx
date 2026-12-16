@@ -3,6 +3,31 @@ import { FullPage, type PageChangeTrigger } from 'react-full-page-scroller'
 
 const pages = ['Introduction', 'How it works', 'Next steps']
 
+function CustomPage({ title }: { title: string }): React.ReactElement {
+  const [count, setCount] = useState(0)
+
+  return (
+    <div className='demo-page page-navigation'>
+      <section className='page-content section-copy'>
+        <span className='eyebrow'>CUSTOM COMPONENT · UNRELEASED</span>
+        <h2>{title}</h2>
+        <p>
+          <code>preservePageChildren</code> renders this component with its
+          props and state. It is not available in npm version 0.2.1.
+        </p>
+        <button
+          className='copy-button'
+          type='button'
+          onClick={() => setCount((value) => value + 1)}
+        >
+          Count: {count}
+        </button>
+        <p>Navigate away and back to see the component keep its state.</p>
+      </section>
+    </div>
+  )
+}
+
 export default function ControlledExample(): React.ReactElement {
   const [pageIndex, setPageIndex] = useState(0)
   const [lastTrigger, setLastTrigger] = useState<PageChangeTrigger | null>(null)
@@ -17,6 +42,7 @@ export default function ControlledExample(): React.ReactElement {
         showPageIndicators={false}
         keyboardNavigation
         keyboardNavigationLabel='Controlled example pages'
+        preservePageChildren
       >
         <div className='demo-page'>
           <main className='page-content section-copy'>
@@ -38,19 +64,7 @@ export default function ControlledExample(): React.ReactElement {
             </a>
           </main>
         </div>
-        <div className='demo-page page-navigation'>
-          <section className='page-content section-copy'>
-            <span className='eyebrow'>CONTROLLED STATE · 02</span>
-            <h2>
-              One source <em>of truth.</em>
-            </h2>
-            <p>
-              Scroller interactions request an index through{' '}
-              <code>onPageIndexChange</code>. The parent updates{' '}
-              <code>pageIndex</code> to accept the request.
-            </p>
-          </section>
-        </div>
+        <CustomPage title='One source of truth.' />
         <div className='demo-page page-indicators'>
           <section className='page-content section-copy'>
             <span className='eyebrow'>CONTROLLED STATE · 03</span>
@@ -60,6 +74,11 @@ export default function ControlledExample(): React.ReactElement {
             <p>
               External buttons can update the same state directly. The latest
               change trigger is displayed below.
+            </p>
+            <p>
+              Scroller interactions request an index through{' '}
+              <code>onPageIndexChange</code>; the parent updates{' '}
+              <code>pageIndex</code> to accept it.
             </p>
           </section>
         </div>
