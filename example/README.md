@@ -21,6 +21,8 @@ The demo also includes an English reference for the public props and
 navigation-item fields. Section IDs make the demo pages addressable by URL
 fragments; the generated code always includes the unreleased `sectionIds` prop,
 and the optional browser-history control demonstrates `syncHash`.
+The end-to-end checks also transpile and server-render the code copied from the
+demo with default and customized settings against the local development package.
 
 The Code page links to a separate controlled-state example. Its parent
 stores `pageIndex`, accepts scroller requests through `onPageIndexChange`, and
