@@ -11,6 +11,26 @@ const lock = require(path.join(root, 'package-lock.json'))
 const [reactVersion, reactDomVersion, reactTypesVersion, reactDomTypesVersion] =
   process.argv.slice(3)
 
+function readmeSnippet(heading, language) {
+  const marker = `${heading}\n`
+  const start = readme.indexOf(marker)
+  assert(start !== -1, `README section not found: ${heading}`)
+  assert(
+    readme.indexOf(marker, start + marker.length) === -1,
+    `README section is ambiguous: ${heading}`
+  )
+  const nextHeading = readme.indexOf('\n##', start + marker.length)
+  const section = readme.slice(
+    start + marker.length,
+    nextHeading === -1 ? undefined : nextHeading
+  )
+  const block = section.match(
+    new RegExp(`\`\`\`${language}\\n([\\s\\S]*?)\\n\`\`\``)
+  )
+  assert(block, `README ${language} example not found in ${heading}`)
+  return block[1]
+}
+
 if (!process.argv[2] || !fs.existsSync(archive)) {
   throw new Error('Pass the packed package archive as the first argument')
 }
@@ -19,6 +39,9 @@ const entries = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' })
   .trim()
   .split(/\r?\n/)
 const entrySet = new Set(entries)
+const readme = execFileSync('tar', ['-xOzf', archive, 'package/README.md'], {
+  encoding: 'utf8'
+})
 
 for (const field of ['main', 'module', 'types']) {
   assert(
@@ -163,15 +186,23 @@ try {
     '<!doctype html><html><body><script type="module" src="/consumer.js"></script></body></html>'
   )
   fs.writeFileSync(
+    path.join(consumer, 'readme-quick-start.jsx'),
+    `import React from 'react'\n${readmeSnippet('## Quick start', 'jsx')}\n`
+  )
+  fs.writeFileSync(
     path.join(consumer, 'consumer.js'),
     `
     import React from 'react'
     import FullPage, { FullPage as NamedFullPage } from '${pkg.name}'
+    import QuickStart from './readme-quick-start.jsx'
     if (FullPage !== NamedFullPage) {
       throw new Error('Vite resolved different default and named exports')
     }
     if (!React.isValidElement(React.createElement(FullPage))) {
       throw new Error('Vite resolved an invalid React component')
+    }
+    if (!React.isValidElement(React.createElement(QuickStart))) {
+      throw new Error('README quick start did not export a React component')
     }
   `
   )
@@ -250,6 +281,22 @@ try {
     void refExport
   `
   )
+  const imperativeExample = path.join(consumer, 'readme-imperative.tsx')
+  fs.writeFileSync(
+    imperativeExample,
+    readmeSnippet('#### Controlled and imperative navigation', 'tsx')
+  )
+  const customNavigationExample = path.join(
+    consumer,
+    'readme-custom-navigation.tsx'
+  )
+  fs.writeFileSync(
+    customNavigationExample,
+    `import FullPage from 'react-full-page-scroller'\n${readmeSnippet(
+      '#### Custom navigation controls',
+      'tsx'
+    )}\n`
+  )
   execFileSync(
     path.join(consumer, 'node_modules', '.bin', 'tsc'),
     [
@@ -265,13 +312,15 @@ try {
       'bundler',
       '--module',
       'esnext',
-      typesConsumer
+      typesConsumer,
+      imperativeExample,
+      customNavigationExample
     ],
     { cwd: consumer, stdio: 'inherit' }
   )
 
   console.log(
-    'Verified package-name CommonJS, native ESM, Vite, and TypeScript consumers'
+    'Verified package consumers and README examples with Vite and TypeScript'
   )
 } finally {
   fs.rmSync(consumer, { recursive: true, force: true })

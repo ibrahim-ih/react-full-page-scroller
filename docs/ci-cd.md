@@ -98,6 +98,11 @@ The native ESM check uses the package's conditional `import` export directly;
 it does not copy or rename the bundle. This tests the real package metadata and
 resolution paths with React 18 and 19.
 
+The same check extracts the packed README's quick start and builds it with Vite
+against the archive. It also typechecks that README's imperative-navigation
+and custom navigation examples against the packed declarations. The custom
+navigation excerpt receives its `FullPage` import as surrounding context.
+
 ## Performance characterization
 
 `e2e/performance.spec.ts` records navigation timing, first-scroll response for
