@@ -3,12 +3,13 @@ import path from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { expect, test } from '@playwright/test'
 import ts from 'typescript'
+import { build } from 'vite'
 
 const exampleRequire = createRequire(
   path.resolve(__dirname, '../example/package.json')
 )
 const React: typeof import('react') = exampleRequire('react')
-const { renderToStaticMarkup }: typeof import('react-dom/server') =
+const { renderToString }: typeof import('react-dom/server') =
   exampleRequire('react-dom/server')
 
 function renderGeneratedCode(source: string): string {
@@ -33,7 +34,62 @@ function renderGeneratedCode(source: string): string {
   })
   expect(module.exports.default).toBeDefined()
   if (!module.exports.default) throw new Error('Generated App is missing')
-  return renderToStaticMarkup(React.createElement(module.exports.default))
+  return renderToString(React.createElement(module.exports.default))
+}
+
+async function bundleGeneratedCode(source: string): Promise<string> {
+  const generated = ts.transpileModule(source, {
+    fileName: 'generated.jsx',
+    compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2020
+    }
+  }).outputText
+  const result = await build({
+    root: path.resolve(__dirname, '../example'),
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'generated-example',
+        resolveId(id) {
+          if (id === 'virtual:entry' || id === 'virtual:generated') {
+            return `\0${id}`
+          }
+        },
+        load(id) {
+          if (id === '\0virtual:generated') return generated
+          if (id === '\0virtual:entry') {
+            return `
+              import React from 'react'
+              import { hydrateRoot } from 'react-dom/client'
+              import App from 'virtual:generated'
+              hydrateRoot(document.getElementById('root'), React.createElement(App), {
+                onRecoverableError(error) {
+                  document.documentElement.dataset.hydrationError = String(error)
+                }
+              })
+            `
+          }
+        }
+      }
+    ],
+    build: {
+      write: false,
+      minify: false,
+      rollupOptions: {
+        input: 'virtual:entry',
+        output: { format: 'iife' }
+      }
+    }
+  })
+  if (Array.isArray(result) || !('output' in result)) {
+    throw new Error('Expected one generated example bundle')
+  }
+  const chunk = result.output.find((output) => output.type === 'chunk')
+  if (!chunk) throw new Error('Generated example bundle is missing')
+  return chunk.code
 }
 
 for (const customized of [false, true]) {
@@ -90,7 +146,14 @@ for (const customized of [false, true]) {
     }
 
     const markup = renderGeneratedCode(source)
-    await page.setContent(markup)
+    const bundle = await bundleGeneratedCode(source)
+    await page.route('**/generated-code-fixture', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html><body><div id="root">${markup}</div></body></html>`
+      })
+    )
+    await page.goto('/generated-code-fixture')
     const stylesheet = source.match(
       /\/\* Add this CSS to your stylesheet:\n([\s\S]*?)\n\*\//
     )
@@ -142,5 +205,35 @@ for (const customized of [false, true]) {
     } else {
       await expect(page.locator('.page-nav')).toContainText('Home')
     }
+
+    const serverRenderedHome = await page.locator('#home').elementHandle()
+    if (!serverRenderedHome) throw new Error('Server-rendered page is missing')
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+    await page.addScriptTag({ content: bundle })
+    const target = page.locator('.page-nav .demo-nav-button').nth(1)
+    const targetTop = await page
+      .locator('#navigation')
+      .evaluate(
+        (element) => element.getBoundingClientRect().top + window.scrollY
+      )
+    await target.click()
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeCloseTo(targetTop, 0)
+    if (customized) {
+      await expect(target).toHaveAttribute('aria-current', 'page')
+      await expect(page).toHaveURL(/#navigation$/)
+    }
+    expect(
+      await serverRenderedHome.evaluate((element) => element.isConnected)
+    ).toBe(true)
+    await expect(page.locator('html')).not.toHaveAttribute(
+      'data-hydration-error'
+    )
+    expect(errors).toEqual([])
   })
 }
