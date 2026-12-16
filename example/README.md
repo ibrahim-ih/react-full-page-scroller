@@ -10,7 +10,9 @@ before rebuilding the demo: `file:..` is installed as a package copy.
 
 The demo lets you edit `pageNav` titles and button colors, customize
 `indicatorStyle` and `indicatorStyleActive`, and copy an example reflecting
-those settings. Its suggested CSS removes the browser's default body margin and
+those settings. Its navigation background selector previews the unreleased
+`pageNavContainerStyle` prop, which is not available in npm version 0.2.1.
+Its suggested CSS removes the browser's default body margin and
 lets navigation buttons wrap on narrow screens. Its interaction editor also
 previews accessible and keyboard navigation, reduced motion, native scrolling,
 and responsive layout. Choose
