@@ -408,12 +408,10 @@ export default function App() {
                 Your settings are ready to copy, including navigation CSS to
                 adapt to your project.
               </p>
-              {interactionProps && (
-                <p>
-                  This code uses unreleased options unavailable in npm version
-                  0.2.1.
-                </p>
-              )}
+              <p>
+                This code uses unreleased options unavailable in npm version
+                0.2.1, including <code>sectionIds</code>.
+              </p>
               <button className='copy-button' type='button' onClick={copyCode}>
                 Copy code <span aria-hidden='true'>↗</span>
               </button>
@@ -460,11 +458,26 @@ export default function App() {
                     <code>keyboardNavigation</code>,{' '}
                     <code>keyboardNavigationLabel</code>,{' '}
                     <code>sectionIds</code>, <code>syncHash</code>,{' '}
+                    <code>showPageNav</code>, <code>showPageIndicators</code>,{' '}
+                    <code>pageNavContainerClassName</code>,{' '}
+                    <code>pageNavContainerStyle</code>,{' '}
+                    <code>pageIndicatorsContainerClassName</code>,{' '}
+                    <code>pageIndicatorsContainerStyle</code>,{' '}
+                    <code>responsiveMode</code>,{' '}
+                    <code>responsiveBreakpoint</code>, <code>pageIndex</code>,{' '}
+                    <code>initialPageIndex</code>,{' '}
+                    <code>onPageIndexChange</code>,{' '}
+                    <code>onBeforePageChange</code>,{' '}
+                    <code>onAfterPageChange</code>,{' '}
                     <code>accessibleNavigation</code>,{' '}
                     <code>getPageIndicatorLabel</code>,{' '}
                     <code>respectReducedMotion</code> and{' '}
                     <code>realignOnResize</code> are not in version 0.2.1. See
-                    the repository README for their behavior and defaults.
+                    the{' '}
+                    <a href='https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/README.md#api'>
+                      README API reference
+                    </a>{' '}
+                    for their behavior and defaults.
                   </dd>
                 </dl>
                 <p>

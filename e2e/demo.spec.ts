@@ -335,6 +335,14 @@ test('documents the public API and navigates using an indicator', async ({
   const indicators = page.locator('.demo > div > div').nth(4).locator('div')
   await indicators.nth(3).click()
   await expectPage(page, 3)
+  await expect(page.locator('.code-card')).toContainText(
+    'sectionIds={sectionIds}'
+  )
+  await expect(
+    page.getByText('This code uses unreleased options unavailable', {
+      exact: false
+    })
+  ).toBeVisible()
   await page.getByText('Full API reference').click()
   const reference = page.locator('.api-details')
   for (const property of [
@@ -351,6 +359,27 @@ test('documents the public API and navigates using an indicator', async ({
     ).toBeVisible()
   }
   await expect(reference).toContainText('not this ID')
+  for (const property of [
+    'showPageNav',
+    'pageIndicatorsContainerStyle',
+    'responsiveMode',
+    'responsiveBreakpoint',
+    'pageIndex',
+    'initialPageIndex',
+    'onPageIndexChange',
+    'onBeforePageChange',
+    'onAfterPageChange'
+  ]) {
+    await expect(
+      reference.locator('code').getByText(property, { exact: true })
+    ).toBeVisible()
+  }
+  await expect(
+    reference.getByRole('link', { name: 'README API reference' })
+  ).toHaveAttribute(
+    'href',
+    'https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/README.md#api'
+  )
 })
 
 test('scroll lock keeps a rapid burst of wheel events to one page', async ({
