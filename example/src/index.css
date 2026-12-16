@@ -242,6 +242,34 @@ h2 em {
   font-size: 0.9em;
 }
 
+.nested-demo {
+  margin-top: 20px;
+  color: #c4d1de;
+  font-size: 13px;
+}
+
+.nested-demo summary {
+  color: #d4ff70;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.nested-demo > p {
+  margin: 10px 0;
+}
+
+.nested-demo-content {
+  max-height: 120px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid #597083;
+  border-radius: 6px;
+}
+
+.nested-demo-content p:last-child {
+  margin-bottom: 0;
+}
+
 .control-card,
 .code-card {
   padding: 26px;

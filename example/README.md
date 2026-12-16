@@ -21,3 +21,28 @@ The demo also includes an English reference for the public props and
 navigation-item fields. Section IDs make the demo pages addressable by URL
 fragments; the generated code always includes the unreleased `sectionIds` prop,
 and the optional browser-history control demonstrates `syncHash`.
+
+On the Navigation page, expand **Try nested scrolling** to try wheel, touch, or
+keyboard scrolling inside a focusable nested region. At the region's edge,
+scrolling can continue in the surrounding page or navigate to another section.
+For example:
+
+```jsx
+<FullPage>
+  <section>
+    <div
+      role='region'
+      aria-label='Scrollable content'
+      tabIndex={0}
+      style={{ maxHeight: '120px', overflowY: 'auto' }}
+    >
+      {/* Content taller than 120px */}
+    </div>
+  </section>
+  <section>Next page</section>
+</FullPage>
+```
+
+Browser support for scrolling focused regions with the arrow keys varies. The
+demo also handles those keys explicitly while the region can scroll; see its
+`App.tsx` for that handler.
