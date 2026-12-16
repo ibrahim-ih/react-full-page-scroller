@@ -226,6 +226,52 @@ export default function App() {
                 <span>className</span>
                 <span>style</span>
               </div>
+              <details className='nested-demo'>
+                <summary>Try nested scrolling</summary>
+                <p>
+                  Scroll inside this box. At its edge, scrolling can continue in
+                  the surrounding page or navigate to another section.
+                </p>
+                <div
+                  className='nested-demo-content'
+                  role='region'
+                  aria-label='Nested scrolling example'
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (
+                      event.altKey ||
+                      event.ctrlKey ||
+                      event.metaKey ||
+                      event.shiftKey
+                    ) {
+                      return
+                    }
+                    const delta =
+                      event.key === 'ArrowDown'
+                        ? 40
+                        : event.key === 'ArrowUp'
+                          ? -40
+                          : 0
+                    const region = event.currentTarget
+                    if (
+                      (delta > 0 &&
+                        region.scrollTop + region.clientHeight <
+                          region.scrollHeight - 1) ||
+                      (delta < 0 && region.scrollTop > 0)
+                    ) {
+                      event.preventDefault()
+                      region.scrollTop += delta
+                    }
+                  }}
+                >
+                  <p>One section can contain its own scrollable content.</p>
+                  <p>Wheel, touch, or use the arrow keys inside this box.</p>
+                  <p>The rest of the page stays in place while it scrolls.</p>
+                  <p>
+                    Keep scrolling at the edge to continue through the page.
+                  </p>
+                </div>
+              </details>
             </div>
             <div className='control-card'>
               <div className='card-heading'>

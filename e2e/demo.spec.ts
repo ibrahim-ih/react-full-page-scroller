@@ -92,6 +92,59 @@ test('navigation buttons jump to the matching page', async ({ page }) => {
   await expect(page.getByText(/React Full Page Scroller/)).toBeInViewport()
 })
 
+test('scrolls nested content before navigating at its edge', async ({
+  page
+}) => {
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await expectPage(page, 1)
+  await page.waitForTimeout(1100)
+  await page.getByText('Try nested scrolling').click()
+  const nested = page.getByRole('region', { name: 'Nested scrolling example' })
+  await nested.focus()
+  await expect(nested).toBeFocused()
+
+  const box = await nested.boundingBox()
+  if (!box) throw new Error('Nested scrolling example is not visible')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 60)
+  await expect
+    .poll(() => nested.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  await expectPage(page, 1)
+
+  await nested.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+  })
+  await page.mouse.wheel(0, 150)
+  await expectPage(page, 2)
+})
+
+test('keeps the nested example usable on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 812 })
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await expectPage(page, 1)
+  await page.getByText('Try nested scrolling').click()
+  const nested = page.getByRole('region', { name: 'Nested scrolling example' })
+  await nested.focus()
+  await expect(nested).toBeFocused()
+  await expect(nested).toBeInViewport()
+  await page.keyboard.press('ArrowDown')
+  await expect
+    .poll(() => nested.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true)
+})
+
 for (const width of [1280, 390]) {
   test(`resolves section links and browser history at ${width}px`, async ({
     page
