@@ -12,6 +12,7 @@ const sectionIds = ['home', 'navigation', 'indicators', 'code']
 const App = (): React.ReactElement => {
   const [titles, setTitles] = useState(initialTitles)
   const [navColor, setNavColor] = useState('#263c5a')
+  const [navBackground, setNavBackground] = useState('transparent')
   const [indicatorColor, setIndicatorColor] = useState('#7186a4')
   const [activeColor, setActiveColor] = useState('#d4ff70')
   const [indicatorSize, setIndicatorSize] = useState('10')
@@ -32,6 +33,10 @@ const App = (): React.ReactElement => {
     className: 'demo-nav-button',
     style: { backgroundColor: navColor }
   }))
+  const pageNavContainerStyle: React.CSSProperties | undefined =
+    navBackground === 'transparent'
+      ? undefined
+      : { backgroundColor: navBackground, padding: '4px', borderRadius: '8px' }
   const size = accessibleNavigation
     ? Math.max(24, Number(indicatorSize))
     : Number(indicatorSize)
@@ -62,6 +67,7 @@ const App = (): React.ReactElement => {
   const codeString = `import { FullPage } from 'react-full-page-scroller'
 
 const pageNav = ${JSON.stringify(nav, null, 2)}
+${pageNavContainerStyle ? `const pageNavContainerStyle = ${JSON.stringify(pageNavContainerStyle, null, 2)}\n` : ''}
 const sectionIds = ${JSON.stringify(sectionIds, null, 2)}
 
 const indicatorStyle = ${JSON.stringify(indicatorStyle, null, 2)}
@@ -72,7 +78,7 @@ export default function App() {
   return (
     <FullPage
       pageNav={pageNav}
-      sectionIds={sectionIds}
+${pageNavContainerStyle ? '      pageNavContainerStyle={pageNavContainerStyle}\n' : ''}      sectionIds={sectionIds}
       indicatorStyle={indicatorStyle}
       indicatorStyleActive={indicatorStyleActive}${interactionProps ? `\n${interactionProps}` : ''}
     >
@@ -115,6 +121,7 @@ body {
   }, [
     titles,
     navColor,
+    navBackground,
     indicatorColor,
     activeColor,
     indicatorSize,
@@ -147,6 +154,7 @@ body {
     <div className={accessibleNavigation ? 'demo demo-accessible' : 'demo'}>
       <FullPage
         pageNav={nav}
+        pageNavContainerStyle={pageNavContainerStyle}
         sectionIds={sectionIds}
         syncHash={syncHash}
         indicatorStyle={indicatorStyle}
@@ -312,6 +320,22 @@ body {
                   onChange={(event) => setNavColor(event.target.value)}
                 />
               </label>
+              <label className='select-field'>
+                <span>Navigation background (unreleased)</span>
+                <select
+                  value={navBackground}
+                  onChange={(event) => setNavBackground(event.target.value)}
+                >
+                  <option value='transparent'>None</option>
+                  <option value='#ffffff'>Light</option>
+                  <option value='#101e31'>Dark</option>
+                </select>
+              </label>
+              <p className='card-note'>
+                Navigation background uses the unreleased{' '}
+                <code>pageNavContainerStyle</code> prop, unavailable in npm
+                version 0.2.1.
+              </p>
               <p className='card-note'>
                 An empty title hides its navigation button. In accessible mode,
                 whitespace-only titles are also hidden.

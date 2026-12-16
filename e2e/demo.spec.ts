@@ -284,6 +284,10 @@ test('updates navigation, indicators, and generated code together', async ({
 
   await page.getByLabel('Page 01').fill('Hello')
   await page.getByLabel('Button color').fill('#aa33bb')
+  await page
+    .getByLabel('Navigation background (unreleased)')
+    .selectOption('#ffffff')
+  await expect(nav).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(nav.getByText('Hello', { exact: true })).toHaveCSS(
     'background-color',
     'rgb(170, 51, 187)'
@@ -308,6 +312,8 @@ test('updates navigation, indicators, and generated code together', async ({
   const code = page.locator('.code-card')
   await expect(code).toContainText('Hello')
   await expect(code).toContainText('#aa33bb')
+  await expect(code).toContainText('pageNavContainerStyle')
+  await expect(code).toContainText('#ffffff')
   await expect(code).toContainText('#ff0000')
   await expect(code).toContainText('28px')
 
@@ -327,6 +333,14 @@ test('updates navigation, indicators, and generated code together', async ({
     'data-copied-code',
     /Hello/
   )
+  await nav.getByText('Navigation', { exact: true }).click()
+  await page
+    .getByLabel('Navigation background (unreleased)')
+    .selectOption('transparent')
+  await expect(nav).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await nav.getByText('Code', { exact: true }).click()
+  await expect(code).not.toContainText('pageNavContainerStyle')
+  await expect(page.getByRole('status')).toBeEmpty()
 })
 
 test('keeps the editor usable on a narrow screen', async ({ page }) => {
@@ -337,9 +351,18 @@ test('keeps the editor usable on a narrow screen', async ({ page }) => {
     .click()
   await expectPage(page, 1)
   await page.getByLabel('Page 01').fill('Mobile')
+  await page
+    .getByLabel('Navigation background (unreleased)')
+    .selectOption('#101e31')
+  await expect(page.locator('.page-nav')).toHaveCSS(
+    'background-color',
+    'rgb(16, 30, 49)'
+  )
   await expect(
     page.locator('.page-nav').getByText('Mobile', { exact: true })
   ).toBeVisible()
+  await page.locator('.page-nav').getByText('Code', { exact: true }).click()
+  await expect(page.locator('.code-card')).toContainText('#101e31')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375
   )

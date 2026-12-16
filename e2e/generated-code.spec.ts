@@ -105,6 +105,9 @@ for (const customized of [false, true]) {
     if (customized) {
       await nav.getByText('Navigation', { exact: true }).click()
       await page.getByLabel('Page 01').fill('Hello "React"')
+      await page
+        .getByLabel('Navigation background (unreleased)')
+        .selectOption('#ffffff')
       await nav.getByText('Indicators', { exact: true }).click()
       await page.getByText('Interaction options (unreleased)').click()
       await page.getByLabel('Accessible navigation', { exact: true }).check()
@@ -134,6 +137,7 @@ for (const customized of [false, true]) {
     if (customized) {
       for (const prop of [
         'accessibleNavigation',
+        'pageNavContainerStyle={pageNavContainerStyle}',
         'keyboardNavigation',
         'respectReducedMotion',
         'syncHash',
@@ -143,6 +147,8 @@ for (const customized of [false, true]) {
       ]) {
         expect(source).toContain(prop)
       }
+    } else {
+      expect(source).not.toContain('pageNavContainerStyle')
     }
 
     const markup = renderGeneratedCode(source)
@@ -193,6 +199,10 @@ for (const customized of [false, true]) {
       ).toBe(true)
     }
     if (customized) {
+      await expect(page.locator('.page-nav')).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)'
+      )
       await expect(
         page.getByRole('region', { name: 'Full page navigation' })
       ).toBeVisible()
