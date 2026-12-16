@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { FullPage } from 'react-full-page-scroller'
+import { FullPage, type ResponsiveMode } from 'react-full-page-scroller'
 import { dark } from 'react-syntax-highlighter/dist/cjs/styles/prism'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
 import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript'
@@ -20,6 +20,8 @@ const App = (): React.ReactElement => {
   const [keyboardNavigation, setKeyboardNavigation] = useState(false)
   const [respectReducedMotion, setRespectReducedMotion] = useState(false)
   const [automaticScrolling, setAutomaticScrolling] = useState(true)
+  const [responsiveMode, setResponsiveMode] =
+    useState<ResponsiveMode>('fullpage')
   const [syncHash, setSyncHash] = useState(false)
   const [scrollDuration, setScrollDuration] = useState('default')
   const [copyStatus, setCopyStatus] = useState('')
@@ -52,6 +54,7 @@ const App = (): React.ReactElement => {
     respectReducedMotion && '      respectReducedMotion',
     syncHash && '      syncHash',
     scrollDuration !== 'default' && `      scrollDuration={${scrollDuration}}`,
+    responsiveMode !== 'fullpage' && `      responsiveMode="${responsiveMode}"`,
     !automaticScrolling && '      automaticScrolling={false}'
   ]
     .filter(Boolean)
@@ -110,6 +113,7 @@ export default function App() {
     keyboardNavigation,
     respectReducedMotion,
     automaticScrolling,
+    responsiveMode,
     syncHash,
     scrollDuration
   ])
@@ -144,6 +148,7 @@ export default function App() {
           scrollDuration === 'default' ? undefined : Number(scrollDuration)
         }
         automaticScrolling={automaticScrolling}
+        responsiveMode={responsiveMode}
       >
         <div className='demo-page page-home'>
           <main className='page-content hero'>
@@ -369,6 +374,27 @@ export default function App() {
                     <option value='0'>Instant</option>
                     <option value='300'>300 ms</option>
                     <option value='600'>600 ms</option>
+                  </select>
+                </label>
+                <label className='select-field'>
+                  <span>Responsive layout</span>
+                  <select
+                    value={responsiveMode}
+                    onChange={(event) => {
+                      const mode = event.target.value
+                      if (
+                        mode !== 'fullpage' &&
+                        mode !== 'flow' &&
+                        mode !== 'breakpoint'
+                      ) {
+                        throw new Error(`Unknown responsive layout: ${mode}`)
+                      }
+                      setResponsiveMode(mode)
+                    }}
+                  >
+                    <option value='fullpage'>Full page</option>
+                    <option value='flow'>Normal flow</option>
+                    <option value='breakpoint'>Flow at 768px or less</option>
                   </select>
                 </label>
                 <label>

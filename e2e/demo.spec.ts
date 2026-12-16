@@ -146,6 +146,53 @@ test('animates for the configured duration on a narrow viewport', async ({
   await expect(page.locator('.code-card')).toContainText('scrollDuration={600}')
 })
 
+test('previews responsive flow and breakpoint layouts', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await page
+    .locator('.page-nav')
+    .getByText('Indicators', { exact: true })
+    .click()
+  await page.getByText('Interaction options (unreleased)').click()
+  const layout = page.getByLabel('Responsive layout')
+  const section = page.locator('#indicators')
+  const code = page.locator('.code-card')
+  const sectionHeight = () =>
+    section.evaluate((element: HTMLElement) => element.style.height)
+
+  await expect(layout).toHaveValue('fullpage')
+  await expect.poll(sectionHeight).toBe('100vh')
+  await expect(code).not.toContainText('responsiveMode=')
+
+  await layout.selectOption('flow')
+  await expect.poll(sectionHeight).toBe('auto')
+  await expect(code).toContainText('responsiveMode="flow"')
+
+  await layout.selectOption('breakpoint')
+  await expect.poll(sectionHeight).toBe('100vh')
+  await expect(code).toContainText('responsiveMode="breakpoint"')
+  await page.setViewportSize({ width: 769, height: 812 })
+  await expect.poll(sectionHeight).toBe('100vh')
+  await page.setViewportSize({ width: 768, height: 812 })
+  await expect.poll(sectionHeight).toBe('auto')
+  await page.setViewportSize({ width: 390, height: 812 })
+  await expect.poll(sectionHeight).toBe('auto')
+
+  await layout.selectOption('fullpage')
+  await expect.poll(sectionHeight).toBe('100vh')
+  await expect(code).not.toContainText('responsiveMode=')
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => {} }
+    })
+  })
+  await page.getByRole('button', { name: /Copy code/ }).click()
+  await expect(page.getByRole('status')).toHaveText('Code copied!')
+  await layout.selectOption('flow')
+  await expect(page.getByRole('status')).toHaveText('')
+})
+
 test('mouse wheel scrolls one page at a time in both directions', async ({
   page
 }) => {
