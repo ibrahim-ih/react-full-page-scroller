@@ -17,4 +17,5 @@ whitespace-only navigation titles and uses at least 24px indicators in the
 demo. Changes are local to the page and are reset on reload.
 The demo also includes an English reference for the public props and
 navigation-item fields. Section IDs make the demo pages addressable by URL
-fragments; the optional browser-history control demonstrates `syncHash`.
+fragments; the generated code always includes the unreleased `sectionIds` prop,
+and the optional browser-history control demonstrates `syncHash`.
