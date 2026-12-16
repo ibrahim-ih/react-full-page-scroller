@@ -85,18 +85,28 @@ export default function App() {
 }
 
 /* Add this CSS to your stylesheet:
+body {
+  margin: 0;
+}
 .page-nav {
   position: fixed;
+  z-index: 20;
   right: 24px;
   bottom: 20px;
   display: flex;
+  max-width: calc(100% - 48px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
 }
 .demo-nav-button {
+  box-sizing: border-box;
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: 6px;
   color: white;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 */`
 

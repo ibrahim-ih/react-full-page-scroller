@@ -40,6 +40,10 @@ for (const customized of [false, true]) {
   test(`renders copied ${customized ? 'customized' : 'default'} code`, async ({
     page
   }) => {
+    await page.setViewportSize({
+      width: customized ? 320 : 1280,
+      height: 812
+    })
     await page.goto('/')
     const nav = page.locator('.page-nav')
     if (customized) {
@@ -87,8 +91,44 @@ for (const customized of [false, true]) {
 
     const markup = renderGeneratedCode(source)
     await page.setContent(markup)
+    const stylesheet = source.match(
+      /\/\* Add this CSS to your stylesheet:\n([\s\S]*?)\n\*\//
+    )
+    if (!stylesheet) throw new Error('Generated stylesheet is missing')
+    await page.addStyleTag({
+      content: `${stylesheet[1]}\n#home, #navigation, #indicators, #code { background: #182b42; }`
+    })
     await expect(page.locator('#home')).toContainText('Page 1')
     await expect(page.locator('#code')).toContainText('Page 4')
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth
+      )
+    ).toBe(true)
+    const buttons = page.locator('.page-nav .demo-nav-button')
+    await expect(buttons).toHaveCount(4)
+    for (const button of await buttons.all()) {
+      await expect(button).toBeVisible()
+      const box = await button.boundingBox()
+      if (!box) throw new Error('Generated navigation is not visible')
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(customized ? 320 : 1280)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.y + box.height).toBeLessThanOrEqual(812)
+      expect(
+        await button.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          return element.contains(
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2
+            )
+          )
+        })
+      ).toBe(true)
+    }
     if (customized) {
       await expect(
         page.getByRole('region', { name: 'Full page navigation' })
