@@ -298,6 +298,14 @@ test('updates navigation, indicators, and generated code together', async ({
   await page.getByLabel('Active color').fill('#ff0000')
   await page.getByLabel('Size').selectOption('14')
   await page.getByLabel('Shape').selectOption('0')
+  await page
+    .getByLabel('Indicator background (unreleased)')
+    .selectOption('#ffffff')
+  const indicatorContainer = page.locator('.demo-indicator-container')
+  await expect(indicatorContainer).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)'
+  )
   const activeIndicator = page
     .locator('.demo > div > div')
     .nth(4)
@@ -316,6 +324,8 @@ test('updates navigation, indicators, and generated code together', async ({
   await expect(code).toContainText('#ffffff')
   await expect(code).toContainText('#ff0000')
   await expect(code).toContainText('28px')
+  await expect(code).toContainText('pageIndicatorsContainerStyle')
+  await expect(code).toContainText('#ffffff')
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -340,6 +350,13 @@ test('updates navigation, indicators, and generated code together', async ({
   await expect(nav).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await nav.getByText('Code', { exact: true }).click()
   await expect(code).not.toContainText('pageNavContainerStyle')
+  await nav.getByText('Indicators', { exact: true }).click()
+  await page
+    .getByLabel('Indicator background (unreleased)')
+    .selectOption('transparent')
+  await expect(page.locator('.demo-indicator-container')).toHaveCount(0)
+  await nav.getByText('Code', { exact: true }).click()
+  await expect(code).not.toContainText('pageIndicatorsContainerStyle')
   await expect(page.getByRole('status')).toBeEmpty()
 })
 

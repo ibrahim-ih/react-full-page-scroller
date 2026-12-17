@@ -16,6 +16,9 @@ Its suggested CSS removes the browser's default body margin and
 lets navigation buttons wrap on narrow screens. Its interaction editor also
 previews accessible and keyboard navigation, reduced motion, native scrolling,
 responsive layout, and indicator visibility via `showPageIndicators`. Choose
+indicator container backgrounds and copied styles with the unreleased
+`pageIndicatorsContainerStyle` prop.
+
 normal flow at all widths or at the default breakpoint of 768 CSS pixels.
 These interaction options are unreleased and are not available in npm version
 0.2.1. Accessible mode hides whitespace-only navigation titles and uses at
