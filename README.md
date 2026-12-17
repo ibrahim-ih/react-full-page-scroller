@@ -562,6 +562,24 @@ See the
 [0.x API contract](https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/docs/api-contract.md)
 for the naming policy and the proposed controlled navigation behavior.
 
+### Exported TypeScript types
+
+| Type / export            | Status     | Shape and purpose                                                                                           |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `FullPageProps`          | 0.2.1      | Props accepted by `FullPage`, including React children and public behavior fields.                          |
+| `PageNavItem`            | 0.2.1      | Navigation item with `title`, optional `className` and `style`, and deprecated `id`.                        |
+| `FullPageHandle`         | Unreleased | Imperative handle exposing `goToPage(index): boolean`.                                                      |
+| `PageChangeEvent`        | Unreleased | Change metadata with `previousIndex`, `nextIndex`, and `trigger`.                                           |
+| `PageChangeTrigger`      | Unreleased | `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`, `children`, or `history`. |
+| `PageIndexChangeHandler` | Unreleased | `(pageIndex: number, event: PageChangeEvent) => void`.                                                      |
+| `ResponsiveMode`         | Unreleased | `fullpage`, `flow`, or `breakpoint`.                                                                        |
+
+The default export is `FullPage`. The same component is also available from
+the named `FullPage` export. Import types with `import type` or combine names
+as shown in the usage examples. The development package exports the types in
+the table above; do not assume that unreleased types are present in npm
+0.2.1.
+
 ### Behavior and limitations
 
 - Pages are sized to `100vw` by `100vh`. By default, for a direct React element
