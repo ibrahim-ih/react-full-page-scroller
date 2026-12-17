@@ -92,10 +92,10 @@ async function bundleGeneratedCode(source: string): Promise<string> {
   return chunk.code
 }
 
-for (const customized of [false, true]) {
-  test(`renders copied ${customized ? 'customized' : 'default'} code`, async ({
-    page
-  }) => {
+for (const variant of ['default', 'customized', 'hidden-indicators']) {
+  test(`renders copied ${variant} code`, async ({ page }) => {
+    const customized = variant !== 'default'
+    const hiddenIndicators = variant === 'hidden-indicators'
     await page.setViewportSize({
       width: customized ? 320 : 1280,
       height: 812
@@ -111,6 +111,14 @@ for (const customized of [false, true]) {
       await nav.getByText('Indicators', { exact: true }).click()
       await page.getByText('Interaction options (unreleased)').click()
       await page.getByLabel('Accessible navigation', { exact: true }).check()
+      if (hiddenIndicators) {
+        await page
+          .getByLabel('Show page indicators (showPageIndicators)')
+          .uncheck()
+        await expect(
+          page.getByRole('button', { name: 'Go to page 1' })
+        ).toHaveCount(0)
+      }
       await page.getByLabel('Keyboard navigation', { exact: true }).check()
       await page.getByLabel('Respect reduced motion', { exact: true }).check()
       await page.getByLabel('Transition duration').selectOption('300')
@@ -149,6 +157,11 @@ for (const customized of [false, true]) {
       }
     } else {
       expect(source).not.toContain('pageNavContainerStyle')
+    }
+    if (hiddenIndicators) {
+      expect(source).toContain('showPageIndicators={false}')
+    } else {
+      expect(source).not.toContain('showPageIndicators')
     }
 
     const markup = renderGeneratedCode(source)
@@ -209,9 +222,12 @@ for (const customized of [false, true]) {
       await expect(
         page.locator('.page-nav').getByRole('button', { name: 'Hello "React"' })
       ).toBeVisible()
-      await expect(
-        page.getByRole('button', { name: 'Go to page 1' })
-      ).toHaveCSS('height', '24px')
+      const firstIndicator = page.getByRole('button', { name: 'Go to page 1' })
+      if (hiddenIndicators) {
+        await expect(firstIndicator).toHaveCount(0)
+      } else {
+        await expect(firstIndicator).toHaveCSS('height', '24px')
+      }
     } else {
       await expect(page.locator('.page-nav')).toContainText('Home')
     }
@@ -237,6 +253,11 @@ for (const customized of [false, true]) {
     if (customized) {
       await expect(target).toHaveAttribute('aria-current', 'page')
       await expect(page).toHaveURL(/#navigation$/)
+    }
+    if (hiddenIndicators) {
+      await expect(
+        page.getByRole('button', { name: 'Go to page 1' })
+      ).toHaveCount(0)
     }
     expect(
       await serverRenderedHome.evaluate((element) => element.isConnected)

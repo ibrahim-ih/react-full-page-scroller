@@ -428,6 +428,41 @@ for (const width of [1280, 390]) {
   })
 }
 
+for (const width of [1280, 320]) {
+  test(`hides and restores indicators at ${width}px without losing navigation`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 812 })
+    const nav = page.locator('.page-nav')
+    await nav.getByText('Indicators', { exact: true }).click()
+    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByLabel('Accessible navigation', { exact: true }).check()
+    const visibility = page.getByLabel(
+      'Show page indicators (showPageIndicators)'
+    )
+    const firstIndicator = page.getByRole('button', { name: 'Go to page 1' })
+    await expect(firstIndicator).toBeVisible()
+    await visibility.uncheck()
+    await expect(firstIndicator).toHaveCount(0)
+
+    await nav.getByRole('button', { name: 'Code' }).click()
+    await expectPage(page, 3)
+    await expect(page.locator('.code-card')).toContainText(
+      'showPageIndicators={false}'
+    )
+    await nav.getByRole('button', { name: 'Indicators' }).click()
+    await visibility.check()
+    await expect(firstIndicator).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Go to page 3' })
+    ).toHaveAttribute('aria-current', 'page')
+    await nav.getByRole('button', { name: 'Code' }).click()
+    await expect(page.locator('.code-card')).not.toContainText(
+      'showPageIndicators'
+    )
+  })
+}
+
 test('handles empty titles and reports clipboard failures', async ({
   page
 }) => {

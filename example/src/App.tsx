@@ -17,6 +17,7 @@ const App = (): React.ReactElement => {
   const [activeColor, setActiveColor] = useState('#d4ff70')
   const [indicatorSize, setIndicatorSize] = useState('10')
   const [indicatorShape, setIndicatorShape] = useState('50%')
+  const [showPageIndicators, setShowPageIndicators] = useState(true)
   const [accessibleNavigation, setAccessibleNavigation] = useState(false)
   const [keyboardNavigation, setKeyboardNavigation] = useState(false)
   const [respectReducedMotion, setRespectReducedMotion] = useState(false)
@@ -58,6 +59,7 @@ const App = (): React.ReactElement => {
     keyboardNavigation && '      keyboardNavigation',
     respectReducedMotion && '      respectReducedMotion',
     syncHash && '      syncHash',
+    !showPageIndicators && '      showPageIndicators={false}',
     scrollDuration !== 'default' && `      scrollDuration={${scrollDuration}}`,
     responsiveMode !== 'fullpage' && `      responsiveMode="${responsiveMode}"`,
     !automaticScrolling && '      automaticScrolling={false}'
@@ -126,6 +128,7 @@ body {
     activeColor,
     indicatorSize,
     indicatorShape,
+    showPageIndicators,
     accessibleNavigation,
     keyboardNavigation,
     respectReducedMotion,
@@ -159,6 +162,7 @@ body {
         syncHash={syncHash}
         indicatorStyle={indicatorStyle}
         indicatorStyleActive={indicatorStyleActive}
+        showPageIndicators={showPageIndicators}
         accessibleNavigation={accessibleNavigation}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}
@@ -413,6 +417,16 @@ body {
                   These options are not in npm version 0.2.1. Accessible mode
                   uses indicators at least 24px wide and high.
                 </p>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={showPageIndicators}
+                    onChange={(event) =>
+                      setShowPageIndicators(event.target.checked)
+                    }
+                  />
+                  Show page indicators (showPageIndicators)
+                </label>
                 <label>
                   <input
                     type='checkbox'
