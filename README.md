@@ -7,11 +7,10 @@ Build full-screen, section-by-section scrolling experiences with React.
 
 [Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Compatibility](docs/compatibility-matrix.md) · [Next.js App Router example](example/next-app-router/README.md) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
-> **Version status:** This README describes version 0.2.1. Check
-> [npm](https://www.npmjs.com/package/react-full-page-scroller) for its
-> availability before installing. The older 0.1.6 release targets React 16 and
-> does not include the TypeScript declarations or React 18/19 support described
-> below. The deployed demo may differ from this version.
+> **Version status:** This README describes the candidate 0.3.0 release.
+> Version 0.2.1 remains available on npm and has a smaller API surface.
+> The older 0.1.6 release targets React 16 and does not include the TypeScript
+> declarations or React 18/19 support described below.
 
 ## Features
 
@@ -25,13 +24,13 @@ Build full-screen, section-by-section scrolling experiences with React.
 
 ## Installation
 
-Once version 0.2.1 is published, install it with:
+Install 0.3.0 with:
 
 ```bash
-npm install react-full-page-scroller@^0.2.1
+npm install react-full-page-scroller@^0.3.0
 ```
 
-Version 0.2.1 declares React `^18.3.1 || ^19.0.0` as a peer dependency.
+Version 0.3.0 declares React `^18.3.1 || ^19.0.0` as a peer dependency.
 
 ## Quick start
 
