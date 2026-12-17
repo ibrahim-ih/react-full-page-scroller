@@ -37,6 +37,38 @@ test('has no axe violations with accessible navigation enabled', async ({
   expect(results.violations).toEqual([])
 })
 
+test('preserves focus and active state across keyboard control activation', async ({
+  page
+}) => {
+  await page.goto(`${fixtureUrl}?accessible`)
+
+  const secondNavigation = page.getByRole('button', {
+    name: 'Second section'
+  })
+  await secondNavigation.focus()
+  await page.keyboard.press('Enter')
+
+  await expect(secondNavigation).toBeFocused()
+  await expect(secondNavigation).toHaveAttribute('aria-current', 'page')
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0)
+
+  const firstIndicator = page.getByRole('button', { name: 'Page 1' })
+  const scrollerTop = await page
+    .locator('#root')
+    .evaluate((element) => element.getBoundingClientRect().top + window.scrollY)
+  await firstIndicator.focus()
+  await page.keyboard.press('Space')
+
+  await expect(firstIndicator).toBeFocused()
+  await expect(firstIndicator).toHaveAttribute('aria-current', 'page')
+  await expect(secondNavigation).not.toHaveAttribute('aria-current')
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(scrollerTop, 0)
+})
+
 test('allows native wheel scrolling when automatic scrolling is disabled', async ({
   page
 }) => {

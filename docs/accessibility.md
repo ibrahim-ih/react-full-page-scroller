@@ -6,6 +6,11 @@ WebKit as part of `npm run test:e2e`; build the demo first with
 `npm run e2e:build`. This automated scan checks the rendered fixture, but does
 not verify every interaction or establish blanket WCAG conformance.
 
+The same suite verifies keyboard activation of navigation and indicator
+buttons with Enter and Space. Activated controls retain focus, expose
+`aria-current="page"`, and synchronize the active page in Chromium, Firefox,
+and WebKit. These checks complement, not replace, manual screen-reader testing.
+
 ## Manual screen-reader checklist
 
 Run this checklist with the development demo configured with
