@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 ### Added
 
@@ -19,6 +19,9 @@
 - Opt-in preservation of the active keyed page when children change.
 - Optional native window scrolling without automatic wheel or touch navigation.
 - Optional stable section IDs and browser hash/history synchronization.
+- Configurable page navigation and indicator container classes and styles.
+- Demo coverage for generated code, hydration, responsive layouts and
+  accessibility across Chromium, Firefox and WebKit.
 
 ## 0.2.1
 
