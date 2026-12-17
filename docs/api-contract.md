@@ -7,6 +7,12 @@ and `PageNavItem`. The [API reference](../README.md#api) describes the
 currently implemented props, defaults, types and units. React remains a peer
 dependency and the package remains MIT licensed.
 
+The development package also exports `FullPageHandle`, `PageChangeEvent`,
+`PageChangeTrigger`, `PageIndexChangeHandler`, and `ResponsiveMode`. These
+exports support imperative navigation, controlled state, change metadata,
+and responsive layout. They are unreleased unless the package version explicitly
+adds them; consumers must not infer them from npm 0.2.1.
+
 Keep the existing `children`, `pageNav`, `indicatorStyle` and
 `indicatorStyleActive` names. None has a confirmed spelling mistake that
 justifies renaming it. Additions must be optional and preserve the 0.2.1
