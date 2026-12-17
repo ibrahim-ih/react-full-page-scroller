@@ -378,6 +378,34 @@ credential.
 
 ### npm release
 
+#### Release Go/No-Go checklist
+
+Record the decision for the exact candidate commit; do not infer approval from
+a passing CI run. Every item needs an owner and an outcome:
+
+- [ ] The release scope, SemVer version, consumer migration impact and release
+      notes are reviewed.
+- [ ] `package.json`, `package-lock.json`, license, package exports, declarations,
+      README and compatibility documents describe the candidate exactly.
+- [ ] Full CI passes on the candidate commit, including library, demo, package
+      consumer, Next.js, browser and keyboard/accessibility checks.
+- [ ] Known defects and unresolved real-device or screen-reader limitations are
+      listed, including which combinations were not tested.
+- [ ] The ESM bundle and performance evidence are measured for the candidate.
+      A remaining budget miss requires an explicit maintainer trade-off, not a silent
+      limit increase.
+- [ ] A `release/<version>` branch is reviewed and promoted to `master`; the
+      exact tag matches the bare package version and is not an inferred prerelease.
+- [ ] npm trusted publishing and provenance are verified for the exact workflow
+      and artifact.
+- [ ] GitHub release approval, npm publication approval and GitHub Pages
+      deployment approval are recorded separately. CI must not substitute for
+      maintainer authorization.
+
+An unanswered, failed or unavailable check is `NO-GO`. If the candidate is
+approved, repeat the exact evidence after merges or release-fix commits; do not
+reuse CI results from an older commit.
+
 The package publishes to the public npm registry through
 `.github/workflows/publish-npm.yml` using
 [trusted publishing](https://docs.npmjs.com/trusted-publishers/), without an npm
