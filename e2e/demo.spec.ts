@@ -55,7 +55,10 @@ test('provides documentation without JavaScript', async ({
     await expect(page).toHaveURL(/\/docs\.html$/)
     await expect(page.getByRole('heading', { name: 'API' })).toBeVisible()
     await expect(
-      page.getByText(/This documentation describes version/)
+      page.getByText(/The published npm release is version\s+0\.2\.1/)
+    ).toBeVisible()
+    await expect(
+      page.getByText(/demo previews unreleased\s+options/)
     ).toBeVisible()
     await expect(page.getByText('indicatorStyleActive')).toBeVisible()
   } finally {
@@ -87,6 +90,160 @@ test('navigation buttons jump to the matching page', async ({ page }) => {
   await page.locator('.page-nav').getByText('Home', { exact: true }).click()
   await expectPage(page, 0)
   await expect(page.getByText(/React Full Page Scroller/)).toBeInViewport()
+})
+
+test('scrolls nested content before navigating at its edge', async ({
+  page
+}) => {
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await expectPage(page, 1)
+  await page.waitForTimeout(1100)
+  await page.getByText('Try nested scrolling').click()
+  const nested = page.getByRole('region', { name: 'Nested scrolling example' })
+  await nested.focus()
+  await expect(nested).toBeFocused()
+
+  const box = await nested.boundingBox()
+  if (!box) throw new Error('Nested scrolling example is not visible')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 60)
+  await expect
+    .poll(() => nested.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  await expectPage(page, 1)
+
+  await nested.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+  })
+  await page.mouse.wheel(0, 150)
+  await expectPage(page, 2)
+})
+
+test('keeps the nested example usable on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 812 })
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await expectPage(page, 1)
+  await page.getByText('Try nested scrolling').click()
+  const nested = page.getByRole('region', { name: 'Nested scrolling example' })
+  await nested.focus()
+  await expect(nested).toBeFocused()
+  await expect(nested).toBeInViewport()
+  await page.keyboard.press('ArrowDown')
+  await expect
+    .poll(() => nested.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true)
+})
+
+for (const width of [1280, 390]) {
+  test(`resolves section links and browser history at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 812 })
+    await page.goto('/#indicators')
+    await expectPage(page, 2)
+    await expect(
+      page.getByRole('heading', { name: /The details/ })
+    ).toBeInViewport()
+
+    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByLabel('Sync page to browser history').check()
+    await page
+      .locator('.page-nav')
+      .getByText('Navigation', { exact: true })
+      .click()
+    await expectPage(page, 1)
+    await expect(page).toHaveURL(/#navigation$/)
+
+    await page.goBack()
+    await expectPage(page, 2)
+    await expect(page).toHaveURL(/#indicators$/)
+    await expect(
+      page.getByRole('heading', { name: /The details/ })
+    ).toBeVisible()
+  })
+}
+
+test('animates for the configured duration on a narrow viewport', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page
+    .locator('.page-nav')
+    .getByText('Indicators', { exact: true })
+    .click()
+  await expectPage(page, 2)
+  await page.waitForTimeout(1100)
+
+  await page.getByText('Interaction options (unreleased)').click()
+  await page.getByLabel('Transition duration').selectOption('600')
+  await page
+    .locator('.page-nav')
+    .getByText('Navigation', { exact: true })
+    .click()
+  await page.waitForTimeout(150)
+  const intermediateScrollY = await scrollY(page)
+  expect(intermediateScrollY).toBeLessThan(2 * (await viewportHeight(page)))
+  expect(intermediateScrollY).toBeGreaterThan(await viewportHeight(page))
+  await expectPage(page, 1)
+  await expect(page.locator('.code-card')).toContainText('scrollDuration={600}')
+})
+
+test('previews responsive flow and breakpoint layouts', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 812 })
+  await page
+    .locator('.page-nav')
+    .getByText('Indicators', { exact: true })
+    .click()
+  await page.getByText('Interaction options (unreleased)').click()
+  const layout = page.getByLabel('Responsive layout')
+  const section = page.locator('#indicators')
+  const code = page.locator('.code-card')
+  const sectionHeight = () =>
+    section.evaluate((element: HTMLElement) => element.style.height)
+
+  await expect(layout).toHaveValue('fullpage')
+  await expect.poll(sectionHeight).toBe('100vh')
+  await expect(code).not.toContainText('responsiveMode=')
+
+  await layout.selectOption('flow')
+  await expect.poll(sectionHeight).toBe('auto')
+  await expect(code).toContainText('responsiveMode="flow"')
+
+  await layout.selectOption('breakpoint')
+  await expect.poll(sectionHeight).toBe('100vh')
+  await expect(code).toContainText('responsiveMode="breakpoint"')
+  await page.setViewportSize({ width: 769, height: 812 })
+  await expect.poll(sectionHeight).toBe('100vh')
+  await page.setViewportSize({ width: 768, height: 812 })
+  await expect.poll(sectionHeight).toBe('auto')
+  await page.setViewportSize({ width: 390, height: 812 })
+  await expect.poll(sectionHeight).toBe('auto')
+
+  await layout.selectOption('fullpage')
+  await expect.poll(sectionHeight).toBe('100vh')
+  await expect(code).not.toContainText('responsiveMode=')
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => {} }
+    })
+  })
+  await page.getByRole('button', { name: /Copy code/ }).click()
+  await expect(page.getByRole('status')).toHaveText('Code copied!')
+  await layout.selectOption('flow')
+  await expect(page.getByRole('status')).toHaveText('')
 })
 
 test('mouse wheel scrolls one page at a time in both directions', async ({
@@ -127,6 +284,10 @@ test('updates navigation, indicators, and generated code together', async ({
 
   await page.getByLabel('Page 01').fill('Hello')
   await page.getByLabel('Button color').fill('#aa33bb')
+  await page
+    .getByLabel('Navigation background (unreleased)')
+    .selectOption('#ffffff')
+  await expect(nav).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(nav.getByText('Hello', { exact: true })).toHaveCSS(
     'background-color',
     'rgb(170, 51, 187)'
@@ -137,6 +298,14 @@ test('updates navigation, indicators, and generated code together', async ({
   await page.getByLabel('Active color').fill('#ff0000')
   await page.getByLabel('Size').selectOption('14')
   await page.getByLabel('Shape').selectOption('0')
+  await page
+    .getByLabel('Indicator background (unreleased)')
+    .selectOption('#ffffff')
+  const indicatorContainer = page.locator('.demo-indicator-container')
+  await expect(indicatorContainer).toHaveCSS(
+    'background-color',
+    'rgb(255, 255, 255)'
+  )
   const activeIndicator = page
     .locator('.demo > div > div')
     .nth(4)
@@ -151,8 +320,12 @@ test('updates navigation, indicators, and generated code together', async ({
   const code = page.locator('.code-card')
   await expect(code).toContainText('Hello')
   await expect(code).toContainText('#aa33bb')
+  await expect(code).toContainText('pageNavContainerStyle')
+  await expect(code).toContainText('#ffffff')
   await expect(code).toContainText('#ff0000')
   await expect(code).toContainText('28px')
+  await expect(code).toContainText('pageIndicatorsContainerStyle')
+  await expect(code).toContainText('#ffffff')
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -170,6 +343,21 @@ test('updates navigation, indicators, and generated code together', async ({
     'data-copied-code',
     /Hello/
   )
+  await nav.getByText('Navigation', { exact: true }).click()
+  await page
+    .getByLabel('Navigation background (unreleased)')
+    .selectOption('transparent')
+  await expect(nav).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await nav.getByText('Code', { exact: true }).click()
+  await expect(code).not.toContainText('pageNavContainerStyle')
+  await nav.getByText('Indicators', { exact: true }).click()
+  await page
+    .getByLabel('Indicator background (unreleased)')
+    .selectOption('transparent')
+  await expect(page.locator('.demo-indicator-container')).toHaveCount(0)
+  await nav.getByText('Code', { exact: true }).click()
+  await expect(code).not.toContainText('pageIndicatorsContainerStyle')
+  await expect(page.getByRole('status')).toBeEmpty()
 })
 
 test('keeps the editor usable on a narrow screen', async ({ page }) => {
@@ -180,13 +368,117 @@ test('keeps the editor usable on a narrow screen', async ({ page }) => {
     .click()
   await expectPage(page, 1)
   await page.getByLabel('Page 01').fill('Mobile')
+  await page
+    .getByLabel('Navigation background (unreleased)')
+    .selectOption('#101e31')
+  await expect(page.locator('.page-nav')).toHaveCSS(
+    'background-color',
+    'rgb(16, 30, 49)'
+  )
   await expect(
     page.locator('.page-nav').getByText('Mobile', { exact: true })
   ).toBeVisible()
+  await page.locator('.page-nav').getByText('Code', { exact: true }).click()
+  await expect(page.locator('.code-card')).toContainText('#101e31')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375
   )
 })
+
+for (const width of [1280, 390]) {
+  test(`previews unreleased interaction options at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 812 })
+    const nav = page.locator('.page-nav')
+    await nav.getByText('Navigation', { exact: true }).click()
+    await page.getByLabel('Page 01').fill('   ')
+    await nav.getByText('Indicators', { exact: true }).click()
+    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByLabel('Accessible navigation', { exact: true }).check()
+    await page.getByLabel('Keyboard navigation', { exact: true }).check()
+    await page.getByLabel('Respect reduced motion', { exact: true }).check()
+    await page.getByLabel('Automatic wheel and touch navigation').uncheck()
+
+    await expect(nav.getByRole('button')).toHaveCount(3)
+    await expect(
+      page.getByRole('region', { name: 'Full page navigation' })
+    ).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Go to page 3' })).toHaveCSS(
+      'height',
+      '24px'
+    )
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(width)
+
+    await nav.getByText('Code', { exact: true }).click()
+    const code = page.locator('.code-card')
+    for (const prop of [
+      'accessibleNavigation',
+      'keyboardNavigation',
+      'respectReducedMotion',
+      'automaticScrolling={false}'
+    ]) {
+      await expect(code).toContainText(prop)
+    }
+    await expect(code).toContainText('"title": ""')
+    await expect(code).toContainText('"height": "24px"')
+    await expect(
+      page.getByText('This code uses unreleased options unavailable', {
+        exact: false
+      })
+    ).toBeVisible()
+
+    await page.waitForTimeout(1100)
+    await page
+      .getByRole('region', { name: 'Full page navigation' })
+      .evaluate((element: HTMLElement) =>
+        element.focus({ preventScroll: true })
+      )
+    await page.keyboard.press('PageUp')
+    await expectPage(page, 2)
+    await page.mouse.move(2, 100)
+    await page.mouse.wheel(0, 130)
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(812 * 2)
+    expect(await scrollY(page)).toBeLessThan(812 * 3)
+  })
+}
+
+for (const width of [1280, 320]) {
+  test(`hides and restores indicators at ${width}px without losing navigation`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 812 })
+    const nav = page.locator('.page-nav')
+    await nav.getByText('Indicators', { exact: true }).click()
+    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByLabel('Accessible navigation', { exact: true }).check()
+    const visibility = page.getByLabel(
+      'Show page indicators (showPageIndicators)'
+    )
+    const firstIndicator = page.getByRole('button', { name: 'Go to page 1' })
+    await expect(firstIndicator).toBeVisible()
+    await visibility.uncheck()
+    await expect(firstIndicator).toHaveCount(0)
+
+    await nav.getByRole('button', { name: 'Code' }).click()
+    await expectPage(page, 3)
+    await expect(page.locator('.code-card')).toContainText(
+      'showPageIndicators={false}'
+    )
+    await nav.getByRole('button', { name: 'Indicators' }).click()
+    await visibility.check()
+    await expect(firstIndicator).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Go to page 3' })
+    ).toHaveAttribute('aria-current', 'page')
+    await nav.getByRole('button', { name: 'Code' }).click()
+    await expect(page.locator('.code-card')).not.toContainText(
+      'showPageIndicators'
+    )
+  })
+}
 
 test('handles empty titles and reports clipboard failures', async ({
   page
@@ -218,6 +510,14 @@ test('documents the public API and navigates using an indicator', async ({
   const indicators = page.locator('.demo > div > div').nth(4).locator('div')
   await indicators.nth(3).click()
   await expectPage(page, 3)
+  await expect(page.locator('.code-card')).toContainText(
+    'sectionIds={sectionIds}'
+  )
+  await expect(
+    page.getByText('This code uses unreleased options unavailable', {
+      exact: false
+    })
+  ).toBeVisible()
   await page.getByText('Full API reference').click()
   const reference = page.locator('.api-details')
   for (const property of [
@@ -234,6 +534,27 @@ test('documents the public API and navigates using an indicator', async ({
     ).toBeVisible()
   }
   await expect(reference).toContainText('not this ID')
+  for (const property of [
+    'showPageNav',
+    'pageIndicatorsContainerStyle',
+    'responsiveMode',
+    'responsiveBreakpoint',
+    'pageIndex',
+    'initialPageIndex',
+    'onPageIndexChange',
+    'onBeforePageChange',
+    'onAfterPageChange'
+  ]) {
+    await expect(
+      reference.locator('code').getByText(property, { exact: true })
+    ).toBeVisible()
+  }
+  await expect(
+    reference.getByRole('link', { name: 'README API reference' })
+  ).toHaveAttribute(
+    'href',
+    'https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/README.md#api'
+  )
 })
 
 test('scroll lock keeps a rapid burst of wheel events to one page', async ({
@@ -339,8 +660,10 @@ test('reaches the next page when smooth scrolling is enabled', async ({
 })
 
 test('touch swipes advance one page without exposing later pages', async ({
-  page
+  page,
+  browserName
 }) => {
+  test.skip(browserName !== 'chromium', 'Touch emulation uses Chromium CDP')
   const client = await page.context().newCDPSession(page)
   await client.send('Emulation.setTouchEmulationEnabled', {
     enabled: true,
@@ -386,7 +709,8 @@ test('touch swipes advance one page without exposing later pages', async ({
   await client.detach()
 })
 
-test('allows touch scrolling inside a page', async ({ page }) => {
+test('allows touch scrolling inside a page', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Touch emulation uses Chromium CDP')
   const client = await page.context().newCDPSession(page)
   await client.send('Emulation.setTouchEmulationEnabled', {
     enabled: true,

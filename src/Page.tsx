@@ -4,7 +4,10 @@ import type { PageNavItem } from './types'
 export interface PageProps {
   children?: React.ReactNode
   pageNav?: PageNavItem[] | null
+  sectionId?: string
   style?: React.CSSProperties
+  preservePageChildren?: boolean
+  normalFlow?: boolean
 }
 
 interface PageContentProps {
@@ -13,19 +16,35 @@ interface PageContentProps {
   style?: React.CSSProperties
 }
 
-const Page = ({ children, style }: PageProps): React.ReactElement => {
+const Page = ({
+  children,
+  sectionId,
+  style,
+  preservePageChildren = false,
+  normalFlow = false
+}: PageProps): React.ReactElement => {
   const { height, width, ...cleanedStyle } = style || {}
   const content = React.isValidElement<PageContentProps>(children)
     ? children
     : null
   const pageStyle: React.CSSProperties = {
-    height: '100vh',
-    width: '100vw',
+    ...(normalFlow
+      ? { height: 'auto', minHeight: '100vh', width: '100%' }
+      : { height: '100vh', width: '100vw' }),
     ...cleanedStyle
+  }
+
+  if (preservePageChildren) {
+    return (
+      <div id={sectionId} style={pageStyle}>
+        {children}
+      </div>
+    )
   }
 
   return (
     <div
+      id={sectionId}
       className={content?.props.className}
       style={{ ...content?.props.style, ...pageStyle }}
     >

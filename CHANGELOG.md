@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- Optional `scrollDuration` prop for library-managed page transitions, separate
+  from the wheel and touch input lock.
+- Optional `scrollLockDuration` prop to configure the delay between wheel or
+  touch page transitions while retaining the one-second default.
+- Opt-in `preservePageChildren` prop to render original page children inside
+  viewport-sized wrappers.
+- Opt-in focused keyboard navigation with a customizable accessible label and
+  native window scrolling outside explicit page-navigation gestures.
+- Opt-in semantic navigation buttons with current-page state and localizable
+  indicator labels.
+- Opt-in reduced-motion support for library-driven window scrolling.
+- Opt-in active-page realignment when viewport height changes.
+- Opt-in preservation of the active keyed page when children change.
+- Optional native window scrolling without automatic wheel or touch navigation.
+- Optional stable section IDs and browser hash/history synchronization.
+- Configurable page navigation and indicator container classes and styles.
+- Demo coverage for generated code, hydration, responsive layouts and
+  accessibility across Chromium, Firefox and WebKit.
+
 ## 0.2.1
 
 ### Added

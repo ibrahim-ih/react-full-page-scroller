@@ -1,0 +1,73 @@
+# 0.x API contract
+
+## Compatibility and naming
+
+The public API is the default and named `FullPage` exports, `FullPageProps`,
+and `PageNavItem`. The [API reference](../README.md#api) describes the
+currently implemented props, defaults, types and units. React remains a peer
+dependency and the package remains MIT licensed.
+
+The development package also exports `FullPageHandle`, `PageChangeEvent`,
+`PageChangeTrigger`, `PageIndexChangeHandler`, and `ResponsiveMode`. These
+exports support imperative navigation, controlled state, change metadata,
+and responsive layout. They are unreleased unless the package version explicitly
+adds them; consumers must not infer them from npm 0.2.1.
+
+Keep the existing `children`, `pageNav`, `indicatorStyle` and
+`indicatorStyleActive` names. None has a confirmed spelling mistake that
+justifies renaming it. Additions must be optional and preserve the 0.2.1
+behavior unless explicitly opted into a different behavior.
+
+`PageNavItem.id` remains an optional number for source compatibility, but is
+deprecated: it is not read and must not be used to identify a page. Navigation
+items map to pages by array position. Existing applications can keep passing
+IDs; new code should omit them. Removing this field or assigning it meaning
+requires a separately reviewed breaking change.
+
+The opt-in `preservePageChildren` changes the DOM compared with 0.2.1: original
+children render inside page wrappers instead of having only their children,
+class and style copied. Check selectors, wrapper sizing and layout before
+enabling it. Its default remains `false`. Existing default exports and default
+DOM behavior are not changed by this contract.
+
+## Page control
+
+The implemented API uses `pageIndex`, `initialPageIndex`,
+`onPageIndexChange`, and `PageChangeEvent` as documented in the
+[API reference](../README.md#controlled-and-imperative-navigation). Indexes are
+zero-based and must be valid for the rendered pages. `pageIndex` and
+`initialPageIndex` are mutually exclusive; the first is controlled and the
+second is read only on mount. Initial positioning does not emit a change
+callback. Controlled requests wait for the owner to update `pageIndex`.
+
+Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
+`wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`,
+`children`, and `history`. Browser-location changes use `history`; applying
+them does not write another URL entry. Existing page matching remains
+position-based unless `preserveActivePage` is enabled.
+
+## Section deep links
+
+`sectionIds` is an optional ordered list with exactly one unique, non-empty,
+whitespace-free ID per direct page child. The IDs are rendered on the page
+wrappers. A valid matching fragment resolves on mount after hydration and on
+subsequent hash changes. An unknown or malformed fragment is ignored. IDs must
+also be unique across the full document; only duplicates in `sectionIds` are
+validated. During dynamic page updates, keep the list aligned with the direct
+children; if a fragment's page is removed, that fragment becomes unknown.
+
+For uncontrolled state, an initial matching fragment takes precedence over
+`initialPageIndex`. For controlled state, `pageIndex` remains authoritative and
+the fragment requests an update through `onPageIndexChange` with the `history`
+trigger. `syncHash` is opt-in and defaults to `false`; when enabled it pushes
+the active section fragment after committed page changes and listens for
+back/forward navigation. It preserves the current path, query, and history
+state. It requires `sectionIds`; leave it disabled when a router owns URL
+updates. Initial positioning and location-originated changes do not create
+history entries.
+
+This API uses ordinary single-level HTML fragment IDs. Unlike
+[fullPage.js anchors](https://github.com/alvarotrigo/fullPage.js#creating-links-to-sections-or-slides),
+it does not define nested slide anchors. Unlike Swiper's optional
+[HashNavigation and History modules](https://swiperjs.com/react), it does not
+provide a separate module system or path-based slide history.

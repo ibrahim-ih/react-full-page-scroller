@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CSS Scroll Snap paging experiment</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #101820;
+        color: #f4f7fa;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      header {
+        position: fixed;
+        z-index: 1;
+        inset: 0 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        min-height: 3.5rem;
+        padding: 0.5rem 1rem;
+        background: #101820f2;
+        border-bottom: 1px solid #536474;
+      }
+
+      header nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      a {
+        color: #a8d7ff;
+      }
+
+      label,
+      output {
+        font-size: 0.875rem;
+      }
+
+      select,
+      button {
+        min-height: 2rem;
+        font: inherit;
+      }
+
+      main {
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        padding-top: 3.5rem;
+        scroll-padding-top: 3.5rem;
+        scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
+        overscroll-behavior-y: contain;
+      }
+
+      main[data-snap='proximity'] {
+        scroll-snap-type: y proximity;
+      }
+
+      main[data-snap='off'] {
+        scroll-snap-type: none;
+      }
+
+      section {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 100%;
+        padding: 2rem clamp(1rem, 5vw, 5rem);
+        scroll-snap-align: start;
+        scroll-snap-stop: var(--snap-stop, always);
+        border-bottom: 1px solid #536474;
+      }
+
+      section:nth-of-type(odd) {
+        background: #172733;
+      }
+
+      section.tall {
+        min-height: 180%;
+      }
+
+      h1,
+      h2 {
+        max-width: 18ch;
+        margin: 0 0 1rem;
+        font-size: clamp(2rem, 7vw, 5rem);
+        line-height: 1.05;
+      }
+
+      p {
+        max-width: 68ch;
+        line-height: 1.6;
+      }
+
+      .nested {
+        width: min(100%, 42rem);
+        height: 40dvh;
+        min-height: 12rem;
+        overflow-y: auto;
+        padding: 1rem;
+        flex: none;
+        border: 2px solid #a8d7ff;
+      }
+
+      .nested p {
+        min-height: 5rem;
+      }
+
+      .status {
+        position: fixed;
+        z-index: 1;
+        inset: auto 1rem 1rem auto;
+        padding: 0.5rem 0.75rem;
+        color: #101820;
+        background: #a8d7ff;
+        border-radius: 0.25rem;
+      }
+
+      :focus-visible {
+        outline: 3px solid #ffd166;
+        outline-offset: 3px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        main {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Experiment sections">
+        <a href="#intro">Intro</a>
+        <a href="#nested">Nested scroll</a>
+        <a href="#tall">Tall page</a>
+        <a href="#last">Last page</a>
+      </nav>
+      <label>
+        Snap mode
+        <select id="snap-mode">
+          <option value="mandatory">mandatory</option>
+          <option value="proximity">proximity</option>
+          <option value="off">off</option>
+        </select>
+      </label>
+      <label>
+        Stop behavior
+        <select id="stop-mode">
+          <option value="always">always</option>
+          <option value="normal">normal</option>
+        </select>
+      </label>
+      <label>
+        Nested overscroll
+        <select id="overscroll-mode">
+          <option value="auto">auto</option>
+          <option value="contain">contain</option>
+        </select>
+      </label>
+    </header>
+
+    <main tabindex="0" role="region" aria-label="CSS scroll snap pages">
+      <section id="intro" aria-labelledby="intro-title">
+        <h1 id="intro-title">CSS Scroll Snap paging experiment</h1>
+        <p>
+          Use a large wheel or trackpad gesture, swipe, keyboard scrolling, and
+          the section links. Change snap mode and stop behavior to compare
+          native scrolling with the one-page-at-a-time contract.
+        </p>
+        <p>
+          Resize the viewport while scrolled. The container uses 100dvh and each
+          short section uses a viewport-sized snap area.
+        </p>
+      </section>
+
+      <section id="nested" aria-labelledby="nested-title">
+        <h2 id="nested-title">Nested scroll</h2>
+        <p>
+          Scroll inside this panel to its beginning and end, then continue the
+          same gesture. Compare automatic scroll chaining with containment.
+        </p>
+        <div class="nested" tabindex="0" aria-label="Scrollable nested content">
+          <p>Nested item one. Scroll down inside this area.</p>
+          <p>Nested item two.</p>
+          <p>Nested item three.</p>
+          <p>Nested item four.</p>
+          <p>Nested item five. This is the end of the nested content.</p>
+        </div>
+      </section>
+
+      <section id="tall" class="tall" aria-labelledby="tall-title">
+        <h2 id="tall-title">Tall page</h2>
+        <p>
+          This snap area is taller than the viewport. Scroll through its
+          content, then continue to the next page. Check whether mandatory
+          snapping blocks useful access to content or permits skipping.
+        </p>
+        <p>
+          CSS Scroll Snap allows the scroll position to move within a snap area
+          larger than the snapport. The experiment checks how that behaves with
+          this paging layout.
+        </p>
+      </section>
+
+      <section id="last" aria-labelledby="last-title">
+        <h2 id="last-title">Last page</h2>
+        <p>
+          Use the browser back and forward controls after selecting section
+          links. Compare the resulting URL fragment and visible section.
+        </p>
+        <p><a href="#intro">Return to the first section</a></p>
+      </section>
+    </main>
+
+    <output class="status" id="status"></output>
+
+    <script>
+      const scroller = document.querySelector('main')
+      const sections = [...scroller.querySelectorAll('section')]
+      const status = document.querySelector('#status')
+
+      document
+        .querySelector('#snap-mode')
+        .addEventListener('change', (event) => {
+          scroller.dataset.snap = event.target.value
+        })
+
+      document
+        .querySelector('#stop-mode')
+        .addEventListener('change', (event) => {
+          scroller.style.setProperty('--snap-stop', event.target.value)
+        })
+
+      document
+        .querySelector('#overscroll-mode')
+        .addEventListener('change', (event) => {
+          document.querySelector('.nested').style.overscrollBehavior =
+            event.target.value
+        })
+
+      const updateStatus = () => {
+        const viewportCenter = scroller.scrollTop + scroller.clientHeight / 2
+        const active = sections.reduce(
+          (closest, section) => {
+            const sectionTop =
+              section.getBoundingClientRect().top -
+              scroller.getBoundingClientRect().top +
+              scroller.scrollTop
+            const sectionDistance = Math.abs(sectionTop - viewportCenter)
+            const closestDistance = Math.abs(closest.top - viewportCenter)
+
+            return sectionDistance < closestDistance
+              ? { id: section.id, top: sectionTop }
+              : closest
+          },
+          { id: sections[0].id, top: 0 }
+        )
+
+        status.textContent =
+          `Nearest section: ${active.id} | ` +
+          `scrollTop: ${Math.round(scroller.scrollTop)} | ` +
+          `viewport: ${scroller.clientWidth} x ${scroller.clientHeight}`
+      }
+
+      scroller.addEventListener('scroll', updateStatus, { passive: true })
+      window.addEventListener('resize', updateStatus)
+      new ResizeObserver(updateStatus).observe(scroller)
+      updateStatus()
+    </script>
+  </body>
+</html>

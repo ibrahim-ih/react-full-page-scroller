@@ -10,23 +10,51 @@ export interface NavButton {
 export interface PageNavProps {
   goToPage?: (index: number) => void
   navButtons?: NavButton[]
+  activePage?: number
+  accessibleNavigation?: boolean
+  className?: string
+  style?: React.CSSProperties
 }
 
 const PageNav = ({
   goToPage = () => {},
-  navButtons = []
+  navButtons = [],
+  activePage = 0,
+  accessibleNavigation = false,
+  className,
+  style
 }: PageNavProps): React.ReactElement => (
-  <div className='page-nav'>
-    {navButtons.map((buttonInfo) => (
-      <div
-        className={buttonInfo.className || 'page-nav-button'}
-        onClick={() => goToPage(buttonInfo.index)}
-        style={buttonInfo.style}
-        key={buttonInfo.index}
-      >
-        {buttonInfo.title}
-      </div>
-    ))}
+  <div className={className ?? 'page-nav'} style={style}>
+    {navButtons.map((buttonInfo) => {
+      if (accessibleNavigation) {
+        if (buttonInfo.title.trim().length === 0) {
+          throw new Error('Navigation titles must not contain only whitespace')
+        }
+        return (
+          <button
+            type='button'
+            className={buttonInfo.className || 'page-nav-button'}
+            onClick={() => goToPage(buttonInfo.index)}
+            style={buttonInfo.style}
+            aria-current={buttonInfo.index === activePage ? 'page' : undefined}
+            key={buttonInfo.index}
+          >
+            {buttonInfo.title}
+          </button>
+        )
+      }
+
+      return (
+        <div
+          className={buttonInfo.className || 'page-nav-button'}
+          onClick={() => goToPage(buttonInfo.index)}
+          style={buttonInfo.style}
+          key={buttonInfo.index}
+        >
+          {buttonInfo.title}
+        </div>
+      )
+    })}
   </div>
 )
 

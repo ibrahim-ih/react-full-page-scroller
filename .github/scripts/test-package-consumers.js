@@ -11,6 +11,26 @@ const lock = require(path.join(root, 'package-lock.json'))
 const [reactVersion, reactDomVersion, reactTypesVersion, reactDomTypesVersion] =
   process.argv.slice(3)
 
+function readmeSnippet(heading, language) {
+  const marker = `${heading}\n`
+  const start = readme.indexOf(marker)
+  assert(start !== -1, `README section not found: ${heading}`)
+  assert(
+    readme.indexOf(marker, start + marker.length) === -1,
+    `README section is ambiguous: ${heading}`
+  )
+  const nextHeading = readme.indexOf('\n##', start + marker.length)
+  const section = readme.slice(
+    start + marker.length,
+    nextHeading === -1 ? undefined : nextHeading
+  )
+  const block = section.match(
+    new RegExp(`\`\`\`${language}\\n([\\s\\S]*?)\\n\`\`\``)
+  )
+  assert(block, `README ${language} example not found in ${heading}`)
+  return block[1]
+}
+
 if (!process.argv[2] || !fs.existsSync(archive)) {
   throw new Error('Pass the packed package archive as the first argument')
 }
@@ -19,11 +39,24 @@ const entries = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' })
   .trim()
   .split(/\r?\n/)
 const entrySet = new Set(entries)
+const readme = execFileSync('tar', ['-xOzf', archive, 'package/README.md'], {
+  encoding: 'utf8'
+})
 
 for (const field of ['main', 'module', 'types']) {
   assert(
     entrySet.has(`package/${pkg[field]}`),
     `Archive is missing ${field}: ${pkg[field]}`
+  )
+}
+
+for (const condition of ['types', 'import', 'require']) {
+  const target = pkg.exports?.['.']?.[condition]
+  assert(
+    typeof target === 'string' &&
+      target.startsWith('./') &&
+      entrySet.has(`package/${target.slice(2)}`),
+    `Archive is missing the package export for ${condition}`
   )
 }
 
@@ -82,7 +115,7 @@ try {
     const { renderToString } = require('react-dom/server')
     const app = React.createElement(
       library.default,
-      null,
+      { preserveActivePage: true, automaticScrolling: false },
       React.createElement('div', null, 'Hydrated consumer')
     )
     assert.strictEqual(library.default, library.FullPage)
@@ -132,18 +165,13 @@ try {
     stdio: 'inherit'
   })
 
-  const esmBundle = path.join(consumer, 'index.modern.mjs')
-  fs.copyFileSync(
-    path.join(consumer, 'node_modules', pkg.name, pkg.module),
-    esmBundle
-  )
   const esmConsumer = path.join(consumer, 'consumer.mjs')
   fs.writeFileSync(
     esmConsumer,
     `
-    import assert from 'assert'
+    import assert from 'node:assert/strict'
     import React from 'react'
-    import FullPage, { FullPage as NamedFullPage } from './index.modern.mjs'
+    import FullPage, { FullPage as NamedFullPage } from '${pkg.name}'
     assert.strictEqual(FullPage, NamedFullPage)
     assert(React.isValidElement(React.createElement(FullPage)))
   `
@@ -153,21 +181,121 @@ try {
     stdio: 'inherit'
   })
 
+  fs.writeFileSync(
+    path.join(consumer, 'index.html'),
+    '<!doctype html><html><body><script type="module" src="/consumer.js"></script></body></html>'
+  )
+  fs.writeFileSync(
+    path.join(consumer, 'readme-quick-start.jsx'),
+    `import React from 'react'\n${readmeSnippet('## Quick start', 'jsx')}\n`
+  )
+  fs.writeFileSync(
+    path.join(consumer, 'consumer.js'),
+    `
+    import React from 'react'
+    import FullPage, { FullPage as NamedFullPage } from '${pkg.name}'
+    import QuickStart from './readme-quick-start.jsx'
+    if (FullPage !== NamedFullPage) {
+      throw new Error('Vite resolved different default and named exports')
+    }
+    if (!React.isValidElement(React.createElement(FullPage))) {
+      throw new Error('Vite resolved an invalid React component')
+    }
+    if (!React.isValidElement(React.createElement(QuickStart))) {
+      throw new Error('README quick start did not export a React component')
+    }
+  `
+  )
+  execFileSync(
+    process.execPath,
+    [path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build'],
+    { cwd: consumer, stdio: 'inherit' }
+  )
+  assert(
+    fs.existsSync(path.join(consumer, 'dist', 'index.html')),
+    'Vite did not produce the browser consumer build'
+  )
+
   const typesConsumer = path.join(consumer, 'consumer.tsx')
   fs.writeFileSync(
     typesConsumer,
     `
     import React from 'react'
     import FullPage, { FullPage as NamedFullPage } from 'react-full-page-scroller'
-    import type { FullPageProps, PageNavItem } from 'react-full-page-scroller'
+    import type {
+      FullPageHandle,
+      FullPageProps,
+      PageChangeEvent,
+      PageIndexChangeHandler,
+      PageNavItem
+    } from 'react-full-page-scroller'
 
-    const pageNav: PageNavItem[] = [{ title: 'Page one' }]
-    const props: FullPageProps = { pageNav }
+    const pageNav: PageNavItem[] = [{ id: 1, title: 'Page one' }]
+    const handle: FullPageHandle = { goToPage: (pageIndex) => pageIndex >= 0 }
+    const onPageIndexChange: PageIndexChangeHandler = (pageIndex, event) => {
+      void pageIndex
+      void event
+    }
+    const changeEvent: PageChangeEvent = {
+      previousIndex: 0,
+      nextIndex: 1,
+      trigger: 'imperative'
+    }
+    const props: FullPageProps = {
+      pageNav,
+      showPageNav: false,
+      showPageIndicators: false,
+      pageNavContainerClassName: 'custom-page-nav',
+      pageNavContainerStyle: { position: 'fixed' },
+      pageIndicatorsContainerClassName: 'custom-page-indicators',
+      pageIndicatorsContainerStyle: { position: 'absolute' },
+      scrollLockDuration: 0,
+      scrollDuration: 0,
+      automaticScrolling: false,
+      pageIndex: 0,
+      onPageIndexChange,
+      onBeforePageChange: () => false,
+      onAfterPageChange: (event) => void event,
+      preservePageChildren: true,
+      preserveActivePage: true,
+      keyboardNavigation: true,
+      keyboardNavigationLabel: 'Sections',
+      accessibleNavigation: true,
+      getPageIndicatorLabel: (pageNumber) => \`Section \${pageNumber}\`,
+      respectReducedMotion: true,
+      realignOnResize: true
+    }
+    // @ts-expect-error Navigation IDs remain numeric in 0.x.
+    const invalidNavItem: PageNavItem = { id: 'one', title: 'Page one' }
     const defaultExport: React.ReactElement | null = FullPage(props)
     const namedExport: React.ReactElement | null = NamedFullPage(props)
+    const refExport: React.ReactElement | null = FullPage({
+      ...props,
+      ref: React.createRef<FullPageHandle>()
+    })
+    void changeEvent
+    void handle
+    void invalidNavItem
     void defaultExport
     void namedExport
+    void refExport
   `
+  )
+  const imperativeExample = path.join(consumer, 'readme-imperative.tsx')
+  fs.writeFileSync(
+    imperativeExample,
+    readmeSnippet('#### Controlled and imperative navigation', 'tsx')
+  )
+  const customNavigationExample = path.join(
+    consumer,
+    'readme-custom-navigation.tsx'
+  )
+  fs.writeFileSync(
+    customNavigationExample,
+    `import FullPage from 'react-full-page-scroller'\n${readmeSnippet(
+      '#### Custom navigation controls',
+      'tsx'
+    )}\n`
   )
   execFileSync(
     path.join(consumer, 'node_modules', '.bin', 'tsc'),
@@ -184,12 +312,16 @@ try {
       'bundler',
       '--module',
       'esnext',
-      typesConsumer
+      typesConsumer,
+      imperativeExample,
+      customNavigationExample
     ],
     { cwd: consumer, stdio: 'inherit' }
   )
 
-  console.log('Verified isolated CommonJS, ESM, and TypeScript consumers')
+  console.log(
+    'Verified package consumers and README examples with Vite and TypeScript'
+  )
 } finally {
   fs.rmSync(consumer, { recursive: true, force: true })
 }

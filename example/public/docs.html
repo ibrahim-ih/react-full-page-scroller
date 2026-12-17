@@ -50,9 +50,11 @@
         clickable page indicators.
       </p>
       <p>
-        <strong>Version status:</strong> This documentation describes version
-        0.2.1, which supports React 18.3.1 and React 19. The older npm release
-        0.1.6 targets React 16. Check the
+        <strong>Version status:</strong> The published npm release is version
+        0.2.1 and supports React 18.3.1 and React 19. The older npm release
+        0.1.6 targets React 16. This GitHub Pages demo previews unreleased
+        options from <code>develop</code>; those options are not available in
+        npm version 0.2.1. Check the
         <a href="https://www.npmjs.com/package/react-full-page-scroller">
           npm package
         </a>
@@ -76,7 +78,10 @@ export default function App() {
         <code>body { margin: 0; }</code>.
       </p>
       <h2>API</h2>
-      <p>All <code>FullPage</code> props are optional:</p>
+      <p>
+        The npm 0.2.1 release supports these optional <code>FullPage</code>
+        props:
+      </p>
       <ul>
         <li><code>children</code>: direct children rendered as pages.</li>
         <li>
@@ -90,21 +95,34 @@ export default function App() {
       </ul>
       <p>
         A navigation item has a required <code>title</code> and optional
-        <code>className</code>, <code>style</code>, and <code>id</code>.
-        Navigation uses the item's array position, not its <code>id</code>.
+        <code>className</code>, <code>style</code>, and deprecated
+        <code>id</code>. The <code>id</code> is retained for compatibility but
+        does not identify a page; navigation uses the item's array position.
       </p>
       <h2>Behavior and accessibility</h2>
       <p>
         Wheel and touch gestures navigate one page at a time. Nested scrollable
-        content can scroll until it reaches its edge. The built-in navigation
-        and indicators currently lack keyboard navigation and ARIA button
-        semantics.
+        content can scroll until it reaches its edge. In npm 0.2.1, the built-in
+        navigation and indicators are clickable elements without keyboard
+        navigation or ARIA button semantics. The development demo previews
+        unreleased <code>keyboardNavigation</code>,
+        <code>accessibleNavigation</code>, and
+        <code>respectReducedMotion</code> options.
       </p>
       <p>
-        For complete options and examples, see the
-        <a href="https://github.com/ibrahim-ih/react-full-page-scroller#readme">
-          project README </a
-        >.
+        For the complete development API and compatibility notes, see the
+        <a
+          href="https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/README.md#api"
+        >
+          README API reference
+        </a>
+        and
+        <a
+          href="https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/docs/compatibility-matrix.md"
+        >
+          tested compatibility matrix
+        </a>
+        .
       </p>
     </main>
   </body>

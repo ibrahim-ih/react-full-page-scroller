@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { FullPage } from 'react-full-page-scroller'
+import { FullPage, type ResponsiveMode } from 'react-full-page-scroller'
 import { dark } from 'react-syntax-highlighter/dist/cjs/styles/prism'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
 import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript'
@@ -7,25 +7,44 @@ import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javasc
 SyntaxHighlighter.registerLanguage('javascript', javascript)
 
 const initialTitles = ['Home', 'Navigation', 'Indicators', 'Code']
+const sectionIds = ['home', 'navigation', 'indicators', 'code']
 
 const App = (): React.ReactElement => {
   const [titles, setTitles] = useState(initialTitles)
   const [navColor, setNavColor] = useState('#263c5a')
+  const [navBackground, setNavBackground] = useState('transparent')
   const [indicatorColor, setIndicatorColor] = useState('#7186a4')
   const [activeColor, setActiveColor] = useState('#d4ff70')
   const [indicatorSize, setIndicatorSize] = useState('10')
   const [indicatorShape, setIndicatorShape] = useState('50%')
+  const [showPageIndicators, setShowPageIndicators] = useState(true)
+  const [indicatorBackground, setIndicatorBackground] = useState('transparent')
+  const [accessibleNavigation, setAccessibleNavigation] = useState(false)
+  const [keyboardNavigation, setKeyboardNavigation] = useState(false)
+  const [respectReducedMotion, setRespectReducedMotion] = useState(false)
+  const [automaticScrolling, setAutomaticScrolling] = useState(true)
+  const [responsiveMode, setResponsiveMode] =
+    useState<ResponsiveMode>('fullpage')
+  const [syncHash, setSyncHash] = useState(false)
+  const [scrollDuration, setScrollDuration] = useState('default')
   const [copyStatus, setCopyStatus] = useState('')
 
   const nav = titles.map((title, index) => ({
     id: index + 1,
-    title,
+    title: accessibleNavigation && !title.trim() ? '' : title,
     className: 'demo-nav-button',
     style: { backgroundColor: navColor }
   }))
+  const pageNavContainerStyle: React.CSSProperties | undefined =
+    navBackground === 'transparent'
+      ? undefined
+      : { backgroundColor: navBackground, padding: '4px', borderRadius: '8px' }
+  const size = accessibleNavigation
+    ? Math.max(24, Number(indicatorSize))
+    : Number(indicatorSize)
   const indicatorStyle: React.CSSProperties = {
-    height: `${indicatorSize}px`,
-    width: `${indicatorSize}px`,
+    height: `${size}px`,
+    width: `${size}px`,
     margin: '10px',
     borderRadius: indicatorShape,
     backgroundColor: indicatorColor,
@@ -33,23 +52,58 @@ const App = (): React.ReactElement => {
     transition: 'width 250ms ease, background-color 250ms ease'
   }
   const indicatorStyleActive: React.CSSProperties = {
-    width: `${Number(indicatorSize) * 2}px`,
+    width: `${size * 2}px`,
     backgroundColor: activeColor
   }
+  const pageIndicatorsContainerStyle: React.CSSProperties | undefined =
+    indicatorBackground === 'transparent'
+      ? undefined
+      : {
+          left: '18px',
+          width: '48px',
+          borderRadius: '24px',
+          backgroundColor: indicatorBackground,
+          margin: '12px'
+        }
+  const pageIndicatorsContainerClassName =
+    pageIndicatorsContainerStyle !== undefined
+      ? 'demo-indicator-container'
+      : undefined
+  const interactionProps = [
+    accessibleNavigation && '      accessibleNavigation',
+    keyboardNavigation && '      keyboardNavigation',
+    respectReducedMotion && '      respectReducedMotion',
+    syncHash && '      syncHash',
+    !showPageIndicators && '      showPageIndicators={false}',
+    pageIndicatorsContainerStyle &&
+      '      pageIndicatorsContainerStyle={pageIndicatorsContainerStyle}',
+    pageIndicatorsContainerClassName &&
+      '      pageIndicatorsContainerClassName={pageIndicatorsContainerClassName}',
+    scrollDuration !== 'default' && `      scrollDuration={${scrollDuration}}`,
+    responsiveMode !== 'fullpage' && `      responsiveMode="${responsiveMode}"`,
+    !automaticScrolling && '      automaticScrolling={false}'
+  ]
+    .filter(Boolean)
+    .join('\n')
   const codeString = `import { FullPage } from 'react-full-page-scroller'
 
 const pageNav = ${JSON.stringify(nav, null, 2)}
+${pageNavContainerStyle ? `const pageNavContainerStyle = ${JSON.stringify(pageNavContainerStyle, null, 2)}\n` : ''}
+const sectionIds = ${JSON.stringify(sectionIds, null, 2)}
 
 const indicatorStyle = ${JSON.stringify(indicatorStyle, null, 2)}
 
 const indicatorStyleActive = ${JSON.stringify(indicatorStyleActive, null, 2)}
+${pageIndicatorsContainerStyle ? `const pageIndicatorsContainerStyle = ${JSON.stringify(pageIndicatorsContainerStyle, null, 2)}\n` : ''}
+${pageIndicatorsContainerClassName ? `const pageIndicatorsContainerClassName = ${JSON.stringify(pageIndicatorsContainerClassName)}\n` : ''}
 
 export default function App() {
   return (
     <FullPage
       pageNav={pageNav}
+${pageNavContainerStyle ? '      pageNavContainerStyle={pageNavContainerStyle}\n' : ''}      sectionIds={sectionIds}
       indicatorStyle={indicatorStyle}
-      indicatorStyleActive={indicatorStyleActive}
+      indicatorStyleActive={indicatorStyleActive}${interactionProps ? `\n${interactionProps}` : ''}
     >
       <div>Page 1</div>
       <div>Page 2</div>
@@ -60,18 +114,28 @@ export default function App() {
 }
 
 /* Add this CSS to your stylesheet:
+body {
+  margin: 0;
+}
 .page-nav {
   position: fixed;
+  z-index: 20;
   right: 24px;
   bottom: 20px;
   display: flex;
+  max-width: calc(100% - 48px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
 }
 .demo-nav-button {
+  box-sizing: border-box;
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: 6px;
   color: white;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 */`
 
@@ -80,10 +144,20 @@ export default function App() {
   }, [
     titles,
     navColor,
+    navBackground,
     indicatorColor,
     activeColor,
     indicatorSize,
-    indicatorShape
+    indicatorShape,
+    showPageIndicators,
+    indicatorBackground,
+    accessibleNavigation,
+    keyboardNavigation,
+    respectReducedMotion,
+    automaticScrolling,
+    responsiveMode,
+    syncHash,
+    scrollDuration
   ])
 
   const updateTitle = (index: number, title: string): void => {
@@ -102,11 +176,25 @@ export default function App() {
   }
 
   return (
-    <div className='demo'>
+    <div className={accessibleNavigation ? 'demo demo-accessible' : 'demo'}>
       <FullPage
         pageNav={nav}
+        pageNavContainerStyle={pageNavContainerStyle}
+        sectionIds={sectionIds}
+        syncHash={syncHash}
         indicatorStyle={indicatorStyle}
         indicatorStyleActive={indicatorStyleActive}
+        showPageIndicators={showPageIndicators}
+        pageIndicatorsContainerStyle={pageIndicatorsContainerStyle}
+        pageIndicatorsContainerClassName={pageIndicatorsContainerClassName}
+        accessibleNavigation={accessibleNavigation}
+        keyboardNavigation={keyboardNavigation}
+        respectReducedMotion={respectReducedMotion}
+        scrollDuration={
+          scrollDuration === 'default' ? undefined : Number(scrollDuration)
+        }
+        automaticScrolling={automaticScrolling}
+        responsiveMode={responsiveMode}
       >
         <div className='demo-page page-home'>
           <main className='page-content hero'>
@@ -127,8 +215,8 @@ export default function App() {
                 <span>$</span> npm install react-full-page-scroller@^0.2.1
               </div>
               <p className='version-note'>
-                This demo showcases version 0.2.1. Check npm for its
-                availability before installing.
+                This development demo includes unreleased options that are not
+                available in version 0.2.1. Check npm before installing.
               </p>
               <a className='github-link' href='./docs.html'>
                 Read the documentation
@@ -184,6 +272,52 @@ export default function App() {
                 <span>className</span>
                 <span>style</span>
               </div>
+              <details className='nested-demo'>
+                <summary>Try nested scrolling</summary>
+                <p>
+                  Scroll inside this box. At its edge, scrolling can continue in
+                  the surrounding page or navigate to another section.
+                </p>
+                <div
+                  className='nested-demo-content'
+                  role='region'
+                  aria-label='Nested scrolling example'
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (
+                      event.altKey ||
+                      event.ctrlKey ||
+                      event.metaKey ||
+                      event.shiftKey
+                    ) {
+                      return
+                    }
+                    const delta =
+                      event.key === 'ArrowDown'
+                        ? 40
+                        : event.key === 'ArrowUp'
+                          ? -40
+                          : 0
+                    const region = event.currentTarget
+                    if (
+                      (delta > 0 &&
+                        region.scrollTop + region.clientHeight <
+                          region.scrollHeight - 1) ||
+                      (delta < 0 && region.scrollTop > 0)
+                    ) {
+                      event.preventDefault()
+                      region.scrollTop += delta
+                    }
+                  }}
+                >
+                  <p>One section can contain its own scrollable content.</p>
+                  <p>Wheel, touch, or use the arrow keys inside this box.</p>
+                  <p>The rest of the page stays in place while it scrolls.</p>
+                  <p>
+                    Keep scrolling at the edge to continue through the page.
+                  </p>
+                </div>
+              </details>
             </div>
             <div className='control-card'>
               <div className='card-heading'>
@@ -214,8 +348,25 @@ export default function App() {
                   onChange={(event) => setNavColor(event.target.value)}
                 />
               </label>
+              <label className='select-field'>
+                <span>Navigation background (unreleased)</span>
+                <select
+                  value={navBackground}
+                  onChange={(event) => setNavBackground(event.target.value)}
+                >
+                  <option value='transparent'>None</option>
+                  <option value='#ffffff'>Light</option>
+                  <option value='#101e31'>Dark</option>
+                </select>
+              </label>
               <p className='card-note'>
-                An empty title hides its navigation button.
+                Navigation background uses the unreleased{' '}
+                <code>pageNavContainerStyle</code> prop, unavailable in npm
+                version 0.2.1.
+              </p>
+              <p className='card-note'>
+                An empty title hides its navigation button. In accessible mode,
+                whitespace-only titles are also hidden.
               </p>
             </div>
           </section>
@@ -284,6 +435,118 @@ export default function App() {
                   <option value='0'>Square</option>
                 </select>
               </label>
+              <label className='select-field'>
+                <span>Indicator background (unreleased)</span>
+                <select
+                  value={indicatorBackground}
+                  onChange={(event) =>
+                    setIndicatorBackground(event.target.value)
+                  }
+                >
+                  <option value='transparent'>None</option>
+                  <option value='#ffffff'>Light</option>
+                  <option value='#101e31'>Dark</option>
+                </select>
+              </label>
+              <details className='interaction-details'>
+                <summary>Interaction options (unreleased)</summary>
+                <p>
+                  These options are not in npm version 0.2.1. Accessible mode
+                  uses indicators at least 24px wide and high.
+                </p>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={showPageIndicators}
+                    onChange={(event) =>
+                      setShowPageIndicators(event.target.checked)
+                    }
+                  />
+                  Show page indicators (showPageIndicators)
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={accessibleNavigation}
+                    onChange={(event) =>
+                      setAccessibleNavigation(event.target.checked)
+                    }
+                  />
+                  Accessible navigation
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={keyboardNavigation}
+                    onChange={(event) =>
+                      setKeyboardNavigation(event.target.checked)
+                    }
+                  />
+                  Keyboard navigation
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={respectReducedMotion}
+                    onChange={(event) =>
+                      setRespectReducedMotion(event.target.checked)
+                    }
+                  />
+                  Respect reduced motion
+                </label>
+                <label className='select-field'>
+                  <span>Transition duration</span>
+                  <select
+                    aria-label='Transition duration'
+                    value={scrollDuration}
+                    onChange={(event) => setScrollDuration(event.target.value)}
+                  >
+                    <option value='default'>Browser default</option>
+                    <option value='0'>Instant</option>
+                    <option value='300'>300 ms</option>
+                    <option value='600'>600 ms</option>
+                  </select>
+                </label>
+                <label className='select-field'>
+                  <span>Responsive layout</span>
+                  <select
+                    value={responsiveMode}
+                    onChange={(event) => {
+                      const mode = event.target.value
+                      if (
+                        mode !== 'fullpage' &&
+                        mode !== 'flow' &&
+                        mode !== 'breakpoint'
+                      ) {
+                        throw new Error(`Unknown responsive layout: ${mode}`)
+                      }
+                      setResponsiveMode(mode)
+                    }}
+                  >
+                    <option value='fullpage'>Full page</option>
+                    <option value='flow'>Normal flow</option>
+                    <option value='breakpoint'>Flow at 768px or less</option>
+                  </select>
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={automaticScrolling}
+                    onChange={(event) =>
+                      setAutomaticScrolling(event.target.checked)
+                    }
+                  />
+                  Automatic wheel and touch navigation
+                </label>
+                <label>
+                  <input
+                    type='checkbox'
+                    checked={syncHash}
+                    onChange={(event) => setSyncHash(event.target.checked)}
+                  />
+                  Sync page to browser history
+                </label>
+              </details>
             </div>
           </section>
         </div>
@@ -301,6 +564,16 @@ export default function App() {
               <p>
                 Your settings are ready to copy, including navigation CSS to
                 adapt to your project.
+              </p>
+              <p>
+                This code uses unreleased options unavailable in npm version
+                0.2.1, including <code>sectionIds</code>.
+              </p>
+              <p className='controlled-example-link'>
+                <a href='?example=controlled'>
+                  Try the controlled state example (unreleased)
+                </a>{' '}
+                It also demonstrates custom page components.
               </p>
               <button className='copy-button' type='button' onClick={copyCode}>
                 Copy code <span aria-hidden='true'>↗</span>
@@ -327,8 +600,8 @@ export default function App() {
                   <dd>Optional CSS class and inline styles for each button.</dd>
                   <dt>pageNav[].id</dt>
                   <dd>
-                    Optional number accepted by the type; navigation currently
-                    uses array position, not this ID.
+                    Deprecated optional number; navigation uses array position,
+                    not this ID.
                   </dd>
                   <dt>indicatorStyle</dt>
                   <dd>
@@ -338,6 +611,36 @@ export default function App() {
                   <dd>
                     Optional React CSS properties merged over the active
                     indicator&apos;s base style.
+                  </dd>
+                  <dt>Unreleased options</dt>
+                  <dd>
+                    <code>scrollLockDuration</code>, <code>scrollDuration</code>
+                    , <code>automaticScrolling</code>,{' '}
+                    <code>preservePageChildren</code>,{' '}
+                    <code>preserveActivePage</code>,{' '}
+                    <code>keyboardNavigation</code>,{' '}
+                    <code>keyboardNavigationLabel</code>,{' '}
+                    <code>sectionIds</code>, <code>syncHash</code>,{' '}
+                    <code>showPageNav</code>, <code>showPageIndicators</code>,{' '}
+                    <code>pageNavContainerClassName</code>,{' '}
+                    <code>pageNavContainerStyle</code>,{' '}
+                    <code>pageIndicatorsContainerClassName</code>,{' '}
+                    <code>pageIndicatorsContainerStyle</code>,{' '}
+                    <code>responsiveMode</code>,{' '}
+                    <code>responsiveBreakpoint</code>, <code>pageIndex</code>,{' '}
+                    <code>initialPageIndex</code>,{' '}
+                    <code>onPageIndexChange</code>,{' '}
+                    <code>onBeforePageChange</code>,{' '}
+                    <code>onAfterPageChange</code>,{' '}
+                    <code>accessibleNavigation</code>,{' '}
+                    <code>getPageIndicatorLabel</code>,{' '}
+                    <code>respectReducedMotion</code> and{' '}
+                    <code>realignOnResize</code> are not in version 0.2.1. See
+                    the{' '}
+                    <a href='https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/README.md#api'>
+                      README API reference
+                    </a>{' '}
+                    for their behavior and defaults.
                   </dd>
                 </dl>
                 <p>

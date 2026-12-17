@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keyboard navigation test fixture</title>
+    <style>
+      body {
+        margin: 0;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .page-nav {
+        position: fixed;
+        right: 0;
+        top: 0;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 class="visually-hidden">Keyboard navigation test</h1>
+      <button id="outside">Outside control</button>
+      <div id="root"></div>
+    </main>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import FullPage from '/src/index.tsx'
+
+      const options = new URLSearchParams(location.search)
+      const accessibleNavigation = options.has('accessible')
+      if (options.has('smooth')) {
+        document.documentElement.style.scrollBehavior = 'smooth'
+      }
+      const nested = React.createElement(
+        'div',
+        {
+          tabIndex: 0,
+          'aria-label': 'Nested content',
+          style: { overflowY: 'auto', height: '100px' }
+        },
+        React.createElement('div', { style: { height: '500px' } }, 'Scrollable')
+      )
+      createRoot(document.getElementById('root')).render(
+        React.createElement(
+          FullPage,
+          {
+            keyboardNavigation: !options.has('legacy'),
+            automaticScrolling: !options.has('native'),
+            keyboardNavigationLabel: 'Sections',
+            preservePageChildren: true,
+            accessibleNavigation,
+            respectReducedMotion: options.has('respectMotion'),
+            realignOnResize: options.has('realign'),
+            getPageIndicatorLabel: (page) => `Page ${page}`,
+            pageNav: accessibleNavigation
+              ? [{ title: 'First section' }, { title: 'Second section' }]
+              : undefined,
+            scrollLockDuration: 150,
+            indicatorStyle: accessibleNavigation
+              ? undefined
+              : { width: '8px', height: '8px', backgroundColor: 'black' },
+            indicatorStyleActive: accessibleNavigation
+              ? undefined
+              : { backgroundColor: 'red' }
+          },
+          React.createElement('div', { key: 'first' }, 'First', nested),
+          React.createElement('div', { key: 'second' }, 'Second'),
+          React.createElement('div', { key: 'third' }, 'Third')
+        )
+      )
+    </script>
+  </body>
+</html>

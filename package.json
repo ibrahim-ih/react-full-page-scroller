@@ -1,6 +1,6 @@
 {
   "name": "react-full-page-scroller",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Full-page scrolling for React with navigation and customizable indicators",
   "author": "Ibrahim Haouari",
   "license": "MIT",
@@ -10,8 +10,15 @@
   "homepage": "https://ibrahim-ih.github.io/react-full-page-scroller/",
   "repository": "https://github.com/ibrahim-ih/react-full-page-scroller.git",
   "main": "dist/index.js",
-  "module": "dist/index.modern.js",
+  "module": "dist/index.modern.mjs",
   "types": "dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.modern.mjs",
+      "require": "./dist/index.js"
+    }
+  },
   "source": "src/index.tsx",
   "devEngines": {
     "runtime": {
@@ -39,6 +46,7 @@
     "test:unit": "jest --selectProjects library --watchAll=false",
     "e2e:build": "npm run build && npm run build --prefix example",
     "test:e2e": "playwright test",
+    "test:e2e:next": "playwright test --config playwright.next.config.ts",
     "test:e2e:headed": "playwright test --headed",
     "test:watch": "jest --selectProjects library --watch",
     "jest": "jest --selectProjects library",
@@ -66,6 +74,7 @@
     }
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@babel/core": "^8.1.0",
     "@babel/preset-env": "^8.0.7",
     "@babel/preset-react": "^8.0.1",
@@ -104,7 +113,7 @@
   },
   "files": [
     "dist/index.js",
-    "dist/index.modern.js",
+    "dist/index.modern.mjs",
     "dist/types"
   ],
   "keywords": [

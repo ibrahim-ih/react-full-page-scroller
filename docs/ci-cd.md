@@ -3,9 +3,10 @@
 ## Repository findings
 
 The Git history establishes `feature/*` branches merging into `develop`, then
-`release/*` branches merging into `master`. `master` is the remote default branch,
-not the integration branch. Existing release tags use bare versions such as
-`0.1.6`. There is no `main` branch.
+`release/*` branches merging into `master`. `develop` is the remote default
+branch and integration branch; `master` is the production release branch.
+Existing release tags use bare versions such as `0.1.6`. There is no `main`
+branch.
 
 Before this change:
 
@@ -27,9 +28,12 @@ Before this change:
 
 ## Architecture
 
-The library uses Vite library mode for `dist/index.js` and
-`dist/index.modern.js`, with `tsc` emitting declarations. The demo uses Vite
-with React deduplication and installs a packed local `file:..` library copy;
+The library uses Vite library mode for CommonJS `dist/index.js` and ESM
+`dist/index.modern.mjs`, with `tsc` emitting declarations. Conditional package
+exports route native Node imports to the `.mjs` entry and `require` to the CJS
+entry; the top-level `main`, `module`, and `types` fields remain available for
+older tools. The demo uses Vite with React deduplication and installs a packed
+local `file:..` library copy;
 its `install-links` setting keeps the library's development dependencies out of
 the demo tree. The library keeps Vite's widely available browser baseline, and
 the demo derives its JavaScript and CSS targets from its existing browserslist.
@@ -45,6 +49,7 @@ Detect changes
   +-- Build library and verify demo:
       library build -> locked demo install -> demo typecheck -> demo Jest project
       -> demo build -> Playwright e2e on the built demo
+      -> Next.js App Router build and hydration/navigation e2e
       -> verify/package library -> upload artifacts
 All selected jobs -> CI checks (stable required merge gate)
 ```
@@ -61,29 +66,169 @@ CI itself never publishes a package, pushes `gh-pages`, or changes Pages
 settings. Publishing a stable GitHub release triggers the separate npm workflow
 after full verification; prereleases and manual CI runs do not publish.
 
+## ESM size budget
+
+The package build keeps React and React DOM external. CI extracts the ESM entry
+from the exact `npm pack` archive and requires its `gzip -n -9` size to be at
+most **6,912 bytes**. The allowance was raised from 5,888 bytes for the
+optional section deep-link and browser-history support; the current packed
+bundle measures 6,802 bytes on macOS ARM64 with Apple gzip 475. The baseline at
+commit `b3f0f7e` was 2,324 bytes. This measures the ESM bundle only, not React
+or the full npm archive.
+
+Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
+originally proposed a 5,120-byte ceiling. The current bundle is 1,682 bytes
+above that target, so the package remains over the proposed budget; do not
+silently extend the release budget or claim the target has been met. A focused
+optimization or an explicit maintainer trade-off is required before treating
+the 5,120-byte target as superseded.
+
+To check a local build and archive:
+
+```bash
+npm run build
+archive="$(npm pack --ignore-scripts)"
+bash .github/scripts/check-esm-size.sh "$archive"
+tar -xOzf "$archive" package/dist/index.modern.mjs | gzip -n -9 | wc -c
+```
+
+The script fails if the archive or ESM entry is missing, the package points to
+a different ESM entry, or the compressed size exceeds the budget. A change to
+the module entry or budget requires an explicit review.
+
+## Packed package consumers
+
+The package consumer check installs the exact `npm pack` archive into an
+isolated temporary project and verifies CommonJS `require`, native Node ESM
+imports by package name, TypeScript declarations, and a Vite production build.
+The native ESM check uses the package's conditional `import` export directly;
+it does not copy or rename the bundle. This tests the real package metadata and
+resolution paths with React 18 and 19.
+
+The same check extracts the packed README's quick start and builds it with Vite
+against the archive. It also typechecks that README's imperative-navigation
+and custom navigation examples against the packed declarations. The custom
+navigation excerpt receives its `FullPage` import as surrounding context.
+
+## Performance characterization
+
+`e2e/performance.spec.ts` records navigation timing, first-scroll response for
+repeated page-wheel input, a long scrollable page, and touch response in
+Chromium. It runs against the production demo in Chromium, Firefox, and WebKit
+at a fixed 1280x720 viewport and device scale factor 1, and attaches raw samples
+with median and p95 summaries to the Playwright report. These are
+characterization measurements, not pass/fail latency targets or claims that one
+browser is faster than another. Compare results only across runs with the same
+CI image and browser versions. Cross-library comparisons remain a follow-up
+task; the lifecycle and layout evidence below is limited to source review, unit
+coverage, and one Chromium trace.
+
+Reference results from [GitHub Actions run `49305907903`](https://github.com/ibrahim-ih/react-full-page-scroller/actions/runs/49305907903)
+(Linux, Node 26.15.0, 1280x720 viewport, device scale factor 1):
+
+| Browser (version, scale)     | DCL / load / FCP (ms) | Page wheel median / p95 (ms) | Long-page wheel median / p95 (ms) | Touch median / p95 (ms) |
+| ---------------------------- | --------------------: | ---------------------------: | --------------------------------: | ----------------------: |
+| Chromium (160.0.8195.19, 1x) |          76 / 76 / 56 |                    0.6 / 1.4 |                         17 / 20.3 |             32.8 / 33.1 |
+| Firefox (162.0, 1x)          |         70 / 115 / 48 |                       0 / 15 |                           25 / 30 |            Not measured |
+| WebKit (27.2, 1x)            |          65 / 66 / 26 |                      16 / 19 |                           16 / 16 |            Not measured |
+
+This single run contains 18 page-wheel samples, three long-page samples per
+engine, and three Chromium touch samples. Treat the results as an initial
+reference only: the sample counts are small and no latency threshold is
+enforced.
+
+## Comparison boundaries
+
+Package versions and licenses below were checked against npm metadata and the
+projects' official documentation on 2026-12-14. This is a feature and licensing
+comparison only; no timing results from the other packages are claimed.
+
+| Library                                                                          | Version and license | Scope relevant to comparison                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [react-full-page-scroller](../package.json)                                      | 0.2.1, MIT          | React full-page vertical scroller; React is a peer dependency and the package has no direct production dependencies.                                                                                                                                              |
+| [fullPage.js](https://www.npmjs.com/package/fullpage.js/v/4.0.41)                | 4.0.41, GPL-3.0     | Framework-independent full-page sections, horizontal slides, anchors, and extensions ([official docs](https://github.com/alvarotrigo/fullPage.js#introduction)); its license is a material difference for downstream use.                                         |
+| [react-page-scroller](https://www.npmjs.com/package/react-page-scroller/v/3.0.1) | 3.0.1, MIT          | React page component with wheel, touch, keyboard, page callbacks, and a configurable animation timer ([official README](https://github.com/vikliegostaiev/react-page-scroller#properties)); its published package lists `babel-polyfill` as a runtime dependency. |
+| [Swiper](https://www.npmjs.com/package/swiper/v/14.5.0)                          | 14.5.0, MIT         | General-purpose slider with a React wrapper and optional vertical, mousewheel, keyboard, history, and touch features ([React docs](https://swiperjs.com/react)); it is not a full-page scroller API by default.                                                   |
+
+A future like-for-like run should use four content-only, viewport-height
+vertical panels; 1280x720 at device scale factor 1; the same browser builds;
+wheel, touch, and keyboard transitions; and a 1000ms transition setting where
+each API permits it. Exclude horizontal slides, effects, autoplay, and optional
+extensions/modules. Exercise nested long content separately because support
+and configuration differ. The current CI run measures only this package; the
+other packages have not been installed or benchmarked, so cross-library
+performance comparison remains open.
+
+## Lifecycle and layout review
+
+`PageScroller` registers seven window listeners on mount and adds `hashchange`
+and `popstate` only when their options require them. Unmount removes those
+listeners, clears the scroll-lock timeout, and cancels an active animation
+frame. The focused lifecycle test checks all nine listeners and the pending
+timeout; scroll-duration tests cover animation-frame cancellation.
+
+The scroll handler exits while a scripted animation frame is active. Geometry
+reads otherwise occur when measuring page height, resolving a target page, or
+updating scroll position. They are not cached because responsive mode and
+dynamic children can change page geometry.
+
+The performance suite separately records Chromium `devtools.timeline` trace
+events for six page-wheel transitions and three wheel inputs over a nested
+300-paragraph page. In [GitHub Actions run `49315966257`](https://github.com/ibrahim-ih/react-full-page-scroller/actions/runs/49315966257)
+(Linux, Node 26.15.0, Chromium 160.0.8195.19, 1280x720, DPR 1), the page-wheel
+sequence recorded 107 `Layout` events with 9.510 ms cumulative duration and
+114 `UpdateLayoutTree`/`RecalculateStyles` events with 8.838 ms cumulative
+duration. The nested-page sequence recorded no events with those names. These
+are counts and summed trace-event durations from one run, not wall-clock totals
+or a heap-retention measurement; a zero event count does not prove that no
+geometry reads occur. The trace is Chromium-specific and is not a cross-browser
+comparison or a latency threshold.
+
+The current packed ESM entry measures 6,648 bytes gzip in the recorded macOS
+ARM64 environment, 1,528 bytes above the proposed 5,120-byte target. The
+6,912-byte CI guard remains unchanged; reducing the bundle or revising that
+budget needs a separately reviewed compatibility trade-off.
+
 ## End-to-end tests
 
 `e2e/demo.spec.ts` drives the production demo (`example/build`, served by
-`e2e/serve-demo.js`) in a real Chromium browser with Playwright. It covers page
+`e2e/serve-demo.js`) in Chromium, Firefox and WebKit with Playwright. It covers page
 layout, nav buttons, mouse-wheel paging in both directions, first/last page
 boundaries, the one-second scroll lock, and absence of console errors. The
-config (`playwright.config.ts`) fixes browser, 1280x720 viewport, a single
-worker, no retries and a local static server, so humans, agents and CI get the
-same result. The CI `build` job runs it after the demo build and uploads
+touch-gesture cases use Chromium's CDP and are skipped in Firefox and WebKit.
+The focused `e2e/keyboard-navigation.spec.ts` suite runs against source in
+all three engines to exercise keyboard, reduced motion and resize.
+The config (`playwright.config.ts`) fixes a 1280x720 viewport, a single
+worker, no retries and a local static server. These desktop-engine tests do
+not replace checks on real iOS or Android devices. The CI `build` job runs
+them after the demo build and uploads
 `e2e-report-<run_id>-<run_attempt>` (HTML report, traces, failure screenshots).
+See the [tested compatibility matrix](compatibility-matrix.md) for exact
+automated coverage and outstanding device and screen-reader checks.
+
+The separate `example/next-app-router` fixture keeps its route as a Server
+Component and places the scroller behind a client boundary. Its production
+build and Chromium test verify the initial server response, hydration without
+browser errors, and navigation after hydration. See the [Next.js example](../example/next-app-router/README.md)
+for the client boundary pattern and supported test versions.
 
 ```bash
 npm ci
-npx playwright install chromium   # once
+npx playwright install chromium firefox webkit  # once
 npm run build
 npm ci --prefix example --ignore-scripts  # refresh the packed local library
 npm run build --prefix example    # production demo build
 npm run test:e2e                  # headless; test:e2e:headed to watch
+npm ci --prefix example/next-app-router --ignore-scripts
+npm run build --prefix example/next-app-router
+npm run test:e2e:next
 ```
 
-If the browser download is unavailable, use an installed Chrome with
-`E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. e2e is not part of `npm test`
-because it needs a browser; run it for any change to library or demo behavior.
+If the Chromium download is unavailable, use an installed Chrome with
+`E2E_BROWSER_CHANNEL=chrome npm run test:e2e`; Firefox and WebKit are still
+required for the full suite. For Chromium alone, add `-- --project=chromium`.
+E2E is not part of `npm test` because it needs browsers; run it for any change
+to library or demo behavior.
 
 ## Triggers and expected scenarios
 
@@ -116,9 +261,9 @@ PR could leave a required check pending forever. Feature pushes are excluded
 while PR and post-merge checks remain distinct and necessary. Tag pushes do not trigger CI. Non-PR concurrency groups include the run ID
 so GitHub cannot replace an older pending integration/release run in the group.
 
-Release/manual triggers and Dependabot configuration become fully available
-when this configuration reaches the default branch (`master`) through the normal
-release flow; merging into `develop` does not change the default branch.
+Workflows and Dependabot configuration are available from the current default
+branch (`develop`). Merging into `develop` runs integration CI; npm publication
+and GitHub Pages deployment remain separate actions.
 
 ## Installation, caching, and versions
 
@@ -232,6 +377,34 @@ deployment environment, or retaining branch-based deployment with an appropriate
 credential.
 
 ### npm release
+
+#### Release Go/No-Go checklist
+
+Record the decision for the exact candidate commit; do not infer approval from
+a passing CI run. Every item needs an owner and an outcome:
+
+- [ ] The release scope, SemVer version, consumer migration impact and release
+      notes are reviewed.
+- [ ] `package.json`, `package-lock.json`, license, package exports, declarations,
+      README and compatibility documents describe the candidate exactly.
+- [ ] Full CI passes on the candidate commit, including library, demo, package
+      consumer, Next.js, browser and keyboard/accessibility checks.
+- [ ] Known defects and unresolved real-device or screen-reader limitations are
+      listed, including which combinations were not tested.
+- [ ] The ESM bundle and performance evidence are measured for the candidate.
+      A remaining budget miss requires an explicit maintainer trade-off, not a silent
+      limit increase.
+- [ ] A `release/<version>` branch is reviewed and promoted to `master`; the
+      exact tag matches the bare package version and is not an inferred prerelease.
+- [ ] npm trusted publishing and provenance are verified for the exact workflow
+      and artifact.
+- [ ] GitHub release approval, npm publication approval and GitHub Pages
+      deployment approval are recorded separately. CI must not substitute for
+      maintainer authorization.
+
+An unanswered, failed or unavailable check is `NO-GO`. If the candidate is
+approved, repeat the exact evidence after merges or release-fix commits; do not
+reuse CI results from an older commit.
 
 The package publishes to the public npm registry through
 `.github/workflows/publish-npm.yml` using

@@ -5,13 +5,12 @@ Build full-screen, section-by-section scrolling experiences with React.
 [![npm version](https://img.shields.io/npm/v/react-full-page-scroller)](https://www.npmjs.com/package/react-full-page-scroller)
 [![CI](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ibrahim-ih/react-full-page-scroller/actions/workflows/ci.yml)
 
-[Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
+[Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Compatibility](docs/compatibility-matrix.md) · [Next.js App Router example](example/next-app-router/README.md) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
-> **Version status:** This README describes version 0.2.1. Check
-> [npm](https://www.npmjs.com/package/react-full-page-scroller) for its
-> availability before installing. The older 0.1.6 release targets React 16 and
-> does not include the TypeScript declarations or React 18/19 support described
-> below. The deployed demo may differ from this version.
+> **Version status:** This README describes the candidate 0.3.0 release.
+> Version 0.2.1 remains available on npm and has a smaller API surface.
+> The older 0.1.6 release targets React 16 and does not include the TypeScript
+> declarations or React 18/19 support described below.
 
 ## Features
 
@@ -19,18 +18,19 @@ Build full-screen, section-by-section scrolling experiences with React.
 - Navigate one page at a time with the mouse wheel or touch gestures.
 - Add page navigation and customize its labels and styles.
 - Show clickable page indicators with separate active and inactive styles.
+- Hide or position built-in controls and synchronize custom controls.
 - Scroll nested content normally until it reaches its edge.
 - Use the included TypeScript declarations.
 
 ## Installation
 
-Once version 0.2.1 is published, install it with:
+Install 0.3.0 with:
 
 ```bash
-npm install react-full-page-scroller@^0.2.1
+npm install react-full-page-scroller@^0.3.0
 ```
 
-Version 0.2.1 declares React `^18.3.1 || ^19.0.0` as a peer dependency.
+Version 0.3.0 declares React `^18.3.1 || ^19.0.0` as a peer dependency.
 
 ## Quick start
 
@@ -98,27 +98,29 @@ const pageNav = [
   { title: 'Contact', className: 'nav-button', style: { color: '#2563eb' } }
 ]
 
-// Pass pageNav={pageNav} to the FullPage component in the example above.
+<FullPage
+  pageNav={pageNav}
+  pageNavContainerClassName='page-nav'
+  pageNavContainerStyle={{
+    position: 'fixed',
+    right: '1rem',
+    bottom: '1rem',
+    zIndex: 1,
+    display: 'flex',
+    gap: '0.5rem'
+  }}
+>
+  {/* One page per child */}
+</FullPage>
 ```
 
-The library does not provide a navigation stylesheet. For example:
-
-```css
-.page-nav {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 1;
-  display: flex;
-  gap: 0.5rem;
-}
-
-.nav-button {
-  padding: 0.5rem 1rem;
-  background: white;
-  cursor: pointer;
-}
-```
+The container class and style props position the built-in navigation without
+relying on internal selectors. `pageNav` item `className` and `style` continue
+to customize each control. Use `pageIndicatorsContainerClassName` and
+`pageIndicatorsContainerStyle` for the indicator wrapper, and
+`indicatorStyle`/`indicatorStyleActive` for individual indicators.
+Without custom indicator styles, dots are 8-by-8 pixels and the active dot is
+20 pixels wide.
 
 ## API
 
@@ -126,36 +128,477 @@ The library does not provide a navigation stylesheet. For example:
 
 All props are optional.
 
-| Prop                   | Type                    | Description                                                                                            |
-| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `children`             | `ReactNode`             | Each direct child becomes a page.                                                                      |
-| `pageNav`              | `PageNavItem[] \| null` | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
-| `indicatorStyle`       | `CSSProperties`         | Base inline styles applied to each page indicator.                                                     |
-| `indicatorStyleActive` | `CSSProperties`         | Inline styles merged over `indicatorStyle` for the active page.                                        |
+| Prop                               | Type                             | Description                                                                                              |
+| ---------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `children`                         | `ReactNode`                      | Each direct child becomes a page.                                                                        |
+| `pageNav`                          | `PageNavItem[] \| null`          | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar.   |
+| `sectionIds`                       | `string[]`                       | **Unreleased.** Unique HTML ID for each page, in the same order as `children`; enables deep links.       |
+| `syncHash`                         | `boolean`                        | **Unreleased.** Write page changes to browser history; defaults to `false` and requires `sectionIds`.    |
+| `showPageNav`                      | `boolean`                        | **Unreleased.** Show the built-in navigation bar; defaults to `true`.                                    |
+| `showPageIndicators`               | `boolean`                        | **Unreleased.** Show the built-in page indicators; defaults to `true`.                                   |
+| `pageNavContainerClassName`        | `string`                         | **Unreleased.** Class applied to the built-in navigation container.                                      |
+| `pageNavContainerStyle`            | `CSSProperties`                  | **Unreleased.** Inline styles for the built-in navigation container.                                     |
+| `pageIndicatorsContainerClassName` | `string`                         | **Unreleased.** Class applied to the built-in indicator container.                                       |
+| `pageIndicatorsContainerStyle`     | `CSSProperties`                  | **Unreleased.** Inline styles for the built-in indicator container.                                      |
+| `indicatorStyle`                   | `CSSProperties`                  | Base inline styles applied to each page indicator.                                                       |
+| `indicatorStyleActive`             | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                          |
+| `scrollLockDuration`               | `number`                         | **Unreleased.** Lock duration in milliseconds; defaults to `1000`.                                       |
+| `scrollDuration`                   | `number`                         | **Unreleased.** Library scroll animation duration in milliseconds; omitted to preserve current behavior. |
+| `automaticScrolling`               | `boolean`                        | **Unreleased.** Intercept wheel and touch for page navigation; defaults to `true`.                       |
+| `responsiveMode`                   | `ResponsiveMode`                 | **Unreleased.** Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.       |
+| `responsiveBreakpoint`             | `number`                         | **Unreleased.** CSS-pixel width threshold in breakpoint mode; defaults to `768`.                         |
+| `pageIndex`                        | `number`                         | **Unreleased.** Controlled, zero-based active page index.                                                |
+| `initialPageIndex`                 | `number`                         | **Unreleased.** Initial zero-based page index in uncontrolled mode; defaults to `0`.                     |
+| `onPageIndexChange`                | `PageIndexChangeHandler`         | **Unreleased.** Reports a page change or requests a controlled index update.                             |
+| `onBeforePageChange`               | `(event) => boolean \| void`     | **Unreleased.** Observe a page change; return `false` to cancel component-initiated navigation.          |
+| `onAfterPageChange`                | `(event) => void`                | **Unreleased.** Runs once the page index is committed and any library scroll is initiated.               |
+| `preservePageChildren`             | `boolean`                        | **Unreleased.** Render original children inside page wrappers; defaults to `false`.                      |
+| `preserveActivePage`               | `boolean`                        | **Unreleased.** Keep the active keyed child across changes; defaults to `false`.                         |
+| `keyboardNavigation`               | `boolean`                        | **Unreleased.** Enable focused keyboard navigation; defaults to `false`.                                 |
+| `keyboardNavigationLabel`          | `string`                         | **Unreleased.** Accessible region name; defaults to `Full page navigation`.                              |
+| `accessibleNavigation`             | `boolean`                        | **Unreleased.** Render semantic navigation buttons; defaults to `false`.                                 |
+| `getPageIndicatorLabel`            | `(pageNumber: number) => string` | **Unreleased.** Localize indicator names using a one-based page number.                                  |
+| `respectReducedMotion`             | `boolean`                        | **Unreleased.** Respect reduced motion for scrolling and default indicators; defaults to `false`.        |
+| `realignOnResize`                  | `boolean`                        | **Unreleased.** Realign the active page when its measured height changes; defaults to `false`.           |
+
+`scrollLockDuration` accepts finite values from `0` to `2147483647`
+milliseconds. Invalid values throw a `RangeError`. It controls the delay before
+another wheel or touch navigation, not the browser's scroll animation. Changes
+take effect on the next navigation; `0` releases the lock on the next timer
+tick.
+
+`scrollDuration` accepts finite values from `0` to `2147483647` milliseconds.
+Invalid values throw a `RangeError`. When omitted, scrolling keeps its existing
+browser behavior. A positive value uses a library-managed ease-out transition;
+`0` scrolls immediately. This duration is independent of `scrollLockDuration`.
+If `respectReducedMotion` is enabled and the user prefers reduced motion, the
+library scrolls immediately and the built-in page-indicator transition is
+disabled. Transitions supplied through custom indicator styles are unchanged.
+A new navigation interrupts an active transition and continues from the
+current viewport position. Changes take effect on the next navigation.
+
+Automatic wheel and touch handling applies only to gestures that start inside
+the scroller. The library leaves browser zoom, horizontal gestures, editable
+controls, active text selections, and events already handled by application
+code alone. Nested scrollable content scrolls natively until it reaches an
+edge, where the scroller may navigate to another page. At the first or last
+page, wheel and touch events are left to the browser unless a page transition
+is currently locked.
+
+The scroll position is window-wide, so simultaneous `FullPage` instances with
+automatic scrolling enabled in one document are unsupported. Use a single
+automatic-scrolling instance per document.
+
+#### Controlled and imperative navigation
+
+Without `pageIndex`, the scroller manages its active page. Use
+`initialPageIndex` to choose the starting page; it is read only on mount.
+Alternatively, pass `pageIndex` to make the active page controlled and update
+that prop in response to `onPageIndexChange`. The two props are mutually
+exclusive, and a scroller must not switch between controlled and uncontrolled
+mode after mounting.
+
+The named `FullPageHandle` type exposes `goToPage`, which accepts a zero-based
+index and returns `true` when the request is accepted or `false` for an invalid,
+unchanged, cancelled, or pending request:
+
+```tsx
+import React from 'react'
+import FullPage, { type FullPageHandle } from 'react-full-page-scroller'
+
+function App() {
+  const scroller = React.useRef<FullPageHandle>(null)
+
+  return (
+    <>
+      <button onClick={() => scroller.current?.goToPage(1)}>
+        Open the second page
+      </button>
+      <FullPage ref={scroller}>
+        <section>First page</section>
+        <section>Second page</section>
+      </FullPage>
+    </>
+  )
+}
+```
+
+`onPageIndexChange` receives the requested or committed index and a
+`PageChangeEvent` containing `previousIndex`, `nextIndex`, and `trigger`.
+Triggers are `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`,
+`controlled`, `children`, and `history`. In uncontrolled mode, the callback
+runs after the index is committed. In controlled mode, it reports an accepted
+request; the scroller waits for the owner to update `pageIndex` before it moves
+and calls `onAfterPageChange`. External `pageIndex` changes also invoke the
+before/after callbacks with the `controlled` trigger. Initial positioning does
+not emit change callbacks.
+
+`onBeforePageChange` runs before component-initiated navigation. Returning
+`false` cancels that request: wheel, touch and keyboard defaults remain
+available, and controls and imperative navigation do nothing. A parent-provided
+`pageIndex` is authoritative, so changes to that prop cannot be cancelled.
+Likewise, index changes caused by keyed child updates use the `children` trigger
+and cannot be cancelled.
+`onAfterPageChange` runs once after the page index is committed and any
+library-issued scroll begins. For native scroll changes, it runs after the
+active index is tracked. It does not wait for a `scrollDuration` transition or
+a smooth browser scroll animation to finish. Invalid `pageIndex` or
+`initialPageIndex` values (non-integers or indices outside the available pages)
+throw a `RangeError`; passing both throws a `TypeError`. `goToPage` instead
+returns `false` for an invalid index.
+
+#### Section deep links and browser history
+
+Pass one unique, non-empty `sectionIds` value for every direct page child. IDs
+are rendered on the page wrappers, so ordinary links can target them:
+
+```tsx
+<nav aria-label='Sections'>
+  <a href='#intro'>Intro</a>
+  <a href='#features'>Features</a>
+</nav>
+<FullPage sectionIds={['intro', 'features']}>
+  <section>Introduction</section>
+  <section>Features</section>
+</FullPage>
+```
+
+When this markup is server-rendered or otherwise present in static HTML, these
+links work as native fragment links without the scroller's JavaScript. A
+matching fragment on mount selects the corresponding page in uncontrolled
+mode, overriding `initialPageIndex`; the location is read after hydration, not
+during rendering. With controlled `pageIndex`, the prop remains authoritative
+and a matching fragment is reported as a `history` request through
+`onPageIndexChange`. Matching fragment changes also navigate to their page.
+Unknown or malformed fragments are ignored.
+
+`sectionIds` must stay in the same order and have the same length as the page
+children when pages are added, removed, or reordered. Duplicate, empty, or
+whitespace-containing IDs throw a `TypeError`; a count mismatch throws a
+`RangeError`. Update the IDs in the same render as dynamic page changes. If a
+fragment becomes unknown after a page is removed, it is ignored. Keep these
+IDs unique across the whole document; the scroller validates duplicates in
+`sectionIds` but does not inspect unrelated elements.
+
+The scroller never writes to the URL by default. Set `syncHash` to push a
+fragment history entry after a committed page change. This preserves the
+current path, query, and `history.state`; browser back/forward restores the
+matching page, and returning to a URL without a fragment restores the initial
+page. Location-originated changes do not write another entry. `syncHash`
+requires `sectionIds`; leave it disabled when an application router owns URL
+updates.
+
+This is intentionally simpler than [fullPage.js anchors and `data-anchor`](https://github.com/alvarotrigo/fullPage.js#creating-links-to-sections-or-slides),
+which also support section/slide fragments and warn about anchor collisions
+with page IDs. [Swiper React](https://swiperjs.com/react) exposes optional
+`HashNavigation` and `History` modules for slide navigation; this component
+uses one native fragment ID per page and does not add nested slide routes.
+
+#### Custom navigation controls
+
+Set `showPageNav={false}` and/or `showPageIndicators={false}` to replace either
+built-in control group. Keep external controls synchronized with the controlled
+`pageIndex` and `onPageIndexChange` props, or use `FullPageHandle.goToPage`
+with `onPageIndexChange` to observe changes from wheel, touch, keyboard, and
+other navigation sources.
+
+```tsx
+import React from 'react'
+
+const pages = ['Welcome', 'About', 'Contact']
+
+function App() {
+  const [pageIndex, setPageIndex] = React.useState(0)
+
+  return (
+    <>
+      <nav aria-label='Page navigation'>
+        <button
+          type='button'
+          disabled={pageIndex === 0}
+          onClick={() => setPageIndex((index) => index - 1)}
+        >
+          Previous
+        </button>
+        {pages.map((title, index) => (
+          <button
+            type='button'
+            key={title}
+            aria-current={pageIndex === index ? 'page' : undefined}
+            onClick={() => setPageIndex(index)}
+          >
+            {title}
+          </button>
+        ))}
+        <button
+          type='button'
+          disabled={pageIndex === pages.length - 1}
+          onClick={() => setPageIndex((index) => index + 1)}
+        >
+          Next
+        </button>
+      </nav>
+      <FullPage
+        pageIndex={pageIndex}
+        onPageIndexChange={setPageIndex}
+        showPageNav={false}
+        showPageIndicators={false}
+        accessibleNavigation
+        keyboardNavigation
+      >
+        {pages.map((title) => (
+          <section key={title}>
+            <h1>{title}</h1>
+          </section>
+        ))}
+      </FullPage>
+    </>
+  )
+}
+```
+
+The consumer owns the custom controls' accessible names, semantic roles,
+keyboard behavior, `aria-current` state, disabled states at the first and last
+pages, and focus behavior. The built-in controls retain their existing
+accessibility and focus behavior when shown.
+
+#### Native scrolling
+
+Set the unreleased `automaticScrolling` option to `false` to leave wheel and
+touch gestures and native window scrolling to the browser. The active
+indicator follows the nearest page as the window scrolls. Turning the option
+off releases an active input lock; turning it on restores the existing
+window-level gesture handling.
+
+Navigation buttons and opt-in keyboard navigation remain available and can
+still scroll to a page. `realignOnResize`, if enabled separately, can also
+realign it. Pages remain `100vh` tall; use `responsiveMode` when sections need
+normal flow or a responsive breakpoint. Other scroller instances may still
+intercept window-level gestures.
+
+```jsx
+<FullPage automaticScrolling={false} accessibleNavigation>
+  <div>First page</div>
+  <div>Second page</div>
+</FullPage>
+```
+
+#### Responsive normal-flow layout
+
+`responsiveMode="flow"` makes page wrappers use normal document flow at every
+viewport width. Each section grows with its content and has a minimum height of
+`100vh`; wheel, touch, and keyboard scrolling remain native. Navigation controls
+can still scroll to a section, and the active section follows the document.
+
+Use `responsiveMode="breakpoint"` to keep full-page paging above a viewport
+width and switch to normal flow at or below `responsiveBreakpoint` (768 CSS
+pixels by default). Resizing or rotating across the breakpoint preserves the
+active section and aligns it to the top of the new layout. In this mode, the
+initial server-rendered markup remains full-page because the server cannot know
+the viewport; the client switches after mount, avoiding a hydration mismatch.
+Use `"flow"` for a deterministic normal-flow layout on both the server and
+client.
+
+```jsx
+<FullPage
+  responsiveMode='breakpoint'
+  responsiveBreakpoint={768}
+  accessibleNavigation
+>
+  <section>First section</section>
+  <section>A section that can grow taller than the viewport</section>
+</FullPage>
+```
+
+`responsiveMode` defaults to `"fullpage"` and does not change existing layout.
+The breakpoint must be a finite, non-negative CSS-pixel value.
+`automaticScrolling` continues to control gesture interception in full-page
+mode; responsive flow always leaves scrolling to the browser.
+`realignOnResize` does not snap the document while normal-flow mode is active.
+
+Unlike fullPage.js, which also supports height breakpoints and per-section
+responsive auto-height, this option uses one width breakpoint for the whole
+scroller. Every section switches to normal flow together; height-based
+breakpoints and mixed per-section layouts are not included.
+See [fullPage.js responsive options](https://alvarotrigo.com/fullPage/docs/#responsiveWidth)
+and [responsive auto-height sections](https://alvarotrigo.com/fullPage/docs/#responsive-auto-height-sections)
+for that library's alternatives.
+
+#### Rendering original page children
+
+The unreleased `preservePageChildren` option renders each original child,
+including custom React components, DOM elements, props, events and refs:
+
+```jsx
+<FullPage preservePageChildren>
+  <WelcomeSection title='Welcome' />
+  <section className='about'>About</section>
+</FullPage>
+```
+
+Each child is inside a `div` sized to `100vw` by `100vh`. The child's
+`className` and `style` remain on the child instead of being copied to the
+wrapper. Set the child's dimensions explicitly if it must fill the page and
+account for margins or overflow in its content. Fragments remain a single
+page; empty conditional children are omitted. Omitting the option preserves
+the 0.2.1 rendering behavior.
+
+#### Keeping the active page
+
+The unreleased `preserveActivePage` option keeps the active direct child when
+pages with stable React keys are inserted, removed or reordered. If the active
+child is removed, the page at the same position becomes active, or the last
+page if that position no longer exists. When the active position changes, the
+window is realigned immediately, including during a scroll lock.
+
+Use stable, unique keys rather than array indexes. Unkeyed children follow
+their position. With the option omitted, active-page selection remains
+position-based, as before. This option does not change `PageNavItem.id`.
+
+#### Keyboard navigation
+
+The unreleased keyboard mode is opt-in. When enabled, the scroller is a
+focusable region; use Tab to focus it, then use Arrow Up/Down or Page Up/Down
+to move one page. Focus stays on the region. Keys in inputs, nested scroll
+areas and other descendants are not intercepted, and Tab and modified keys
+retain their normal behavior. Set `keyboardNavigationLabel` to a non-empty
+localized name; an empty name throws an error when this mode is enabled.
+
+```jsx
+<FullPage keyboardNavigation keyboardNavigationLabel='Page sections'>
+  <div>First page</div>
+  <div>Second page</div>
+</FullPage>
+```
+
+In this mode, native window scrolling is not automatically snapped to a page;
+the active indicator follows the nearest page. Wheel and touch gestures still
+use the existing window-level page navigation. The built-in indicators and
+navigation controls retain their historical semantics unless
+`accessibleNavigation` is also enabled.
+
+#### Accessible navigation controls
+
+The unreleased `accessibleNavigation` option renders indicators and navigation
+items as named buttons. They support Tab, Enter and Space, and expose the
+active page with `aria-current="page"`. Activating a button does not
+programmatically move focus. This option is independent of
+`keyboardNavigation`; enable both to also navigate from the focused region.
+Depending on Safari's macOS keyboard-navigation settings, Option+Tab may be
+required to focus buttons.
+
+```jsx
+<FullPage
+  accessibleNavigation
+  keyboardNavigation
+  getPageIndicatorLabel={(pageNumber) => `Go to section ${pageNumber}`}
+  pageNav={[{ title: 'Welcome' }, { title: 'About' }]}
+>
+  <div>Welcome</div>
+  <div>About</div>
+</FullPage>
+```
+
+Indicator names default to `Go to page 1`, `Go to page 2`, etc. The callback
+must return a non-empty name; otherwise rendering throws. Navigation titles
+provide button names: empty titles omit a button, and whitespace-only titles
+throw in this mode. Buttons can have different browser-default styling from the
+historical `div` controls. Supply indicator styles with sufficient contrast
+and preserve a visible focus outline and sufficiently large targets in your
+CSS. When indicator styles are omitted in this mode, indicators default to
+24-by-24-pixel dots with a 40-pixel-wide active dot and a black-and-white
+outline.
+
+#### Reduced motion
+
+The unreleased `respectReducedMotion` option makes library-driven window
+navigation instant and disables the built-in page-indicator transition when
+the browser reports `prefers-reduced-motion: reduce`, even if the page uses
+`scroll-behavior: smooth`. The preference is checked on each navigation and
+indicator updates, so changes take effect without remounting. If `matchMedia`
+is unavailable, existing scroll behavior is retained.
+
+```jsx
+<FullPage accessibleNavigation keyboardNavigation respectReducedMotion>
+  <div>First page</div>
+  <div>Second page</div>
+</FullPage>
+```
+
+Native scrolling, custom indicator transitions, and other application
+animations are unchanged. Use the `prefers-reduced-motion` CSS media query to
+control application animations. The scroll lock duration is unchanged.
+
+#### Viewport resize
+
+The unreleased `realignOnResize` option immediately aligns the active page
+when its rendered height changes after a window resize, including while a
+scroll lock is active. Navigation and active-page tracking use each rendered
+page's position and height rather than assuming it matches
+`window.innerHeight`. Width-only changes do not trigger navigation. This also
+snaps a partially scrolled page to its start, including in keyboard mode; leave
+it disabled if native partial scrolling should be preserved during resizing.
+
+Page wrappers remain `100vh` tall; this option does not set `100dvh`, monitor
+`visualViewport`, or automatically size sections taller than the viewport.
+Mobile browser-chrome behavior still needs validation on real devices. The
+existing window-level input behavior and the scroll lock duration are
+unchanged.
 
 ### `PageNavItem`
 
-| Property    | Type            | Required | Description                                                                                       |
-| ----------- | --------------- | -------- | ------------------------------------------------------------------------------------------------- |
-| `title`     | `string`        | Yes      | Button label. An empty title hides that page's button.                                            |
-| `className` | `string`        | No       | CSS class for the button; defaults to `page-nav-button`.                                          |
-| `style`     | `CSSProperties` | No       | Inline styles for the button.                                                                     |
-| `id`        | `number`        | No       | Accepted by the type, but not used for navigation; the item's array position determines its page. |
+| Property    | Type            | Required | Description                                                                                             |
+| ----------- | --------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `title`     | `string`        | Yes      | Button label. An empty title hides that page's button.                                                  |
+| `className` | `string`        | No       | CSS class for the button; defaults to `page-nav-button`.                                                |
+| `style`     | `CSSProperties` | No       | Inline styles for the button.                                                                           |
+| `id`        | `number`        | No       | Deprecated: accepted for compatibility but not used for navigation; array position determines the page. |
 
 Version 0.2.1 exports the `FullPageProps` and `PageNavItem` TypeScript types.
+Existing `id` values need no immediate migration. New integrations should omit
+them; removal or assigning them meaning requires a separate breaking change.
+See the
+[0.x API contract](https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/docs/api-contract.md)
+for the naming policy and the proposed controlled navigation behavior.
+
+### Exported TypeScript types
+
+| Type / export            | Status     | Shape and purpose                                                                                           |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `FullPageProps`          | 0.2.1      | Props accepted by `FullPage`, including React children and public behavior fields.                          |
+| `PageNavItem`            | 0.2.1      | Navigation item with `title`, optional `className` and `style`, and deprecated `id`.                        |
+| `FullPageHandle`         | Unreleased | Imperative handle exposing `goToPage(index): boolean`.                                                      |
+| `PageChangeEvent`        | Unreleased | Change metadata with `previousIndex`, `nextIndex`, and `trigger`.                                           |
+| `PageChangeTrigger`      | Unreleased | `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`, `children`, or `history`. |
+| `PageIndexChangeHandler` | Unreleased | `(pageIndex: number, event: PageChangeEvent) => void`.                                                      |
+| `ResponsiveMode`         | Unreleased | `fullpage`, `flow`, or `breakpoint`.                                                                        |
+
+The default export is `FullPage`. The same component is also available from
+the named `FullPage` export. Import types with `import type` or combine names
+as shown in the usage examples. The development package exports the types in
+the table above; do not assume that unreleased types are present in npm
+0.2.1.
 
 ### Behavior and limitations
 
-- Pages are sized to `100vw` by `100vh`. For a direct React element child, the
-  library uses its `className`, `style`, and `children` to create the page
-  container; other element props and the child component itself are not
-  preserved. Page width and height are controlled by the library.
+- Pages are sized to `100vw` by `100vh`. By default, for a direct React element
+  child, the library uses its `className`, `style`, and `children` to create the
+  page container; other element props and the child component itself are not
+  preserved. The unreleased `preservePageChildren` option changes this as
+  described above.
+- **Unreleased:** Stable React keys on direct page elements preserve the state
+  of remaining nested components when pages are added, removed or reordered.
+  Navigation and the active page remain position-based.
 - Scroll handling uses the browser window. Wheel and touch gestures move one
-  page at a time; a one-second lock limits repeated transitions. Scrollable
+  page at a time; by default, a one-second lock limits repeated transitions. Scrollable
   elements inside a page can scroll until they reach their edge.
-- Navigation items and indicators are clickable elements, but currently do
-  not provide built-in keyboard navigation or ARIA button semantics. Consider
-  this accessibility limitation when deciding whether to use the library.
+- In 0.2.1, navigation items and indicators are clickable elements without
+  keyboard or ARIA button semantics. The unreleased `accessibleNavigation`
+  option provides semantic controls, and `respectReducedMotion` opts
+  library-driven scrolling into reduced motion. Automated checks and a
+  manual screen-reader checklist are documented in
+  [Accessibility validation](docs/accessibility.md); manual screen-reader
+  validation remains outstanding.
 
 ## Development
 
@@ -177,13 +620,16 @@ See the [example README](example/README.md) for details.
 npm test                              # unit tests, lint, formatting, typecheck, build
 npm run typecheck --prefix example    # demo typecheck
 npm test --prefix example             # demo unit test
-npx playwright install chromium       # once
+npx playwright install chromium firefox webkit  # once
 npm run build --prefix example        # production demo build
 npm run test:e2e                      # browser tests against the built demo
 ```
 
-Run the browser tests after library or demo behavior changes. For an installed
-Google Chrome, use `E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. See the
+Run the browser tests after library or demo behavior changes. The demo and
+focused keyboard suites run in Chromium, Firefox and WebKit; touch-gesture
+tests currently run only in Chromium. For an installed Google Chrome, use
+`E2E_BROWSER_CHANNEL=chrome npm run test:e2e`. These automated desktop tests
+do not replace checks on physical mobile devices. See the
 [CI/CD guide](docs/ci-cd.md#end-to-end-tests) for more.
 
 ## Contributing

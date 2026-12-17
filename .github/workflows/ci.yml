@@ -135,10 +135,16 @@ jobs:
         run: npm test --prefix example -- --watchAll=false --runInBand
       - name: Build production demo
         run: npm run build --prefix example
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Run end-to-end tests against production demo
         run: npm run test:e2e
+      - name: Install Next.js App Router example dependencies
+        run: npm ci --prefix example/next-app-router --ignore-scripts --no-audit --no-fund
+      - name: Build Next.js App Router example
+        run: npm run build --prefix example/next-app-router
+      - name: Test Next.js App Router hydration and navigation
+        run: npm run test:e2e:next
       - name: Upload React 19 demo
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -168,6 +174,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/package"
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/package"
           archive="$(node -e "const pkg = require('./package.json'); process.stdout.write(pkg.name.replace('/', '-') + '-' + pkg.version + '.tgz')")"
+          bash .github/scripts/check-esm-size.sh "$RUNNER_TEMP/package/$archive"
           node .github/scripts/test-package-consumers.js "$RUNNER_TEMP/package/$archive"
           node .github/scripts/test-package-consumers.js "$RUNNER_TEMP/package/$archive" 18.3.1 18.3.1 18.3.31 18.3.7
       - name: Upload installable library package
