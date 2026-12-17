@@ -72,9 +72,16 @@ The package build keeps React and React DOM external. CI extracts the ESM entry
 from the exact `npm pack` archive and requires its `gzip -n -9` size to be at
 most **6,912 bytes**. The allowance was raised from 5,888 bytes for the
 optional section deep-link and browser-history support; the current packed
-bundle measures 6,648 bytes on macOS ARM64 with Apple gzip 475. The baseline at
+bundle measures 6,802 bytes on macOS ARM64 with Apple gzip 475. The baseline at
 commit `b3f0f7e` was 2,324 bytes. This measures the ESM bundle only, not React
 or the full npm archive.
+
+Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
+originally proposed a 5,120-byte ceiling. The current bundle is 1,682 bytes
+above that target, so the package remains over the proposed budget; do not
+silently extend the release budget or claim the target has been met. A focused
+optimization or an explicit maintainer trade-off is required before treating
+the 5,120-byte target as superseded.
 
 To check a local build and archive:
 
