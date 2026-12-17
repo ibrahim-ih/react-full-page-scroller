@@ -18,6 +18,7 @@ const App = (): React.ReactElement => {
   const [indicatorSize, setIndicatorSize] = useState('10')
   const [indicatorShape, setIndicatorShape] = useState('50%')
   const [showPageIndicators, setShowPageIndicators] = useState(true)
+  const [indicatorBackground, setIndicatorBackground] = useState('transparent')
   const [accessibleNavigation, setAccessibleNavigation] = useState(false)
   const [keyboardNavigation, setKeyboardNavigation] = useState(false)
   const [respectReducedMotion, setRespectReducedMotion] = useState(false)
@@ -54,12 +55,30 @@ const App = (): React.ReactElement => {
     width: `${size * 2}px`,
     backgroundColor: activeColor
   }
+  const pageIndicatorsContainerStyle: React.CSSProperties | undefined =
+    indicatorBackground === 'transparent'
+      ? undefined
+      : {
+          left: '18px',
+          width: '48px',
+          borderRadius: '24px',
+          backgroundColor: indicatorBackground,
+          margin: '12px'
+        }
+  const pageIndicatorsContainerClassName =
+    pageIndicatorsContainerStyle !== undefined
+      ? 'demo-indicator-container'
+      : undefined
   const interactionProps = [
     accessibleNavigation && '      accessibleNavigation',
     keyboardNavigation && '      keyboardNavigation',
     respectReducedMotion && '      respectReducedMotion',
     syncHash && '      syncHash',
     !showPageIndicators && '      showPageIndicators={false}',
+    pageIndicatorsContainerStyle &&
+      '      pageIndicatorsContainerStyle={pageIndicatorsContainerStyle}',
+    pageIndicatorsContainerClassName &&
+      '      pageIndicatorsContainerClassName={pageIndicatorsContainerClassName}',
     scrollDuration !== 'default' && `      scrollDuration={${scrollDuration}}`,
     responsiveMode !== 'fullpage' && `      responsiveMode="${responsiveMode}"`,
     !automaticScrolling && '      automaticScrolling={false}'
@@ -75,6 +94,8 @@ const sectionIds = ${JSON.stringify(sectionIds, null, 2)}
 const indicatorStyle = ${JSON.stringify(indicatorStyle, null, 2)}
 
 const indicatorStyleActive = ${JSON.stringify(indicatorStyleActive, null, 2)}
+${pageIndicatorsContainerStyle ? `const pageIndicatorsContainerStyle = ${JSON.stringify(pageIndicatorsContainerStyle, null, 2)}\n` : ''}
+${pageIndicatorsContainerClassName ? `const pageIndicatorsContainerClassName = ${JSON.stringify(pageIndicatorsContainerClassName)}\n` : ''}
 
 export default function App() {
   return (
@@ -129,6 +150,7 @@ body {
     indicatorSize,
     indicatorShape,
     showPageIndicators,
+    indicatorBackground,
     accessibleNavigation,
     keyboardNavigation,
     respectReducedMotion,
@@ -163,6 +185,8 @@ body {
         indicatorStyle={indicatorStyle}
         indicatorStyleActive={indicatorStyleActive}
         showPageIndicators={showPageIndicators}
+        pageIndicatorsContainerStyle={pageIndicatorsContainerStyle}
+        pageIndicatorsContainerClassName={pageIndicatorsContainerClassName}
         accessibleNavigation={accessibleNavigation}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}
@@ -409,6 +433,19 @@ body {
                 >
                   <option value='50%'>Round</option>
                   <option value='0'>Square</option>
+                </select>
+              </label>
+              <label className='select-field'>
+                <span>Indicator background (unreleased)</span>
+                <select
+                  value={indicatorBackground}
+                  onChange={(event) =>
+                    setIndicatorBackground(event.target.value)
+                  }
+                >
+                  <option value='transparent'>None</option>
+                  <option value='#ffffff'>Light</option>
+                  <option value='#101e31'>Dark</option>
                 </select>
               </label>
               <details className='interaction-details'>

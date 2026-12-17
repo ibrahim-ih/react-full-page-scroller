@@ -111,6 +111,9 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
       await nav.getByText('Indicators', { exact: true }).click()
       await page.getByText('Interaction options (unreleased)').click()
       await page.getByLabel('Accessible navigation', { exact: true }).check()
+      await page
+        .getByLabel('Indicator background (unreleased)')
+        .selectOption('#ffffff')
       if (hiddenIndicators) {
         await page
           .getByLabel('Show page indicators (showPageIndicators)')
@@ -151,7 +154,9 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
         'syncHash',
         'scrollDuration={300}',
         'responsiveMode="breakpoint"',
-        'automaticScrolling={false}'
+        'automaticScrolling={false}',
+        'pageIndicatorsContainerStyle={pageIndicatorsContainerStyle}',
+        'pageIndicatorsContainerClassName={pageIndicatorsContainerClassName}'
       ]) {
         expect(source).toContain(prop)
       }
