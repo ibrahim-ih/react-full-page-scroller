@@ -33,7 +33,7 @@
     "@types/react-dom": "^18.3.1 || ^19.0.0",
     "@types/react-syntax-highlighter": "^15.5.13",
     "@vitejs/plugin-react": "^6.2.1",
-    "autoprefixer": "^10.6.2",
+    "autoprefixer": "^10.7.1",
     "browserslist": "^4.29.5",
     "browserslist-to-esbuild": "^2.1.1",
     "postcss": "^8.5.32",
