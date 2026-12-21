@@ -46,19 +46,18 @@ export default class PageScroller extends React.Component<
   PageScrollerProps,
   PageScrollerState
 > {
-  private pages = 0
-  private scrollLocker: ReturnType<typeof setTimeout> | null = null
-  private scrollAnimationFrame: number | null = null
-  private touchStart: { x: number; y: number } | null = null
-  private touchHandled = false
-  private scrollerRef = React.createRef<HTMLDivElement>()
-  private pageHeight = 0
-  private resizeScrollTop: number | null = null
-  private readonly navigation = createNavigationEngine()
-  private lastObservedHash: string | null = null
-  private lastLocationPageChange: { hash: string; pageIndex: number } | null =
-    null
-  private historyFallbackPageIndex =
+  #pages = 0
+  #scrollLocker: ReturnType<typeof setTimeout> | null = null
+  #scrollAnimationFrame: number | null = null
+  #touchStart: { x: number; y: number } | null = null
+  #touchHandled = false
+  #scrollerRef = React.createRef<HTMLDivElement>()
+  #pageHeight = 0
+  #resizeScrollTop: number | null = null
+  readonly #navigation = createNavigationEngine()
+  #lastObservedHash: string | null = null
+  #lastLocationPageChange: { hash: string; pageIndex: number } | null = null
+  #historyFallbackPageIndex =
     this.props.pageIndex ?? this.props.initialPageIndex ?? 0
 
   state: PageScrollerState = {
@@ -69,37 +68,37 @@ export default class PageScroller extends React.Component<
   }
 
   componentDidMount(): void {
-    this.pageHeight = this.measurePageHeight()
-    window.addEventListener('scroll', this.handleScroll)
-    window.addEventListener('resize', this.handleResize)
-    window.addEventListener('wheel', this.handleWheel, { passive: false })
-    window.addEventListener('touchstart', this.handleTouchStart, {
+    this.#pageHeight = this.#measurePageHeight()
+    window.addEventListener('scroll', this.#handleScroll)
+    window.addEventListener('resize', this.#handleResize)
+    window.addEventListener('wheel', this.#handleWheel, { passive: false })
+    window.addEventListener('touchstart', this.#handleTouchStart, {
       passive: true
     })
-    window.addEventListener('touchmove', this.handleTouchMove, {
+    window.addEventListener('touchmove', this.#handleTouchMove, {
       passive: false
     })
-    window.addEventListener('touchend', this.handleTouchEnd)
-    window.addEventListener('touchcancel', this.handleTouchEnd)
-    this.updateHistoryListeners({}, this.props)
-    this.lastObservedHash = window.location.hash
-    const normalFlow = this.shouldUseNormalFlow()
+    window.addEventListener('touchend', this.#handleTouchEnd)
+    window.addEventListener('touchcancel', this.#handleTouchEnd)
+    this.#updateHistoryListeners({}, this.props)
+    this.#lastObservedHash = window.location.hash
+    const normalFlow = this.#shouldUseNormalFlow()
     if (normalFlow !== this.state.normalFlow) {
-      this.setNormalFlow(normalFlow, this.initializePageFromLocation)
+      this.#setNormalFlow(normalFlow, this.#initializePageFromLocation)
     } else {
-      this.initializePageFromLocation()
+      this.#initializePageFromLocation()
     }
   }
 
   componentDidUpdate(previousProps: PageScrollerProps): void {
     const { props } = this
-    this.updateHistoryListeners(previousProps, props)
+    this.#updateHistoryListeners(previousProps, props)
     const childrenChanged = previousProps.children !== props.children
     const disabledAutomaticScrolling =
       props.automaticScrolling === false &&
       previousProps.automaticScrolling !== false
     if (disabledAutomaticScrolling) {
-      this.resetInput()
+      this.#resetInput()
     }
 
     const responsivePropsChanged =
@@ -109,7 +108,7 @@ export default class PageScroller extends React.Component<
       props.pageIndex !== undefined &&
       props.pageIndex !== previousProps.pageIndex
     ) {
-      const { event: change, align } = this.navigation.resolveControlled(
+      const { event: change, align } = this.#navigation.resolveControlled(
         previousProps.pageIndex ?? this.state.pageIndex,
         props.pageIndex
       )
@@ -117,27 +116,27 @@ export default class PageScroller extends React.Component<
         props.onBeforePageChange?.(change)
       }
       const commit = (): void => {
-        this.commitPageChange(change, align)
+        this.#commitPageChange(change, align)
       }
       if (
         responsivePropsChanged &&
-        this.state.normalFlow !== this.shouldUseNormalFlow()
+        this.state.normalFlow !== this.#shouldUseNormalFlow()
       ) {
-        this.setNormalFlow(this.shouldUseNormalFlow(), commit)
+        this.#setNormalFlow(this.#shouldUseNormalFlow(), commit)
       } else {
-        if (responsivePropsChanged) this.handleResize()
+        if (responsivePropsChanged) this.#handleResize()
         commit()
       }
       return
     }
 
     if (props.pageIndex !== undefined && childrenChanged) {
-      this.navigation.clearPending()
+      this.#navigation.clearPending()
     }
 
     if (responsivePropsChanged) {
-      this.handleResize()
-      if (this.state.normalFlow !== this.shouldUseNormalFlow()) return
+      this.#handleResize()
+      if (this.state.normalFlow !== this.#shouldUseNormalFlow()) return
     }
 
     const sectionIdsChanged =
@@ -145,19 +144,19 @@ export default class PageScroller extends React.Component<
       previousProps.sectionIds?.some(
         (sectionId, index) => sectionId !== props.sectionIds?.[index]
       ) === true
-    if (sectionIdsChanged && this.navigateToLocationHash()) {
+    if (sectionIdsChanged && this.#navigateToLocationHash()) {
       return
     }
 
     if (
       props.preserveActivePage &&
       props.pageIndex === undefined &&
-      this.pages > 0 &&
+      this.#pages > 0 &&
       childrenChanged
     ) {
       const previousPages = pagesOf(previousProps.children)
       const currentPages = pagesOf(props.children)
-      const activePageIndex = this.getActivePageIndex()
+      const activePageIndex = this.#getActivePageIndex()
       const activeKey = previousPages[activePageIndex]?.key
       const matchingIndex =
         activeKey == null
@@ -165,7 +164,7 @@ export default class PageScroller extends React.Component<
           : currentPages.findIndex((page) => page.key === activeKey)
       const nextIndex =
         matchingIndex < 0
-          ? Math.min(activePageIndex, this.pages - 1)
+          ? Math.min(activePageIndex, this.#pages - 1)
           : matchingIndex
 
       if (nextIndex !== activePageIndex) {
@@ -175,13 +174,13 @@ export default class PageScroller extends React.Component<
           trigger: 'children'
         }
         props.onBeforePageChange?.(change)
-        this.cancelScrollAnimation()
+        this.#cancelScrollAnimation()
         window.scrollTo({
           left: 0,
-          top: this.pageTop(nextIndex),
+          top: this.#pageTop(nextIndex),
           behavior: 'instant'
         })
-        this.resizeScrollTop = window.scrollY
+        this.#resizeScrollTop = window.scrollY
         // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
         this.setState(
           {
@@ -195,9 +194,9 @@ export default class PageScroller extends React.Component<
               (this.props.keyboardNavigation &&
                 !previousProps.keyboardNavigation)
             ) {
-              this.handleScroll()
+              this.#handleScroll()
             }
-            this.finishPageChange(change)
+            this.#finishPageChange(change)
           }
         )
         return
@@ -207,9 +206,9 @@ export default class PageScroller extends React.Component<
     if (disabledAutomaticScrolling) {
       if (!this.state.scrollAgain) {
         // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
-        this.setState({ scrollAgain: true }, this.handleScroll)
+        this.setState({ scrollAgain: true }, this.#handleScroll)
       } else {
-        this.handleScroll()
+        this.#handleScroll()
       }
       return
     }
@@ -217,16 +216,16 @@ export default class PageScroller extends React.Component<
     if (
       props.keyboardNavigation &&
       !previousProps.keyboardNavigation &&
-      this.pages > 0 &&
-      this.measurePageHeight() > 0
+      this.#pages > 0 &&
+      this.#measurePageHeight() > 0
     ) {
-      this.handleScroll()
+      this.#handleScroll()
       return
     }
 
-    const lastPageIndex = Math.max(0, this.pages - 1)
+    const lastPageIndex = Math.max(0, this.#pages - 1)
     if (props.pageIndex === undefined && this.state.pageIndex > lastPageIndex) {
-      this.cancelScrollAnimation()
+      this.#cancelScrollAnimation()
       // The guard prevents an update loop when pages are removed.
       const change: PageChangeEvent = {
         previousIndex: this.state.pageIndex,
@@ -236,28 +235,28 @@ export default class PageScroller extends React.Component<
       props.onBeforePageChange?.(change)
       // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
       this.setState({ pageIndex: lastPageIndex }, () => {
-        this.finishPageChange(change)
+        this.#finishPageChange(change)
       })
     }
   }
 
   componentWillUnmount(): void {
-    window.removeEventListener('scroll', this.handleScroll)
-    window.removeEventListener('resize', this.handleResize)
-    window.removeEventListener('wheel', this.handleWheel)
-    window.removeEventListener('touchstart', this.handleTouchStart)
-    window.removeEventListener('touchmove', this.handleTouchMove)
-    window.removeEventListener('touchend', this.handleTouchEnd)
-    window.removeEventListener('touchcancel', this.handleTouchEnd)
-    this.updateHistoryListeners(this.props, {})
-    this.resetInput()
-    this.cancelScrollAnimation()
+    window.removeEventListener('scroll', this.#handleScroll)
+    window.removeEventListener('resize', this.#handleResize)
+    window.removeEventListener('wheel', this.#handleWheel)
+    window.removeEventListener('touchstart', this.#handleTouchStart)
+    window.removeEventListener('touchmove', this.#handleTouchMove)
+    window.removeEventListener('touchend', this.#handleTouchEnd)
+    window.removeEventListener('touchcancel', this.#handleTouchEnd)
+    this.#updateHistoryListeners(this.props, {})
+    this.#resetInput()
+    this.#cancelScrollAnimation()
   }
 
-  private getActivePageIndex = (): number =>
+  #getActivePageIndex = (): number =>
     this.props.pageIndex ?? this.state.pageIndex
 
-  private updateHistoryListeners(
+  #updateHistoryListeners(
     previous: PageScrollerProps,
     next: PageScrollerProps
   ): void {
@@ -266,7 +265,7 @@ export default class PageScroller extends React.Component<
     if (hadSections !== hasSections) {
       window[hasSections ? 'addEventListener' : 'removeEventListener'](
         'hashchange',
-        this.handleHashChange
+        this.#handleHashChange
       )
     }
     const wasSyncing = hadSections && previous.syncHash === true
@@ -274,12 +273,12 @@ export default class PageScroller extends React.Component<
     if (wasSyncing !== syncing) {
       window[syncing ? 'addEventListener' : 'removeEventListener'](
         'popstate',
-        this.handlePopState
+        this.#handlePopState
       )
     }
   }
 
-  private getPageIndexFromHash = (): number | null => {
+  #getPageIndexFromHash = (): number | null => {
     if (
       this.props.sectionIds === undefined ||
       window.location.hash.length <= 1
@@ -298,71 +297,68 @@ export default class PageScroller extends React.Component<
     return pageIndex < 0 ? null : pageIndex
   }
 
-  private navigateToLocationHash = (): boolean => {
-    const pageIndex = this.getPageIndexFromHash()
+  #navigateToLocationHash = (): boolean => {
+    const pageIndex = this.#getPageIndexFromHash()
     if (pageIndex === null) return false
 
     const hash = window.location.hash
     if (
-      this.lastLocationPageChange?.hash === hash &&
-      this.lastLocationPageChange.pageIndex === pageIndex
+      this.#lastLocationPageChange?.hash === hash &&
+      this.#lastLocationPageChange.pageIndex === pageIndex
     ) {
       return false
     }
 
-    this.lastLocationPageChange = { hash, pageIndex }
-    this.lastObservedHash = hash
-    return this.requestPageChange(pageIndex, 'history')
+    this.#lastLocationPageChange = { hash, pageIndex }
+    this.#lastObservedHash = hash
+    return this.#requestPageChange(pageIndex, 'history')
   }
 
-  private handleHashChange = (): void => {
-    this.lastObservedHash = window.location.hash
-    this.navigateToLocationHash()
+  #handleHashChange = (): void => {
+    this.#lastObservedHash = window.location.hash
+    this.#navigateToLocationHash()
   }
 
-  private handlePopState = (): void => {
-    this.lastObservedHash = window.location.hash
-    const pageIndex = this.getPageIndexFromHash()
+  #handlePopState = (): void => {
+    this.#lastObservedHash = window.location.hash
+    const pageIndex = this.#getPageIndexFromHash()
     if (pageIndex !== null) {
-      this.navigateToLocationHash()
+      this.#navigateToLocationHash()
     } else if (window.location.hash.length === 0) {
       const fallbackPageIndex = Math.min(
-        this.historyFallbackPageIndex,
-        Math.max(0, this.pages - 1)
+        this.#historyFallbackPageIndex,
+        Math.max(0, this.#pages - 1)
       )
-      this.lastLocationPageChange = {
+      this.#lastLocationPageChange = {
         hash: window.location.hash,
         pageIndex: fallbackPageIndex
       }
-      this.requestPageChange(fallbackPageIndex, 'history')
+      this.#requestPageChange(fallbackPageIndex, 'history')
     }
   }
 
-  private initializePageFromLocation = (): void => {
-    const activePageIndex = this.getActivePageIndex()
-    const hashPageIndex = this.getPageIndexFromHash()
+  #initializePageFromLocation = (): void => {
+    const activePageIndex = this.#getActivePageIndex()
+    const hashPageIndex = this.#getPageIndexFromHash()
     if (hashPageIndex !== null && hashPageIndex !== activePageIndex) {
       if (this.props.pageIndex === undefined) {
         this.setState({ pageIndex: hashPageIndex }, () => {
-          this.scrollWindowTo(this.pageTop(hashPageIndex))
+          this.#scrollWindowTo(this.#pageTop(hashPageIndex))
         })
       } else {
-        this.navigateToLocationHash()
+        this.#navigateToLocationHash()
       }
       return
     }
 
-    if (activePageIndex > 0 && this.pages > 0) {
-      this.scrollWindowTo(this.pageTop(activePageIndex))
-    } else if (this.tracksNativeScroll()) {
-      this.handleScroll()
+    if (activePageIndex > 0 && this.#pages > 0) {
+      this.#scrollWindowTo(this.#pageTop(activePageIndex))
+    } else if (this.#tracksNativeScroll()) {
+      this.#handleScroll()
     }
   }
 
-  private canScrollWithin = (
-    target: EventTarget | null,
-    deltaY: number
-  ): boolean => {
+  #canScrollWithin = (target: EventTarget | null, deltaY: number): boolean => {
     let element = target instanceof Element ? target : null
     while (
       element &&
@@ -386,14 +382,14 @@ export default class PageScroller extends React.Component<
     return false
   }
 
-  private ownsInputTarget = (target: EventTarget | null): boolean => {
-    const scroller = this.scrollerRef.current
+  #ownsInputTarget = (target: EventTarget | null): boolean => {
+    const scroller = this.#scrollerRef.current
     return (
       scroller !== null && target instanceof Node && scroller.contains(target)
     )
   }
 
-  private isNativeInteraction = (target: EventTarget | null): boolean => {
+  #isNativeInteraction = (target: EventTarget | null): boolean => {
     if (
       target instanceof Element &&
       target.closest(
@@ -409,7 +405,7 @@ export default class PageScroller extends React.Component<
     )
   }
 
-  private handleWheel = (event: WheelEvent): void => {
+  #handleWheel = (event: WheelEvent): void => {
     if (
       this.state.normalFlow ||
       this.props.automaticScrolling === false ||
@@ -419,103 +415,101 @@ export default class PageScroller extends React.Component<
       event.shiftKey ||
       event.deltaY === 0 ||
       Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
-      this.pages === 0 ||
-      !this.ownsInputTarget(event.target) ||
-      this.isNativeInteraction(event.target) ||
-      this.canScrollWithin(event.target, event.deltaY)
+      this.#pages === 0 ||
+      !this.#ownsInputTarget(event.target) ||
+      this.#isNativeInteraction(event.target) ||
+      this.#canScrollWithin(event.target, event.deltaY)
     ) {
       return
     }
 
-    if (this.scrollLocker !== null || !this.state.scrollAgain) {
+    if (this.#scrollLocker !== null || !this.state.scrollAgain) {
       event.preventDefault()
       return
     }
 
-    const nextPage = this.getActivePageIndex() + (event.deltaY > 0 ? 1 : -1)
-    if (this.requestPageChange(nextPage, 'wheel')) {
+    const nextPage = this.#getActivePageIndex() + (event.deltaY > 0 ? 1 : -1)
+    if (this.#requestPageChange(nextPage, 'wheel')) {
       event.preventDefault()
     }
   }
 
-  private handleTouchStart = (event: TouchEvent): void => {
+  #handleTouchStart = (event: TouchEvent): void => {
     if (this.state.normalFlow || this.props.automaticScrolling === false) return
     if (
       event.defaultPrevented ||
       event.touches.length !== 1 ||
-      !this.ownsInputTarget(event.target) ||
-      this.isNativeInteraction(event.target)
+      !this.#ownsInputTarget(event.target) ||
+      this.#isNativeInteraction(event.target)
     ) {
-      this.touchStart = null
+      this.#touchStart = null
       return
     }
-    this.touchStart = {
+    this.#touchStart = {
       x: event.touches[0].clientX,
       y: event.touches[0].clientY
     }
-    this.touchHandled = false
+    this.#touchHandled = false
   }
 
-  private handleTouchMove = (event: TouchEvent): void => {
+  #handleTouchMove = (event: TouchEvent): void => {
     if (
       this.state.normalFlow ||
       this.props.automaticScrolling === false ||
       event.defaultPrevented ||
       !event.cancelable ||
       event.touches.length !== 1 ||
-      !this.touchStart ||
-      this.pages === 0 ||
-      !this.ownsInputTarget(event.target) ||
-      this.isNativeInteraction(event.target)
+      !this.#touchStart ||
+      this.#pages === 0 ||
+      !this.#ownsInputTarget(event.target) ||
+      this.#isNativeInteraction(event.target)
     ) {
       return
     }
 
-    const deltaY = this.touchStart.y - event.touches[0].clientY
-    const deltaX = this.touchStart.x - event.touches[0].clientX
+    const deltaY = this.#touchStart.y - event.touches[0].clientY
+    const deltaX = this.#touchStart.x - event.touches[0].clientX
     if (
       deltaY === 0 ||
       Math.abs(deltaX) > Math.abs(deltaY) ||
-      this.canScrollWithin(event.target, deltaY)
+      this.#canScrollWithin(event.target, deltaY)
     ) {
       return
     }
 
-    if (this.scrollLocker !== null || !this.state.scrollAgain) {
+    if (this.#scrollLocker !== null || !this.state.scrollAgain) {
       event.preventDefault()
       return
     }
 
-    const nextPage = this.getActivePageIndex() + (deltaY > 0 ? 1 : -1)
-    if (nextPage < 0 || nextPage >= this.pages) return
+    const nextPage = this.#getActivePageIndex() + (deltaY > 0 ? 1 : -1)
+    if (nextPage < 0 || nextPage >= this.#pages) return
 
-    if (Math.abs(deltaY) < 10 || this.touchHandled) {
+    if (Math.abs(deltaY) < 10 || this.#touchHandled) {
       event.preventDefault()
       return
     }
 
-    if (this.requestPageChange(nextPage, 'touch')) {
-      this.touchHandled = true
+    if (this.#requestPageChange(nextPage, 'touch')) {
+      this.#touchHandled = true
       event.preventDefault()
     }
   }
 
-  private resetInput(): void {
-    if (this.scrollLocker !== null) {
-      clearTimeout(this.scrollLocker)
-      this.scrollLocker = null
+  #resetInput(): void {
+    if (this.#scrollLocker !== null) {
+      clearTimeout(this.#scrollLocker)
+      this.#scrollLocker = null
     }
-    this.handleTouchEnd()
+    this.#handleTouchEnd()
   }
 
-  private handleTouchEnd = (): void => {
-    this.touchStart = null
-    this.touchHandled = false
+  #handleTouchEnd = (): void => {
+    this.#touchStart = null
+    this.#touchHandled = false
   }
 
-  private handleKeyDown = (
-    event: React.KeyboardEvent<HTMLDivElement>
-  ): void => {
+  #handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     this.props.onKeyDown?.(event)
     if (
       event.defaultPrevented ||
@@ -537,20 +531,20 @@ export default class PageScroller extends React.Component<
     if (event.key === 'ArrowUp' || event.key === 'PageUp') direction = -1
     if (direction === 0) return
 
-    const nextPage = this.getActivePageIndex() + direction
-    if (nextPage < 0 || nextPage >= this.pages) return
+    const nextPage = this.#getActivePageIndex() + direction
+    if (nextPage < 0 || nextPage >= this.#pages) return
 
-    if (this.scrollLocker !== null || !this.state.scrollAgain) {
+    if (this.#scrollLocker !== null || !this.state.scrollAgain) {
       event.preventDefault()
       return
     }
 
-    if (this.requestPageChange(nextPage, 'keyboard')) {
+    if (this.#requestPageChange(nextPage, 'keyboard')) {
       event.preventDefault()
     }
   }
 
-  private tracksNativeScroll(): boolean {
+  #tracksNativeScroll(): boolean {
     return (
       !!this.props.keyboardNavigation ||
       this.props.automaticScrolling === false ||
@@ -558,40 +552,40 @@ export default class PageScroller extends React.Component<
     )
   }
 
-  private handleScroll = (): void => {
-    if (this.scrollAnimationFrame !== null) return
+  #handleScroll = (): void => {
+    if (this.#scrollAnimationFrame !== null) return
 
     const currentHash = window.location.hash
-    if (currentHash !== this.lastObservedHash) {
-      this.lastObservedHash = currentHash
-      const hashPageIndex = this.getPageIndexFromHash()
+    if (currentHash !== this.#lastObservedHash) {
+      this.#lastObservedHash = currentHash
+      const hashPageIndex = this.#getPageIndexFromHash()
       if (
         hashPageIndex !== null &&
-        hashPageIndex !== this.getActivePageIndex()
+        hashPageIndex !== this.#getActivePageIndex()
       ) {
-        this.navigateToLocationHash()
+        this.#navigateToLocationHash()
         return
       }
     }
 
-    if (this.resizeScrollTop !== null) {
-      if (window.scrollY === this.resizeScrollTop) return
-      this.resizeScrollTop = null
+    if (this.#resizeScrollTop !== null) {
+      if (window.scrollY === this.#resizeScrollTop) return
+      this.#resizeScrollTop = null
     }
 
     const { scrollPos, scrollAgain } = this.state
-    const pageIndex = this.getActivePageIndex()
-    if (this.tracksNativeScroll()) {
-      if (this.pages === 0) return
+    const pageIndex = this.#getActivePageIndex()
+    if (this.#tracksNativeScroll()) {
+      if (this.#pages === 0) return
       const currentPos = document.body.getBoundingClientRect().top
       const nextPage = pageAtScroll(
-        this.pages,
+        this.#pages,
         window.scrollY,
         this.state.normalFlow,
-        this.pageTop
+        this.#pageTop
       )
       if (nextPage !== pageIndex) {
-        this.requestPageChange(nextPage, 'scroll', false)
+        this.#requestPageChange(nextPage, 'scroll', false)
       }
       if (currentPos !== scrollPos) {
         this.setState({ scrollPos: currentPos })
@@ -602,69 +596,66 @@ export default class PageScroller extends React.Component<
     if (scrollAgain) {
       const currentPos = document.body.getBoundingClientRect().top
       const direction = Math.sign(scrollPos - currentPos)
-      if (direction) this.requestPageChange(pageIndex + direction, 'scroll')
+      if (direction) this.#requestPageChange(pageIndex + direction, 'scroll')
     } else {
-      this.scrollWindowTo(this.pageTop(pageIndex))
+      this.#scrollWindowTo(this.#pageTop(pageIndex))
     }
   }
 
-  private handleResize = (): void => {
-    const normalFlow = this.shouldUseNormalFlow()
+  #handleResize = (): void => {
+    const normalFlow = this.#shouldUseNormalFlow()
     if (normalFlow !== this.state.normalFlow) {
-      this.setNormalFlow(normalFlow)
+      this.#setNormalFlow(normalFlow)
       return
     }
 
-    const height = this.measurePageHeight()
-    const previousHeight = this.pageHeight
-    this.pageHeight = height
+    const height = this.#measurePageHeight()
+    const previousHeight = this.#pageHeight
+    this.#pageHeight = height
     if (
       !this.props.realignOnResize ||
       this.state.normalFlow ||
       height <= 0 ||
       height === previousHeight ||
-      this.pages === 0
+      this.#pages === 0
     ) {
       return
     }
 
-    this.cancelScrollAnimation()
+    this.#cancelScrollAnimation()
     window.scrollTo({
       left: 0,
-      top: this.pageTop(this.getActivePageIndex()),
+      top: this.#pageTop(this.#getActivePageIndex()),
       behavior: 'instant'
     })
-    this.resizeScrollTop = window.scrollY
+    this.#resizeScrollTop = window.scrollY
     this.setState({ scrollPos: document.body.getBoundingClientRect().top })
   }
 
-  private shouldUseNormalFlow = (): boolean => {
+  #shouldUseNormalFlow = (): boolean => {
     if (this.props.responsiveMode === 'flow') return true
     if (this.props.responsiveMode !== 'breakpoint') return false
     return window.innerWidth <= (this.props.responsiveBreakpoint ?? 768)
   }
 
-  private setNormalFlow = (
-    normalFlow: boolean,
-    onSettled?: () => void
-  ): void => {
+  #setNormalFlow = (normalFlow: boolean, onSettled?: () => void): void => {
     const pageIndex = Math.min(
-      this.getActivePageIndex(),
-      Math.max(0, this.pages - 1)
+      this.#getActivePageIndex(),
+      Math.max(0, this.#pages - 1)
     )
-    this.resetInput()
+    this.#resetInput()
 
     const stateUpdate = { normalFlow, scrollAgain: true }
     const onLayoutSettled = (): void => {
-      this.pageHeight = this.measurePageHeight()
-      if (this.pages === 0) {
+      this.#pageHeight = this.#measurePageHeight()
+      if (this.#pages === 0) {
         onSettled?.()
         return
       }
-      const top = this.pageTop(pageIndex)
-      this.cancelScrollAnimation()
+      const top = this.#pageTop(pageIndex)
+      this.#cancelScrollAnimation()
       window.scrollTo({ left: 0, top, behavior: 'instant' })
-      this.resizeScrollTop = window.scrollY
+      this.#resizeScrollTop = window.scrollY
       this.setState(
         {
           scrollPos: document.body.getBoundingClientRect().top
@@ -680,15 +671,15 @@ export default class PageScroller extends React.Component<
     }
   }
 
-  private cancelScrollAnimation = (): void => {
-    if (this.scrollAnimationFrame !== null) {
-      window.cancelAnimationFrame(this.scrollAnimationFrame)
-      this.scrollAnimationFrame = null
+  #cancelScrollAnimation = (): void => {
+    if (this.#scrollAnimationFrame !== null) {
+      window.cancelAnimationFrame(this.#scrollAnimationFrame)
+      this.#scrollAnimationFrame = null
     }
   }
 
-  private scrollWindowTo = (top: number): void => {
-    this.cancelScrollAnimation()
+  #scrollWindowTo = (top: number): void => {
+    this.#cancelScrollAnimation()
     const prefersReducedMotion =
       this.props.respectReducedMotion &&
       typeof window.matchMedia === 'function' &&
@@ -707,16 +698,16 @@ export default class PageScroller extends React.Component<
           behavior: 'instant'
         })
         if (progress < 1) {
-          this.scrollAnimationFrame = window.requestAnimationFrame(animate)
+          this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
         } else {
-          this.scrollAnimationFrame = null
-          this.resizeScrollTop = window.scrollY
+          this.#scrollAnimationFrame = null
+          this.#resizeScrollTop = window.scrollY
           this.setState({
             scrollPos: document.body.getBoundingClientRect().top
           })
         }
       }
-      this.scrollAnimationFrame = window.requestAnimationFrame(animate)
+      this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
     } else if (prefersReducedMotion || duration === 0) {
       window.scrollTo({ left: 0, top, behavior: 'instant' })
     } else {
@@ -724,8 +715,8 @@ export default class PageScroller extends React.Component<
     }
   }
 
-  private pageTop = (pageIndex: number): number => {
-    const scroller = this.scrollerRef.current
+  #pageTop = (pageIndex: number): number => {
+    const scroller = this.#scrollerRef.current
     if (!scroller) throw new Error('Cannot locate the page scroller')
     const page = scroller.children.item(pageIndex)
     if (!page) throw new Error(`Cannot locate page at index ${pageIndex}`)
@@ -734,24 +725,24 @@ export default class PageScroller extends React.Component<
     return (
       scroller.getBoundingClientRect().top +
       window.scrollY +
-      this.measurePageHeight() * pageIndex
+      this.#measurePageHeight() * pageIndex
     )
   }
 
-  private measurePageHeight = (): number => {
-    const firstPage = this.scrollerRef.current?.children.item(0)
+  #measurePageHeight = (): number => {
+    const firstPage = this.#scrollerRef.current?.children.item(0)
     return firstPage?.getBoundingClientRect().height || window.innerHeight
   }
 
-  private commitPageChange = (event: PageChangeEvent, align: boolean): void => {
+  #commitPageChange = (event: PageChangeEvent, align: boolean): void => {
     if (event.previousIndex === event.nextIndex) return
 
     if (align) {
-      this.scrollWindowTo(this.pageTop(event.nextIndex))
-      if (this.scrollLocker !== null) clearTimeout(this.scrollLocker)
-      this.scrollLocker = setTimeout(() => {
+      this.#scrollWindowTo(this.#pageTop(event.nextIndex))
+      if (this.#scrollLocker !== null) clearTimeout(this.#scrollLocker)
+      this.#scrollLocker = setTimeout(() => {
         this.setState({ scrollAgain: true })
-        this.scrollLocker = null
+        this.#scrollLocker = null
       }, this.props.scrollLockDuration ?? 1000)
     }
 
@@ -761,59 +752,64 @@ export default class PageScroller extends React.Component<
     }
     if (this.props.pageIndex === undefined) {
       this.setState({ ...stateUpdate, pageIndex: event.nextIndex }, () =>
-        this.finishPageChange(event)
+        this.#finishPageChange(event)
       )
     } else {
-      this.setState(stateUpdate, () => this.finishPageChange(event, false))
+      this.setState(stateUpdate, () => this.#finishPageChange(event, false))
     }
   }
 
-  private finishPageChange(event: PageChangeEvent, notifyIndex = true): void {
+  #finishPageChange(event: PageChangeEvent, notifyIndex = true): void {
     if (event.trigger !== 'history') {
-      this.lastLocationPageChange = null
+      this.#lastLocationPageChange = null
       const sectionId = this.props.sectionIds?.[event.nextIndex]
       if (this.props.syncHash && sectionId !== undefined) {
         const hash = `#${encodeURIComponent(sectionId)}`
         if (window.location.hash !== hash) {
           window.history.pushState(window.history.state, '', hash)
         }
-        this.lastObservedHash = window.location.hash
+        this.#lastObservedHash = window.location.hash
       }
     }
     if (notifyIndex) this.props.onPageIndexChange?.(event.nextIndex, event)
     this.props.onAfterPageChange?.(event)
   }
 
-  private requestPageChange = (
+  #requestPageChange = (
     pageIndex: number,
     trigger: PageChangeTrigger,
     align = true
   ): boolean =>
-    this.navigation.request(
+    this.#navigation.request(
       this.props,
-      this.pages,
+      this.#pages,
       {
-        previousIndex: this.getActivePageIndex(),
+        previousIndex: this.#getActivePageIndex(),
         nextIndex: pageIndex,
         trigger
       },
       align,
-      this.commitPageChange
+      this.#commitPageChange
     )
 
-  public goToPage = (index: number): boolean =>
-    this.requestPageChange(index, 'imperative')
+  public getTotalPages = (): number => this.#pages
 
-  private navigateToPage = (index: number): boolean => {
-    if (isPageIndex(index, this.pages) && index === this.getActivePageIndex()) {
-      this.scrollWindowTo(this.pageTop(index))
+  public goToPage = (index: number): boolean =>
+    this.#requestPageChange(index, 'imperative')
+
+  #navigateToPage = (index: number): boolean => {
+    if (
+      isPageIndex(index, this.#pages) &&
+      index === this.#getActivePageIndex()
+    ) {
+      this.#scrollWindowTo(this.#pageTop(index))
       return true
     }
 
-    return this.requestPageChange(index, 'navigation')
+    return this.#requestPageChange(index, 'navigation')
   }
 
-  private renderChildren = (): React.ReactNode[] => {
+  #renderChildren = (): React.ReactNode[] => {
     const childElements: React.ReactNode[] = []
     const navButtons: NonNullable<PageNavProps['navButtons']> = []
     let pageIndicator: React.ReactElement<PageIndicatorProps> | undefined
@@ -844,14 +840,14 @@ export default class PageScroller extends React.Component<
       }
     })
 
-    this.pages = pageCount
+    this.#pages = pageCount
 
     if (pageIndicator) {
       childElements.push(
         React.cloneElement(pageIndicator, {
-          pageCount: this.pages,
-          activePage: this.getActivePageIndex(),
-          goToPage: this.navigateToPage
+          pageCount: this.#pages,
+          activePage: this.#getActivePageIndex(),
+          goToPage: this.#navigateToPage
         })
       )
     }
@@ -859,9 +855,9 @@ export default class PageScroller extends React.Component<
     if (pageNav) {
       childElements.push(
         React.cloneElement(pageNav, {
-          goToPage: this.navigateToPage,
+          goToPage: this.#navigateToPage,
           navButtons,
-          activePage: this.getActivePageIndex()
+          activePage: this.#getActivePageIndex()
         })
       )
     }
@@ -933,11 +929,11 @@ export default class PageScroller extends React.Component<
       throw new TypeError('Use either pageIndex or initialPageIndex, not both')
     }
 
-    const children = this.renderChildren()
+    const children = this.#renderChildren()
     const initialIndex = pageIndex ?? initialPageIndex ?? 0
-    if (!isPageIndex(initialIndex, Math.max(1, this.pages))) {
+    if (!isPageIndex(initialIndex, Math.max(1, this.#pages))) {
       throw new RangeError(
-        `page index must be an integer between 0 and ${Math.max(0, this.pages - 1)}`
+        `page index must be an integer between 0 and ${Math.max(0, this.#pages - 1)}`
       )
     }
     if (syncHash && sectionIds === undefined) {
@@ -947,9 +943,9 @@ export default class PageScroller extends React.Component<
       if (!Array.isArray(sectionIds)) {
         throw new TypeError('sectionIds must be an array')
       }
-      if (sectionIds.length !== this.pages) {
+      if (sectionIds.length !== this.#pages) {
         throw new RangeError(
-          `sectionIds must contain one identifier for each of the ${this.pages} pages`
+          `sectionIds must contain one identifier for each of the ${this.#pages} pages`
         )
       }
       const uniqueIds = new Set<string>()
@@ -973,8 +969,8 @@ export default class PageScroller extends React.Component<
     return (
       <div
         {...divProps}
-        ref={this.scrollerRef}
-        onKeyDown={keyboardNavigation ? this.handleKeyDown : onKeyDown}
+        ref={this.#scrollerRef}
+        onKeyDown={keyboardNavigation ? this.#handleKeyDown : onKeyDown}
       >
         {children}
       </div>
