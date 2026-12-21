@@ -37,6 +37,20 @@ for (const width of [1280, 390]) {
 
     await page.waitForTimeout(1100)
     await page.mouse.move(width / 2, 200)
+    const blocked = await page
+      .getByRole('heading', { name: 'One source of truth.' })
+      .evaluate(
+        (heading) =>
+          !heading.dispatchEvent(
+            new WheelEvent('wheel', {
+              bubbles: true,
+              cancelable: true,
+              deltaY: 7
+            })
+          )
+      )
+    expect(blocked).toBe(true)
+    await expect(page.getByRole('status')).toContainText('Page 2 of 3')
     await page.mouse.wheel(0, 100)
     await expect(page.getByRole('status')).toHaveText(
       /Page 3 of 3 · Last trigger: wheel/

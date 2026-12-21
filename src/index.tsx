@@ -39,6 +39,8 @@ export interface FullPageProps {
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
   scrollDuration?: number
+  wheelThreshold?: number
+  touchThreshold?: number
   automaticScrolling?: boolean
   responsiveMode?: ResponsiveMode
   responsiveBreakpoint?: number
@@ -84,6 +86,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       indicatorStyleActive,
       scrollLockDuration,
       scrollDuration,
+      wheelThreshold,
+      touchThreshold,
       automaticScrolling = true,
       responsiveMode = 'fullpage',
       responsiveBreakpoint,
@@ -164,6 +168,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         }}
         scrollLockDuration={scrollLockDuration}
         scrollDuration={scrollDuration}
+        wheelThreshold={wheelThreshold}
+        touchThreshold={touchThreshold}
         automaticScrolling={automaticScrolling}
         responsiveMode={responsiveMode}
         responsiveBreakpoint={responsiveBreakpoint}

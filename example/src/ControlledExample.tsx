@@ -58,6 +58,8 @@ export default function ControlledExample(): React.ReactElement {
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
         onAfterPageChange={(event) => setLastTrigger(event.trigger)}
+        wheelThreshold={8}
+        touchThreshold={24}
         scrollDuration={250}
         respectReducedMotion
         onTransitionEnd={({ nextIndex }) => setCompletedPage(nextIndex + 1)}
@@ -78,8 +80,8 @@ export default function ControlledExample(): React.ReactElement {
               <code>onPageIndexChange</code>.
             </p>
             <p>
-              Use the buttons below, scroll, or focus the page area and use the
-              arrow keys. The parent keeps the selected index in state.
+              Use the buttons or arrow keys. This demo accepts wheel movements
+              of at least 8 px and swipes of at least 24 px.
             </p>
             <a className='github-link' href='./'>
               Back to the main demo
