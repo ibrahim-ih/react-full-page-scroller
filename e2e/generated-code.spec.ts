@@ -105,15 +105,11 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
     if (customized) {
       await nav.getByText('Navigation', { exact: true }).click()
       await page.getByLabel('Page 01').fill('Hello "React"')
-      await page
-        .getByLabel('Navigation background (unreleased)')
-        .selectOption('#ffffff')
+      await page.getByLabel('Navigation background').selectOption('#ffffff')
       await nav.getByText('Indicators', { exact: true }).click()
-      await page.getByText('Interaction options (unreleased)').click()
+      await page.getByText('Interaction options').click()
       await page.getByLabel('Accessible navigation', { exact: true }).check()
-      await page
-        .getByLabel('Indicator background (unreleased)')
-        .selectOption('#ffffff')
+      await page.getByLabel('Indicator background').selectOption('#ffffff')
       if (hiddenIndicators) {
         await page
           .getByLabel('Show page indicators (showPageIndicators)')

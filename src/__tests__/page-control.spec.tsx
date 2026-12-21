@@ -94,6 +94,40 @@ describe('controlled and imperative page navigation', () => {
     ])
   })
 
+  it('allows retries after an ignored request and commits only the latest target', () => {
+    jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const ref = React.createRef<FullPageHandle>()
+    const after = jest.fn()
+    const change = jest.fn(() => {
+      expect(ref.current?.goToPage(1)).toBe(false)
+    })
+    const pages = (index: number) => (
+      <FullPage
+        ref={ref}
+        pageIndex={index}
+        onPageIndexChange={change}
+        onAfterPageChange={after}
+      >
+        <div>A</div>
+        <div>B</div>
+        <div>C</div>
+      </FullPage>
+    )
+    const { rerender } = render(pages(0))
+    expect(ref.current?.goToPage(1)).toBe(true)
+    expect(ref.current?.goToPage(1)).toBe(true)
+    expect(ref.current?.goToPage(2)).toBe(true)
+    expect(change).toHaveBeenCalledTimes(3)
+    expect(after).not.toHaveBeenCalled()
+    rerender(pages(2))
+    expect(after).toHaveBeenCalledTimes(1)
+    expect(after).toHaveBeenCalledWith({
+      previousIndex: 0,
+      nextIndex: 2,
+      trigger: 'imperative'
+    })
+  })
+
   it('reports externally controlled prop changes with the controlled trigger', () => {
     jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const onBeforePageChange = jest.fn()

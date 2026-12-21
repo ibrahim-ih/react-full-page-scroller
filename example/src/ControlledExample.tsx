@@ -9,11 +9,11 @@ function CustomPage({ title }: { title: string }): React.ReactElement {
   return (
     <div className='demo-page page-navigation'>
       <section className='page-content section-copy'>
-        <span className='eyebrow'>CUSTOM COMPONENT · UNRELEASED</span>
+        <span className='eyebrow'>CUSTOM COMPONENT</span>
         <h2>{title}</h2>
         <p>
           <code>preservePageChildren</code> renders this component with its
-          props and state. It is not available in npm version 0.2.1.
+          props and state.
         </p>
         <button
           className='copy-button'
@@ -46,14 +46,13 @@ export default function ControlledExample(): React.ReactElement {
       >
         <div className='demo-page'>
           <main className='page-content section-copy'>
-            <span className='eyebrow'>CONTROLLED STATE · UNRELEASED</span>
+            <span className='eyebrow'>CONTROLLED STATE</span>
             <h1>
               React controls <span>the page.</span>
             </h1>
             <p>
               This example uses <code>pageIndex</code> and{' '}
-              <code>onPageIndexChange</code>, which are not available in npm
-              version 0.2.1.
+              <code>onPageIndexChange</code>.
             </p>
             <p>
               Use the buttons below, scroll, or focus the page area and use the

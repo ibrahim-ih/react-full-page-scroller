@@ -212,11 +212,10 @@ body {
                 Every child becomes a full-screen page.
               </p>
               <div className='install-command'>
-                <span>$</span> npm install react-full-page-scroller@^0.2.1
+                <span>$</span> npm install react-full-page-scroller@^0.3.0
               </div>
               <p className='version-note'>
-                This development demo includes unreleased options that are not
-                available in version 0.2.1. Check npm before installing.
+                The examples use the 0.3.x API for React 18.3.1 and React 19.
               </p>
               <a className='github-link' href='./docs.html'>
                 Read the documentation
@@ -349,7 +348,7 @@ body {
                 />
               </label>
               <label className='select-field'>
-                <span>Navigation background (unreleased)</span>
+                <span>Navigation background</span>
                 <select
                   value={navBackground}
                   onChange={(event) => setNavBackground(event.target.value)}
@@ -360,9 +359,8 @@ body {
                 </select>
               </label>
               <p className='card-note'>
-                Navigation background uses the unreleased{' '}
-                <code>pageNavContainerStyle</code> prop, unavailable in npm
-                version 0.2.1.
+                Navigation background uses the{' '}
+                <code>pageNavContainerStyle</code> prop.
               </p>
               <p className='card-note'>
                 An empty title hides its navigation button. In accessible mode,
@@ -436,7 +434,7 @@ body {
                 </select>
               </label>
               <label className='select-field'>
-                <span>Indicator background (unreleased)</span>
+                <span>Indicator background</span>
                 <select
                   value={indicatorBackground}
                   onChange={(event) =>
@@ -449,10 +447,9 @@ body {
                 </select>
               </label>
               <details className='interaction-details'>
-                <summary>Interaction options (unreleased)</summary>
+                <summary>Interaction options</summary>
                 <p>
-                  These options are not in npm version 0.2.1. Accessible mode
-                  uses indicators at least 24px wide and high.
+                  Accessible mode uses indicators at least 24px wide and high.
                 </p>
                 <label>
                   <input
@@ -566,12 +563,11 @@ body {
                 adapt to your project.
               </p>
               <p>
-                This code uses unreleased options unavailable in npm version
-                0.2.1, including <code>sectionIds</code>.
+                This code uses the 0.3.x API, including <code>sectionIds</code>.
               </p>
               <p className='controlled-example-link'>
                 <a href='?example=controlled'>
-                  Try the controlled state example (unreleased)
+                  Try the controlled state example
                 </a>{' '}
                 It also demonstrates custom page components.
               </p>
@@ -612,7 +608,7 @@ body {
                     Optional React CSS properties merged over the active
                     indicator&apos;s base style.
                   </dd>
-                  <dt>Unreleased options</dt>
+                  <dt>Options added in 0.3.0</dt>
                   <dd>
                     <code>scrollLockDuration</code>, <code>scrollDuration</code>
                     , <code>automaticScrolling</code>,{' '}
@@ -635,7 +631,7 @@ body {
                     <code>accessibleNavigation</code>,{' '}
                     <code>getPageIndicatorLabel</code>,{' '}
                     <code>respectReducedMotion</code> and{' '}
-                    <code>realignOnResize</code> are not in version 0.2.1. See
+                    <code>realignOnResize</code> are available since 0.3.0. See
                     the{' '}
                     <a href='https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/README.md#api'>
                       README API reference

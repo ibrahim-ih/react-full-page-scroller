@@ -54,6 +54,7 @@ export default class PageScroller extends React.Component<
   private scrollerRef = React.createRef<HTMLDivElement>()
   private pageHeight = 0
   private resizeScrollTop: number | null = null
+  private notifyingParent = false
   private pendingControlledChange: PendingControlledChange | null = null
   private listeningForHashChanges = false
   private listeningForPopState = false
@@ -882,7 +883,7 @@ export default class PageScroller extends React.Component<
       pageIndex < 0 ||
       pageIndex >= this.pages ||
       pageIndex === this.getActivePageIndex() ||
-      this.pendingControlledChange !== null
+      this.notifyingParent
     ) {
       return false
     }
@@ -896,7 +897,14 @@ export default class PageScroller extends React.Component<
 
     if (this.props.pageIndex !== undefined) {
       this.pendingControlledChange = { event, align }
-      this.props.onPageIndexChange?.(pageIndex, event)
+      // Keep the latest request for a delayed commit, even if the parent
+      // ignores an earlier request without rendering again.
+      this.notifyingParent = true
+      try {
+        this.props.onPageIndexChange?.(pageIndex, event)
+      } finally {
+        this.notifyingParent = false
+      }
       return true
     }
 
