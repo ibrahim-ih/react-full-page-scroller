@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/build/**',
       '**/coverage/**',
       '**/dist/**',
+      '**/.next/**',
       '**/node_modules/**',
       '**/.snapshots/**',
       '**/playwright-report/**',
