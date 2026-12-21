@@ -18,6 +18,45 @@ describe('section deep links', () => {
     jest.restoreAllMocks()
   })
 
+  it('updates browser subscriptions as section IDs and history sync change', () => {
+    const change = jest.fn()
+    const pages = (sectionIds?: string[], syncHash = false) => (
+      <FullPage
+        sectionIds={sectionIds}
+        syncHash={syncHash}
+        onPageIndexChange={change}
+      >
+        <div>A</div>
+        <div>B</div>
+      </FullPage>
+    )
+    const ids = ['a', 'b']
+    const { rerender } = render(pages())
+    rerender(pages(ids))
+    window.history.replaceState(null, '', '#b')
+    fireEvent(window, new HashChangeEvent('hashchange'))
+    expect(change).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ trigger: 'history' })
+    )
+
+    rerender(pages(ids, true))
+    window.history.replaceState(null, '', '#a')
+    fireEvent(window, new PopStateEvent('popstate'))
+    expect(change).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ trigger: 'history' })
+    )
+
+    rerender(pages(ids))
+    window.history.replaceState(null, '', '#b')
+    fireEvent(window, new PopStateEvent('popstate'))
+    expect(change).toHaveBeenCalledTimes(2)
+    rerender(pages())
+    fireEvent(window, new HashChangeEvent('hashchange'))
+    expect(change).toHaveBeenCalledTimes(2)
+  })
+
   it('renders stable section IDs in SSR and resolves the initial hash after hydration', async () => {
     const element = (
       <FullPage
