@@ -792,6 +792,9 @@ export default class PageScroller extends React.Component<
       this.#commitPageChange
     )
 
+  public getCurrentPage = (): number =>
+    this.#pages ? this.#getActivePageIndex() : -1
+
   public getTotalPages = (): number => this.#pages
 
   public goToPage = (index: number): boolean =>
