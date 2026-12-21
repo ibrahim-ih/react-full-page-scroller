@@ -115,9 +115,20 @@ test('scrolls nested content before navigating at its edge', async ({
     .toBeGreaterThan(0)
   await expectPage(page, 1)
 
-  await nested.evaluate((element) => {
-    element.scrollTop = element.scrollHeight
-  })
+  // WebKit can still be applying the first wheel gesture on its scrolling
+  // thread. Verify the bottom survives a paint before sending the next one.
+  await expect
+    .poll(() =>
+      nested.evaluate(async (element) => {
+        element.scrollTop = element.scrollHeight
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+        return element.scrollHeight - element.clientHeight - element.scrollTop
+      })
+    )
+    .toBeLessThanOrEqual(1)
+  await expectPage(page, 1)
   await page.mouse.wheel(0, 150)
   await expectPage(page, 2)
 })
