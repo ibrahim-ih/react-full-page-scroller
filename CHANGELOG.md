@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Added `next()`, `prev()`, `getCurrentPage()` and `getTotalPages()` to the
+  scroller ref. Use `FullPageNavigationHandle` for the complete TypeScript API.
+
 ## 0.3.1
 
 ### Fixed

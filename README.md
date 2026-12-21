@@ -7,7 +7,8 @@ Build full-screen, section-by-section scrolling experiences with React.
 
 [Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Compatibility](docs/compatibility-matrix.md) · [Next.js App Router example](example/next-app-router/README.md) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
-> **Version status:** This README describes the 0.3.x API.
+> **Version status:** This README describes the 0.3.x API and marks additions
+> planned for 0.4.0. The new ref methods are not in the 0.3.x package.
 > Version 0.2.1 remains available on npm and has a smaller API surface.
 > The older 0.1.6 release targets React 16 and does not include the TypeScript
 > declarations or React 18/19 support described below.
@@ -197,25 +198,41 @@ that prop in response to `onPageIndexChange`. The two props are mutually
 exclusive, and a scroller must not switch between controlled and uncontrolled
 mode after mounting.
 
-The named `FullPageHandle` type exposes `goToPage`, which accepts a zero-based
-index and returns `true` when the request is accepted or `false` for an invalid,
-unchanged, or cancelled request. Calls made inside the controlled
-`onPageIndexChange` callback also return `false`. Since 0.3.1, a parent can ignore
-a request without blocking later requests. Only the latest request retains
-its trigger if the parent updates the index asynchronously.
+Use `goToPage(index)` on a `FullPageHandle` to request a zero-based page.
+The four additional methods below are planned for **0.4.0 (unreleased)**.
+
+| Method             | Result                                                         |
+| ------------------ | -------------------------------------------------------------- |
+| `goToPage(index)`  | Requests an absolute index. Available since 0.3.0.             |
+| `next()`           | Requests the next page. Returns `false` on the last page.      |
+| `prev()`           | Requests the previous page. Returns `false` on the first page. |
+| `getCurrentPage()` | Reads the committed zero-based index, or `-1` when empty.      |
+| `getTotalPages()`  | Counts the rendered pages, excluding navigation controls.      |
+
+Navigation methods return `true` for accepted requests. Invalid, unchanged,
+cancelled and recursive requests from a controlled `onPageIndexChange` callback
+return `false`. All three methods use the `imperative` trigger. In controlled
+mode, repeated calls use the parent's last committed `pageIndex` until the
+parent updates it. Since 0.3.1, the parent can ignore requests without
+blocking retries. Only the latest request retains its trigger.
+
+Use `FullPageNavigationHandle` with the development build for direct access
+to all five methods. The original `FullPageHandle` keeps the additions optional
+so existing refs and test doubles still compile.
 
 ```tsx
 import React from 'react'
-import FullPage, { type FullPageHandle } from 'react-full-page-scroller'
+import FullPage, {
+  type FullPageNavigationHandle
+} from 'react-full-page-scroller'
 
 function App() {
-  const scroller = React.useRef<FullPageHandle>(null)
+  const scroller = React.useRef<FullPageNavigationHandle>(null)
 
   return (
     <>
-      <button onClick={() => scroller.current?.goToPage(1)}>
-        Open the second page
-      </button>
+      <button onClick={() => scroller.current?.prev()}>Previous</button>
+      <button onClick={() => scroller.current?.next()}>Next</button>
       <FullPage ref={scroller}>
         <section>First page</section>
         <section>Second page</section>
@@ -224,6 +241,10 @@ function App() {
   )
 }
 ```
+
+The getters read a snapshot. Use `onPageIndexChange` to update rendered
+controls. A handle retained after unmount reports zero pages, index `-1`,
+and returns `false` for navigation.
 
 `onPageIndexChange` receives the requested or committed index and a
 `PageChangeEvent` containing `previousIndex`, `nextIndex`, and `trigger`.
@@ -565,15 +586,16 @@ for the naming policy and the controlled navigation behavior.
 
 ### Exported TypeScript types
 
-| Type / export            | Status | Shape and purpose                                                                                           |
-| ------------------------ | ------ | ----------------------------------------------------------------------------------------------------------- |
-| `FullPageProps`          | 0.2.1  | Props accepted by `FullPage`, including React children and public behavior fields.                          |
-| `PageNavItem`            | 0.2.1  | Navigation item with `title`, optional `className` and `style`, and deprecated `id`.                        |
-| `FullPageHandle`         | 0.3.0  | Imperative handle exposing `goToPage(index): boolean`.                                                      |
-| `PageChangeEvent`        | 0.3.0  | Change metadata with `previousIndex`, `nextIndex`, and `trigger`.                                           |
-| `PageChangeTrigger`      | 0.3.0  | `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`, `children`, or `history`. |
-| `PageIndexChangeHandler` | 0.3.0  | `(pageIndex: number, event: PageChangeEvent) => void`.                                                      |
-| `ResponsiveMode`         | 0.3.0  | `fullpage`, `flow`, or `breakpoint`.                                                                        |
+| Type / export              | Status     | Shape and purpose                                                                                           |
+| -------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `FullPageProps`            | 0.2.1      | Props accepted by `FullPage`, including React children and public behavior fields.                          |
+| `PageNavItem`              | 0.2.1      | Navigation item with `title`, optional `className` and `style`, and deprecated `id`.                        |
+| `FullPageHandle`           | 0.3.0      | Imperative handle with `goToPage` and optional 0.4.0 methods.                                               |
+| `FullPageNavigationHandle` | Unreleased | Ref type with all five imperative methods required.                                                         |
+| `PageChangeEvent`          | 0.3.0      | Change metadata with `previousIndex`, `nextIndex`, and `trigger`.                                           |
+| `PageChangeTrigger`        | 0.3.0      | `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`, `children`, or `history`. |
+| `PageIndexChangeHandler`   | 0.3.0      | `(pageIndex: number, event: PageChangeEvent) => void`.                                                      |
+| `ResponsiveMode`           | 0.3.0      | `fullpage`, `flow`, or `breakpoint`.                                                                        |
 
 The default export is `FullPage`. The same component is also available from
 the named `FullPage` export. Import types with `import type` or combine names
