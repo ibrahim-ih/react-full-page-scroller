@@ -90,7 +90,8 @@ export default function App() {
         </li>
         <li>
           <code>pageIndex</code> and <code>onPageIndexChange</code> let a parent
-          control the active page.
+          control the active page. Starting in 0.3.1, the parent can ignore a
+          navigation request without blocking later requests.
         </li>
         <li>
           <code>sectionIds</code> and <code>syncHash</code> link pages to URL
