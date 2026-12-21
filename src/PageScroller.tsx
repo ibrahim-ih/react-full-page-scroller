@@ -1,4 +1,5 @@
 import React from 'react'
+import { FullPageProvider } from './hooks/useFullPage'
 import Page from './Page'
 import PageIndicator, { PageIndicatorProps } from './PageIndicator'
 import PageNav, { PageNavProps } from './PageNav'
@@ -11,6 +12,7 @@ import {
 } from './core/navigation'
 import type { PageProps } from './Page'
 import type {
+  FullPageNavigationHandle,
   PageChangeEvent,
   PageChangeTrigger,
   ResponsiveMode
@@ -18,6 +20,7 @@ import type {
 
 type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> &
   NavigationProps & {
+    navigationHandle?: FullPageNavigationHandle
     scrollLockDuration?: number
     scrollDuration?: number
     automaticScrolling?: boolean
@@ -35,6 +38,7 @@ type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> &
 interface PageScrollerState {
   scrollPos: number
   pageIndex: number
+  isTransitioning: boolean
   scrollAgain: boolean
   normalFlow: boolean
 }
@@ -63,6 +67,7 @@ export default class PageScroller extends React.Component<
   state: PageScrollerState = {
     scrollPos: 0,
     pageIndex: this.props.initialPageIndex ?? 0,
+    isTransitioning: false,
     scrollAgain: true,
     normalFlow: this.props.responsiveMode === 'flow'
   }
@@ -250,7 +255,7 @@ export default class PageScroller extends React.Component<
     window.removeEventListener('touchcancel', this.#handleTouchEnd)
     this.#updateHistoryListeners(this.props, {})
     this.#resetInput()
-    this.#cancelScrollAnimation()
+    this.#cancelScrollAnimation(true)
   }
 
   #getActivePageIndex = (): number =>
@@ -671,10 +676,11 @@ export default class PageScroller extends React.Component<
     }
   }
 
-  #cancelScrollAnimation = (): void => {
+  #cancelScrollAnimation = (unmounting = false): void => {
     if (this.#scrollAnimationFrame !== null) {
       window.cancelAnimationFrame(this.#scrollAnimationFrame)
       this.#scrollAnimationFrame = null
+      if (!unmounting) this.setState({ isTransitioning: false })
     }
   }
 
@@ -703,11 +709,13 @@ export default class PageScroller extends React.Component<
           this.#scrollAnimationFrame = null
           this.#resizeScrollTop = window.scrollY
           this.setState({
+            isTransitioning: false,
             scrollPos: document.body.getBoundingClientRect().top
           })
         }
       }
       this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
+      this.setState({ isTransitioning: true })
     } else if (prefersReducedMotion || duration === 0) {
       window.scrollTo({ left: 0, top, behavior: 'instant' })
     } else {
@@ -870,6 +878,7 @@ export default class PageScroller extends React.Component<
 
   render(): React.ReactElement {
     const {
+      navigationHandle,
       scrollLockDuration,
       scrollDuration,
       automaticScrolling,
@@ -975,7 +984,18 @@ export default class PageScroller extends React.Component<
         ref={this.#scrollerRef}
         onKeyDown={keyboardNavigation ? this.#handleKeyDown : onKeyDown}
       >
-        {children}
+        {navigationHandle ? (
+          <FullPageProvider
+            commands={navigationHandle}
+            pageIndex={this.getCurrentPage()}
+            totalPages={this.#pages}
+            isTransitioning={this.state.isTransitioning}
+          >
+            {children}
+          </FullPageProvider>
+        ) : (
+          children
+        )}
       </div>
     )
   }

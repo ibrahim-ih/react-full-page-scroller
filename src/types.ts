@@ -31,3 +31,15 @@ export type PageIndexChangeHandler = (
   pageIndex: number,
   event: PageChangeEvent
 ) => void
+
+export interface FullPageHandle {
+  goToPage: (pageIndex: number) => boolean
+  next?: () => boolean
+  prev?: () => boolean
+  /** Zero-based committed index, or -1 when there are no pages. */
+  getCurrentPage?: () => number
+  getTotalPages?: () => number
+}
+
+/** All methods provided by FullPage starting in 0.4.0. */
+export type FullPageNavigationHandle = Required<FullPageHandle>
