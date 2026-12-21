@@ -113,10 +113,17 @@ try {
     const React = require('react')
     const library = require('react-full-page-scroller')
     const { renderToString } = require('react-dom/server')
+    function Consumer() {
+      const { pageIndex, totalPages, isFirstPage, isLastPage } = library.useFullPage()
+      assert.strictEqual(pageIndex, 0)
+      assert.strictEqual(totalPages, 1)
+      assert(isFirstPage && isLastPage)
+      return React.createElement('div', null, 'Hydrated consumer')
+    }
     const app = React.createElement(
       library.default,
-      { preserveActivePage: true, automaticScrolling: false },
-      React.createElement('div', null, 'Hydrated consumer')
+      { preserveActivePage: true, automaticScrolling: false, preservePageChildren: true },
+      React.createElement(Consumer)
     )
     assert.strictEqual(library.default, library.FullPage)
     assert(React.isValidElement(React.createElement(library.default)))
@@ -171,7 +178,8 @@ try {
     `
     import assert from 'node:assert/strict'
     import React from 'react'
-    import FullPage, { FullPage as NamedFullPage } from '${pkg.name}'
+    import FullPage, { FullPage as NamedFullPage, useFullPage } from '${pkg.name}'
+    assert.strictEqual(typeof useFullPage, 'function')
     assert.strictEqual(FullPage, NamedFullPage)
     assert(React.isValidElement(React.createElement(FullPage)))
   `
@@ -301,6 +309,11 @@ try {
     imperativeExample,
     readmeSnippet('#### Controlled and imperative navigation', 'tsx')
   )
+  const hookExample = path.join(consumer, 'readme-hook.tsx')
+  fs.writeFileSync(
+    hookExample,
+    readmeSnippet('#### Navigation from child components', 'tsx')
+  )
   const customNavigationExample = path.join(
     consumer,
     'readme-custom-navigation.tsx'
@@ -329,6 +342,7 @@ try {
       'esnext',
       typesConsumer,
       imperativeExample,
+      hookExample,
       customNavigationExample
     ],
     { cwd: consumer, stdio: 'inherit' }

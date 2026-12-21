@@ -8,7 +8,7 @@ Build full-screen, section-by-section scrolling experiences with React.
 [Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Compatibility](docs/compatibility-matrix.md) · [Next.js App Router example](example/next-app-router/README.md) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
 > **Version status:** This README describes the 0.3.x API and marks additions
-> planned for 0.4.0. The new ref methods are not in the 0.3.x package.
+> planned for 0.4.0. The new ref methods and `useFullPage` require the development build.
 > Version 0.2.1 remains available on npm and has a smaller API surface.
 > The older 0.1.6 release targets React 16 and does not include the TypeScript
 > declarations or React 18/19 support described below.
@@ -269,6 +269,70 @@ a smooth browser scroll animation to finish. Invalid `pageIndex` or
 `initialPageIndex` values (non-integers or indices outside the available pages)
 throw a `RangeError`; passing both throws a `TypeError`. `goToPage` instead
 returns `false` for an invalid index.
+
+#### Navigation from child components
+
+**Planned for 0.4.0 (unreleased).** Call `useFullPage()` inside a descendant
+of `FullPage` to build controls that follow the current page. The hook reads
+the nearest scroller and throws if used outside one. A component that renders
+`FullPage` must put the hook in a child component, as in this example.
+
+```tsx
+import React from 'react'
+import FullPage, { useFullPage } from 'react-full-page-scroller'
+
+function Controls() {
+  const {
+    pageIndex,
+    totalPages,
+    isFirstPage,
+    isLastPage,
+    isTransitioning,
+    next,
+    prev,
+    goToPage
+  } = useFullPage()
+
+  return (
+    <nav aria-label='Page controls' style={{ position: 'fixed', bottom: 16 }}>
+      <button disabled={isFirstPage || isTransitioning} onClick={prev}>
+        Previous
+      </button>
+      <span>
+        {pageIndex + 1} / {totalPages}
+      </span>
+      <button disabled={isLastPage || isTransitioning} onClick={next}>
+        Next
+      </button>
+      <button onClick={() => goToPage(0)}>Start</button>
+    </nav>
+  )
+}
+
+export default function App() {
+  return (
+    <FullPage showPageIndicators={false} scrollDuration={350}>
+      <section>
+        <Controls />
+        First page
+      </section>
+      <section>Second page</section>
+    </FullPage>
+  )
+}
+```
+
+- `pageIndex` is the committed zero-based index. `totalPages` excludes built-in
+  controls. Both boundary flags are true for a single page.
+- `next()`, `prev()` and `goToPage(index)` share the ref's boolean return values,
+  bounds, vetoes and `imperative` trigger. In controlled mode the index changes
+  when the parent updates `pageIndex`.
+- `isTransitioning` tracks an active animation started by `scrollDuration`. It
+  stays false for instant navigation and native browser scrolling. The wheel
+  and touch lock has its own duration.
+- The example nests `Controls` inside a section. If a custom component using
+  the hook is itself a direct page child, enable `preservePageChildren` so
+  React mounts that component.
 
 #### Section deep links and browser history
 
@@ -591,6 +655,7 @@ for the naming policy and the controlled navigation behavior.
 | `FullPageProps`            | 0.2.1      | Props accepted by `FullPage`, including React children and public behavior fields.                          |
 | `PageNavItem`              | 0.2.1      | Navigation item with `title`, optional `className` and `style`, and deprecated `id`.                        |
 | `FullPageHandle`           | 0.3.0      | Imperative handle with `goToPage` and optional 0.4.0 methods.                                               |
+| `UseFullPageResult`        | Unreleased | Page state, boundary flags, animation status and navigation commands returned by `useFullPage()`.           |
 | `FullPageNavigationHandle` | Unreleased | Ref type with all five imperative methods required.                                                         |
 | `PageChangeEvent`          | 0.3.0      | Change metadata with `previousIndex`, `nextIndex`, and `trigger`.                                           |
 | `PageChangeTrigger`        | 0.3.0      | `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`, `children`, or `history`. |
