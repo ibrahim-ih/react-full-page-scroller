@@ -18,7 +18,10 @@ import type {
   ResponsiveMode
 } from './types'
 
-type PageScrollerProps = React.HTMLAttributes<HTMLDivElement> &
+type PageScrollerProps = Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  'onTransitionEnd'
+> &
   NavigationProps & {
     navigationHandle?: FullPageNavigationHandle
     scrollLockDuration?: number
@@ -52,6 +55,7 @@ export default class PageScroller extends React.Component<
 > {
   #pages = 0
   #scrollLocker: ReturnType<typeof setTimeout> | null = null
+  #pendingTransition: PageChangeEvent | null = null
   #scrollAnimationFrame: number | null = null
   #touchStart: { x: number; y: number } | null = null
   #touchHandled = false
@@ -677,6 +681,7 @@ export default class PageScroller extends React.Component<
   }
 
   #cancelScrollAnimation = (unmounting = false): void => {
+    this.#pendingTransition = null
     if (this.#scrollAnimationFrame !== null) {
       window.cancelAnimationFrame(this.#scrollAnimationFrame)
       this.#scrollAnimationFrame = null
@@ -684,8 +689,20 @@ export default class PageScroller extends React.Component<
     }
   }
 
-  #scrollWindowTo = (top: number): void => {
+  #endTransition(event?: PageChangeEvent): void {
+    if (
+      !event ||
+      event !== this.#pendingTransition ||
+      this.#scrollAnimationFrame !== null
+    )
+      return
+    this.#pendingTransition = null
+    this.props.onTransitionEnd?.(event)
+  }
+
+  #scrollWindowTo = (top: number, event?: PageChangeEvent): void => {
     this.#cancelScrollAnimation()
+    this.#pendingTransition = event ?? null
     const prefersReducedMotion =
       this.props.respectReducedMotion &&
       typeof window.matchMedia === 'function' &&
@@ -708,10 +725,13 @@ export default class PageScroller extends React.Component<
         } else {
           this.#scrollAnimationFrame = null
           this.#resizeScrollTop = window.scrollY
-          this.setState({
-            isTransitioning: false,
-            scrollPos: document.body.getBoundingClientRect().top
-          })
+          this.setState(
+            {
+              isTransitioning: false,
+              scrollPos: document.body.getBoundingClientRect().top
+            },
+            () => this.#endTransition(event)
+          )
         }
       }
       this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
@@ -746,7 +766,7 @@ export default class PageScroller extends React.Component<
     if (event.previousIndex === event.nextIndex) return
 
     if (align) {
-      this.#scrollWindowTo(this.#pageTop(event.nextIndex))
+      this.#scrollWindowTo(this.#pageTop(event.nextIndex), event)
       if (this.#scrollLocker !== null) clearTimeout(this.#scrollLocker)
       this.#scrollLocker = setTimeout(() => {
         this.setState({ scrollAgain: true })
@@ -781,6 +801,7 @@ export default class PageScroller extends React.Component<
     }
     if (notifyIndex) this.props.onPageIndexChange?.(event.nextIndex, event)
     this.props.onAfterPageChange?.(event)
+    this.#endTransition(event)
   }
 
   #requestPageChange = (
@@ -891,6 +912,7 @@ export default class PageScroller extends React.Component<
       onPageIndexChange,
       onBeforePageChange,
       onAfterPageChange,
+      onTransitionEnd,
       preserveActivePage,
       keyboardNavigation,
       respectReducedMotion,

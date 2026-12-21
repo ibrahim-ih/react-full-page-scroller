@@ -301,6 +301,7 @@ describe('controlled and imperative page navigation', () => {
     ])
     keyboardPage.unmount()
 
+    const onTransitionEnd = jest.fn()
     const scrollCallbacks = makeCallbacks()
     const scrollY = jest.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
     const nativeScrollPage = render(
@@ -309,6 +310,7 @@ describe('controlled and imperative page navigation', () => {
         onBeforePageChange={scrollCallbacks.onBeforePageChange}
         onPageIndexChange={scrollCallbacks.onPageIndexChange}
         onAfterPageChange={scrollCallbacks.onAfterPageChange}
+        onTransitionEnd={onTransitionEnd}
       >
         <div>First</div>
         <div>Second</div>
@@ -335,6 +337,7 @@ describe('controlled and imperative page navigation', () => {
       'change:scroll',
       'after:scroll'
     ])
+    expect(onTransitionEnd).not.toHaveBeenCalled()
     nativeScrollPage.unmount()
   })
 

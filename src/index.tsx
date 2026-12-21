@@ -47,6 +47,7 @@ export interface FullPageProps {
   onPageIndexChange?: PageIndexChangeHandler
   onBeforePageChange?: (event: PageChangeEvent) => boolean | void
   onAfterPageChange?: (event: PageChangeEvent) => void
+  onTransitionEnd?: (event: PageChangeEvent) => void
   preservePageChildren?: boolean
   preserveActivePage?: boolean
   keyboardNavigation?: boolean
@@ -91,6 +92,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       onPageIndexChange,
       onBeforePageChange,
       onAfterPageChange,
+      onTransitionEnd,
       preservePageChildren = false,
       preserveActivePage = false,
       keyboardNavigation = false,
@@ -172,6 +174,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         onPageIndexChange={onPageIndexChange}
         onBeforePageChange={onBeforePageChange}
         onAfterPageChange={onAfterPageChange}
+        onTransitionEnd={onTransitionEnd}
         preserveActivePage={preserveActivePage}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}

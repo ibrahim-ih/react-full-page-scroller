@@ -22,6 +22,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole('status')).toHaveText(
       /Page 2 of 3 · Last trigger: controlled/
     )
+    await expect(page.getByRole('status')).toContainText('Last completed: 2')
     await expect
       .poll(() => page.evaluate(() => Math.round(window.scrollY)))
       .toBe(812)
@@ -68,7 +69,7 @@ for (const width of [1280, 390]) {
     const controls = page.getByRole('navigation', { name: 'Page controls' })
     await controls.getByRole('button', { name: 'Next page' }).click()
     await expect(page.getByRole('status')).toHaveText(
-      'Page 3 of 3 · Last trigger: imperative'
+      'Page 3 of 3 · Last trigger: imperative · Last completed: 3'
     )
     await navigation.getByRole('button', { name: 'How it works' }).click()
     await expect(
@@ -76,7 +77,7 @@ for (const width of [1280, 390]) {
     ).toBeInViewport()
     await controls.getByRole('button', { name: 'Previous page' }).click()
     await expect(page.getByRole('status')).toHaveText(
-      'Page 1 of 3 · Last trigger: imperative'
+      'Page 1 of 3 · Last trigger: imperative · Last completed: 1'
     )
     await page.getByRole('link', { name: 'Back to the main demo' }).click()
     await expect(page.getByText(/React Full Page Scroller/)).toBeVisible()

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added `onTransitionEnd` to report completed page transitions.
 - Added `useFullPage()` and `UseFullPageResult` for descendant navigation,
   page position, boundary flags and animation status.
 - Added `next()`, `prev()`, `getCurrentPage()` and `getTotalPages()` to the

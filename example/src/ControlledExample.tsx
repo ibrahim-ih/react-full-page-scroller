@@ -49,6 +49,7 @@ function CustomPage({ title }: { title: string }): React.ReactElement {
 
 export default function ControlledExample(): React.ReactElement {
   const [pageIndex, setPageIndex] = useState(0)
+  const [completedPage, setCompletedPage] = useState<number | null>(null)
   const [lastTrigger, setLastTrigger] = useState<PageChangeTrigger | null>(null)
 
   return (
@@ -57,6 +58,9 @@ export default function ControlledExample(): React.ReactElement {
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
         onAfterPageChange={(event) => setLastTrigger(event.trigger)}
+        scrollDuration={250}
+        respectReducedMotion
+        onTransitionEnd={({ nextIndex }) => setCompletedPage(nextIndex + 1)}
         showPageNav={false}
         showPageIndicators={false}
         keyboardNavigation
@@ -116,7 +120,7 @@ export default function ControlledExample(): React.ReactElement {
         </nav>
         <p role='status'>
           Page {pageIndex + 1} of {pages.length} · Last trigger:{' '}
-          {lastTrigger ?? 'none'}
+          {lastTrigger ?? 'none'} · Last completed: {completedPage ?? 'none'}
         </p>
       </div>
     </div>

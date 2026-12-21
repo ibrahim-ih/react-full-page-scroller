@@ -5,6 +5,7 @@ export interface NavigationProps {
   onPageIndexChange?: PageIndexChangeHandler
   onBeforePageChange?: (event: PageChangeEvent) => boolean | void
   onAfterPageChange?: (event: PageChangeEvent) => void
+  onTransitionEnd?: (event: PageChangeEvent) => void
 }
 
 interface NavigationRequest {

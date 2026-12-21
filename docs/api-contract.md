@@ -55,6 +55,12 @@ Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 them does not write another URL entry. Existing page matching remains
 position-based unless `preserveActivePage` is enabled.
 
+For an accepted page change that aligns the viewport, `onTransitionEnd`
+receives the same event once after `onAfterPageChange` and completion of any
+library animation. Controlled requests wait for the parent to commit the index.
+Cancellation or unmount discards pending completion. Native scroll tracking
+and CSS transition events do not trigger this callback.
+
 ## Descendant navigation
 
 The 0.4.0 development build exports `useFullPage()` and `UseFullPageResult`.

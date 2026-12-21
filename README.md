@@ -152,6 +152,7 @@ All props are optional.
 | `onPageIndexChange`                | `PageIndexChangeHandler`         | Reports a page change or requests a controlled index update.                                           |
 | `onBeforePageChange`               | `(event) => boolean \| void`     | Observe a page change; return `false` to cancel component-initiated navigation.                        |
 | `onAfterPageChange`                | `(event) => void`                | Runs once the page index is committed and any library scroll is initiated.                             |
+| `onTransitionEnd`                  | `(event) => void`                | Runs when the library finishes scrolling to a new page.                                                |
 | `preservePageChildren`             | `boolean`                        | Render original children inside page wrappers; defaults to `false`.                                    |
 | `preserveActivePage`               | `boolean`                        | Keep the active keyed child across changes; defaults to `false`.                                       |
 | `keyboardNavigation`               | `boolean`                        | Enable focused keyboard navigation; defaults to `false`.                                               |
@@ -269,6 +270,17 @@ a smooth browser scroll animation to finish. Invalid `pageIndex` or
 `initialPageIndex` values (non-integers or indices outside the available pages)
 throw a `RangeError`; passing both throws a `TypeError`. `goToPage` instead
 returns `false` for an invalid index.
+
+Use `onTransitionEnd` to run code when the library finishes a page transition.
+It receives the same `PageChangeEvent` as `onAfterPageChange`. With a positive
+`scrollDuration`, it runs after the final animation frame, independently of
+`scrollLockDuration`. If no animation is needed, including when reduced motion
+is respected, it runs immediately after `onAfterPageChange`. With the default
+duration, the library hands scrolling to the browser and does not wait for
+CSS smooth scrolling.
+
+Interrupted animations, initial positioning, layout corrections and native
+scroll tracking do not emit `onTransitionEnd`.
 
 #### Navigation from child components
 
