@@ -9,7 +9,9 @@ for (const width of [1280, 390]) {
       .getByRole('link', { name: /Try the controlled state example/ })
       .click()
 
-    await expect(page.getByText('CONTROLLED STATE · UNRELEASED')).toBeVisible()
+    await expect(
+      page.getByText('CONTROLLED STATE', { exact: true })
+    ).toBeVisible()
     await expect(page.getByRole('status')).toHaveText(
       /Page 1 of 3 · Last trigger: none/
     )

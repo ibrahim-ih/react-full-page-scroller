@@ -7,11 +7,10 @@ and `PageNavItem`. The [API reference](../README.md#api) describes the
 currently implemented props, defaults, types and units. React remains a peer
 dependency and the package remains MIT licensed.
 
-The development package also exports `FullPageHandle`, `PageChangeEvent`,
+Since 0.3.0, the package also exports `FullPageHandle`, `PageChangeEvent`,
 `PageChangeTrigger`, `PageIndexChangeHandler`, and `ResponsiveMode`. These
 exports support imperative navigation, controlled state, change metadata,
-and responsive layout. They are unreleased unless the package version explicitly
-adds them; consumers must not infer them from npm 0.2.1.
+and responsive layout.
 
 Keep the existing `children`, `pageNav`, `indicatorStyle` and
 `indicatorStyleActive` names. None has a confirmed spelling mistake that
@@ -39,6 +38,9 @@ zero-based and must be valid for the rendered pages. `pageIndex` and
 `initialPageIndex` are mutually exclusive; the first is controlled and the
 second is read only on mount. Initial positioning does not emit a change
 callback. Controlled requests wait for the owner to update `pageIndex`.
+Since 0.3.1, ignoring a request does not block retries. A new accepted request
+replaces the previous request metadata. A parent update to a different target
+uses the `controlled` trigger.
 
 Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`,
