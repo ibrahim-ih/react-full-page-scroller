@@ -99,6 +99,46 @@ describe('scroll duration', () => {
     }
   })
 
+  it.each([undefined, 0])(
+    'completes accepted controlled changes in order with duration %s',
+    (duration) => {
+      const ref = React.createRef<FullPageHandle>()
+      const after = jest.fn()
+      const end = jest.fn()
+      const pages = (index: number) => (
+        <FullPage
+          ref={ref}
+          scrollDuration={duration}
+          pageIndex={index}
+          onBeforePageChange={({ nextIndex }) => nextIndex !== 2}
+          onAfterPageChange={after}
+          onTransitionEnd={end}
+        >
+          <div>First</div>
+          <div>Second</div>
+          <div>Third</div>
+        </FullPage>
+      )
+      const { rerender, getByText } = render(pages(0))
+      fireEvent.transitionEnd(getByText('First'))
+      expect(ref.current?.goToPage(0)).toBe(false)
+      expect(ref.current?.goToPage(2)).toBe(false)
+      expect(ref.current?.goToPage(1)).toBe(true)
+      expect(end).not.toHaveBeenCalled()
+      rerender(pages(1))
+      expect(end).toHaveBeenCalledTimes(1)
+      expect(end.mock.calls[0][0]).toBe(after.mock.calls[0][0])
+      expect(end.mock.invocationCallOrder[0]).toBeGreaterThan(
+        after.mock.invocationCallOrder[0]
+      )
+      expect(end).toHaveBeenCalledWith({
+        previousIndex: 0,
+        nextIndex: 1,
+        trigger: 'imperative'
+      })
+    }
+  )
+
   it('reports animation progress independently of the input lock and clears on interruption', () => {
     function Status() {
       const { isTransitioning, pageIndex } = useFullPage()
@@ -140,10 +180,11 @@ describe('scroll duration', () => {
   })
 
   it('animates for the configured duration with instant scroll steps', () => {
+    const end = jest.fn()
     const ref = React.createRef<FullPageHandle>()
     const scrollTo = jest.spyOn(window, 'scrollTo')
     const { unmount } = render(
-      <FullPage ref={ref} scrollDuration={200}>
+      <FullPage onTransitionEnd={end} ref={ref} scrollDuration={200}>
         <div>First</div>
         <div>Second</div>
       </FullPage>
@@ -162,7 +203,9 @@ describe('scroll duration', () => {
     })
     expect(frames.size).toBe(1)
 
+    expect(end).not.toHaveBeenCalled()
     runFrame(200)
+    expect(end).toHaveBeenCalledTimes(1)
     expect(scrollTo).toHaveBeenLastCalledWith({
       left: 0,
       top: 600,
@@ -174,10 +217,11 @@ describe('scroll duration', () => {
   })
 
   it('cancels an active transition when a new page is requested', () => {
+    const end = jest.fn()
     const ref = React.createRef<FullPageHandle>()
     const cancelAnimationFrame = jest.spyOn(window, 'cancelAnimationFrame')
     const { container, unmount } = render(
-      <FullPage ref={ref} scrollDuration={200}>
+      <FullPage onTransitionEnd={end} ref={ref} scrollDuration={200}>
         <div>First</div>
         <div>Second</div>
         <div>Third</div>
@@ -204,6 +248,14 @@ describe('scroll duration', () => {
     expect(currentScrollY).toBe(965.625)
     expect(ref.current?.goToPage(2)).toBe(false)
 
+    expect(end).not.toHaveBeenCalled()
+    runFrame(200)
+    expect(end).toHaveBeenCalledTimes(1)
+    expect(end).toHaveBeenCalledWith({
+      previousIndex: 1,
+      nextIndex: 2,
+      trigger: 'imperative'
+    })
     unmount()
   })
 
@@ -270,10 +322,16 @@ describe('scroll duration', () => {
       configurable: true,
       value: () => ({ matches: true })
     })
+    const end = jest.fn()
     const ref = React.createRef<FullPageHandle>()
     const scrollTo = jest.spyOn(window, 'scrollTo')
     const { unmount } = render(
-      <FullPage ref={ref} scrollDuration={200} respectReducedMotion>
+      <FullPage
+        onTransitionEnd={end}
+        ref={ref}
+        scrollDuration={200}
+        respectReducedMotion
+      >
         <div>First</div>
         <div>Second</div>
       </FullPage>
@@ -290,14 +348,16 @@ describe('scroll duration', () => {
     })
     expect(frames.size).toBe(0)
 
+    expect(end).toHaveBeenCalledTimes(1)
     unmount()
   })
 
   it('cancels pending animation frames when unmounted', () => {
+    const end = jest.fn()
     const ref = React.createRef<FullPageHandle>()
     const cancelAnimationFrame = jest.spyOn(window, 'cancelAnimationFrame')
     const { unmount } = render(
-      <FullPage ref={ref} scrollDuration={200}>
+      <FullPage onTransitionEnd={end} ref={ref} scrollDuration={200}>
         <div>First</div>
         <div>Second</div>
       </FullPage>
@@ -309,6 +369,7 @@ describe('scroll duration', () => {
     const pendingFrame = [...frames.keys()][0]
 
     unmount()
+    expect(end).not.toHaveBeenCalled()
 
     expect(cancelAnimationFrame).toHaveBeenCalledWith(pendingFrame)
     expect(frames.size).toBe(0)

@@ -277,6 +277,7 @@ try {
       onPageIndexChange,
       onBeforePageChange: () => false,
       onAfterPageChange: (event) => void event,
+      onTransitionEnd: (event) => void event.nextIndex,
       preservePageChildren: true,
       preserveActivePage: true,
       keyboardNavigation: true,
