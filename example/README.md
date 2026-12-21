@@ -43,6 +43,9 @@ the `preservePageChildren` option. Its button changes local state,
 which remains when navigating away and back. The original component is inside a
 viewport-sized wrapper; the demo explicitly sizes its child to fill that wrapper.
 Without `preservePageChildren`, the library retains its legacy rendering.
+The second page uses the development hook `useFullPage()` to show the current
+position and request the previous or next page. The toolbar reports the
+`imperative` trigger when the parent accepts those requests.
 
 On the Navigation page, expand **Try nested scrolling** to try wheel, touch, or
 keyboard scrolling inside a focusable nested region. At the region's edge,
