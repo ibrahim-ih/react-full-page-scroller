@@ -54,12 +54,8 @@ test('provides documentation without JavaScript', async ({
     await page.getByRole('link', { name: 'Read the documentation' }).click()
     await expect(page).toHaveURL(/\/docs\.html$/)
     await expect(page.getByRole('heading', { name: 'API' })).toBeVisible()
-    await expect(
-      page.getByText(/The published npm release is version\s+0\.2\.1/)
-    ).toBeVisible()
-    await expect(
-      page.getByText(/demo previews unreleased\s+options/)
-    ).toBeVisible()
+    await expect(page.getByText('The 0.3.x API supports')).toBeVisible()
+    await expect(page.getByText('pageIndex', { exact: true })).toBeVisible()
     await expect(page.getByText('indicatorStyleActive')).toBeVisible()
   } finally {
     await context.close()
@@ -115,9 +111,20 @@ test('scrolls nested content before navigating at its edge', async ({
     .toBeGreaterThan(0)
   await expectPage(page, 1)
 
-  await nested.evaluate((element) => {
-    element.scrollTop = element.scrollHeight
-  })
+  // WebKit can still be applying the first wheel gesture on its scrolling
+  // thread. Verify the bottom survives a paint before sending the next one.
+  await expect
+    .poll(() =>
+      nested.evaluate(async (element) => {
+        element.scrollTop = element.scrollHeight
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+        return element.scrollHeight - element.clientHeight - element.scrollTop
+      })
+    )
+    .toBeLessThanOrEqual(1)
+  await expectPage(page, 1)
   await page.mouse.wheel(0, 150)
   await expectPage(page, 2)
 })
@@ -156,7 +163,7 @@ for (const width of [1280, 390]) {
       page.getByRole('heading', { name: /The details/ })
     ).toBeInViewport()
 
-    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByText('Interaction options').click()
     await page.getByLabel('Sync page to browser history').check()
     await page
       .locator('.page-nav')
@@ -185,7 +192,7 @@ test('animates for the configured duration on a narrow viewport', async ({
   await expectPage(page, 2)
   await page.waitForTimeout(1100)
 
-  await page.getByText('Interaction options (unreleased)').click()
+  await page.getByText('Interaction options').click()
   await page.getByLabel('Transition duration').selectOption('600')
   await page
     .locator('.page-nav')
@@ -205,7 +212,7 @@ test('previews responsive flow and breakpoint layouts', async ({ page }) => {
     .locator('.page-nav')
     .getByText('Indicators', { exact: true })
     .click()
-  await page.getByText('Interaction options (unreleased)').click()
+  await page.getByText('Interaction options').click()
   const layout = page.getByLabel('Responsive layout')
   const section = page.locator('#indicators')
   const code = page.locator('.code-card')
@@ -284,9 +291,7 @@ test('updates navigation, indicators, and generated code together', async ({
 
   await page.getByLabel('Page 01').fill('Hello')
   await page.getByLabel('Button color').fill('#aa33bb')
-  await page
-    .getByLabel('Navigation background (unreleased)')
-    .selectOption('#ffffff')
+  await page.getByLabel('Navigation background').selectOption('#ffffff')
   await expect(nav).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(nav.getByText('Hello', { exact: true })).toHaveCSS(
     'background-color',
@@ -298,9 +303,7 @@ test('updates navigation, indicators, and generated code together', async ({
   await page.getByLabel('Active color').fill('#ff0000')
   await page.getByLabel('Size').selectOption('14')
   await page.getByLabel('Shape').selectOption('0')
-  await page
-    .getByLabel('Indicator background (unreleased)')
-    .selectOption('#ffffff')
+  await page.getByLabel('Indicator background').selectOption('#ffffff')
   const indicatorContainer = page.locator('.demo-indicator-container')
   await expect(indicatorContainer).toHaveCSS(
     'background-color',
@@ -344,16 +347,12 @@ test('updates navigation, indicators, and generated code together', async ({
     /Hello/
   )
   await nav.getByText('Navigation', { exact: true }).click()
-  await page
-    .getByLabel('Navigation background (unreleased)')
-    .selectOption('transparent')
+  await page.getByLabel('Navigation background').selectOption('transparent')
   await expect(nav).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await nav.getByText('Code', { exact: true }).click()
   await expect(code).not.toContainText('pageNavContainerStyle')
   await nav.getByText('Indicators', { exact: true }).click()
-  await page
-    .getByLabel('Indicator background (unreleased)')
-    .selectOption('transparent')
+  await page.getByLabel('Indicator background').selectOption('transparent')
   await expect(page.locator('.demo-indicator-container')).toHaveCount(0)
   await nav.getByText('Code', { exact: true }).click()
   await expect(code).not.toContainText('pageIndicatorsContainerStyle')
@@ -368,9 +367,7 @@ test('keeps the editor usable on a narrow screen', async ({ page }) => {
     .click()
   await expectPage(page, 1)
   await page.getByLabel('Page 01').fill('Mobile')
-  await page
-    .getByLabel('Navigation background (unreleased)')
-    .selectOption('#101e31')
+  await page.getByLabel('Navigation background').selectOption('#101e31')
   await expect(page.locator('.page-nav')).toHaveCSS(
     'background-color',
     'rgb(16, 30, 49)'
@@ -386,15 +383,13 @@ test('keeps the editor usable on a narrow screen', async ({ page }) => {
 })
 
 for (const width of [1280, 390]) {
-  test(`previews unreleased interaction options at ${width}px`, async ({
-    page
-  }) => {
+  test(`previews interaction options at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 })
     const nav = page.locator('.page-nav')
     await nav.getByText('Navigation', { exact: true }).click()
     await page.getByLabel('Page 01').fill('   ')
     await nav.getByText('Indicators', { exact: true }).click()
-    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByText('Interaction options').click()
     await page.getByLabel('Accessible navigation', { exact: true }).check()
     await page.getByLabel('Keyboard navigation', { exact: true }).check()
     await page.getByLabel('Respect reduced motion', { exact: true }).check()
@@ -425,7 +420,7 @@ for (const width of [1280, 390]) {
     await expect(code).toContainText('"title": ""')
     await expect(code).toContainText('"height": "24px"')
     await expect(
-      page.getByText('This code uses unreleased options unavailable', {
+      page.getByText('This code uses the 0.3.x API', {
         exact: false
       })
     ).toBeVisible()
@@ -452,7 +447,7 @@ for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 812 })
     const nav = page.locator('.page-nav')
     await nav.getByText('Indicators', { exact: true }).click()
-    await page.getByText('Interaction options (unreleased)').click()
+    await page.getByText('Interaction options').click()
     await page.getByLabel('Accessible navigation', { exact: true }).check()
     const visibility = page.getByLabel(
       'Show page indicators (showPageIndicators)'
@@ -514,7 +509,7 @@ test('documents the public API and navigates using an indicator', async ({
     'sectionIds={sectionIds}'
   )
   await expect(
-    page.getByText('This code uses unreleased options unavailable', {
+    page.getByText('This code uses the 0.3.x API', {
       exact: false
     })
   ).toBeVisible()

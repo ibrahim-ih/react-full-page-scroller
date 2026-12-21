@@ -50,18 +50,14 @@
         clickable page indicators.
       </p>
       <p>
-        <strong>Version status:</strong> The published npm release is version
-        0.2.1 and supports React 18.3.1 and React 19. The older npm release
-        0.1.6 targets React 16. This GitHub Pages demo previews unreleased
-        options from <code>develop</code>; those options are not available in
-        npm version 0.2.1. Check the
-        <a href="https://www.npmjs.com/package/react-full-page-scroller">
-          npm package
-        </a>
-        for version 0.2.1 availability before installing.
+        The 0.3.x API supports React 18.3.1 and React 19. See the
+        <a href="https://www.npmjs.com/package/react-full-page-scroller"
+          >npm package</a
+        >
+        for available versions.
       </p>
       <h2>Installation</h2>
-      <pre><code>npm install react-full-page-scroller@^0.2.1</code></pre>
+      <pre><code>npm install react-full-page-scroller@^0.3.0</code></pre>
       <h2>Quick start</h2>
       <pre><code>import { FullPage } from 'react-full-page-scroller'
 
@@ -79,7 +75,7 @@ export default function App() {
       </p>
       <h2>API</h2>
       <p>
-        The npm 0.2.1 release supports these optional <code>FullPage</code>
+        Common optional <code>FullPage</code>
         props:
       </p>
       <ul>
@@ -92,6 +88,23 @@ export default function App() {
           <code>indicatorStyleActive</code>: styles merged into the active
           indicator.
         </li>
+        <li>
+          <code>pageIndex</code> and <code>onPageIndexChange</code> let a parent
+          control the active page. Starting in 0.3.1, the parent can ignore a
+          navigation request without blocking later requests.
+        </li>
+        <li>
+          <code>sectionIds</code> and <code>syncHash</code> link pages to URL
+          fragments.
+        </li>
+        <li>
+          <code>responsiveMode</code> switches between full-page and normal
+          scrolling layouts.
+        </li>
+        <li>
+          <code>preservePageChildren</code> renders the original components
+          inside page wrappers.
+        </li>
       </ul>
       <p>
         A navigation item has a required <code>title</code> and optional
@@ -102,15 +115,13 @@ export default function App() {
       <h2>Behavior and accessibility</h2>
       <p>
         Wheel and touch gestures navigate one page at a time. Nested scrollable
-        content can scroll until it reaches its edge. In npm 0.2.1, the built-in
-        navigation and indicators are clickable elements without keyboard
-        navigation or ARIA button semantics. The development demo previews
-        unreleased <code>keyboardNavigation</code>,
-        <code>accessibleNavigation</code>, and
-        <code>respectReducedMotion</code> options.
+        content can scroll until it reaches its edge. Enable
+        <code>keyboardNavigation</code> for focused keyboard input,
+        <code>accessibleNavigation</code> for semantic buttons and
+        <code>respectReducedMotion</code> to honor motion preferences.
       </p>
       <p>
-        For the complete development API and compatibility notes, see the
+        For the complete API and compatibility notes, see the
         <a
           href="https://github.com/ibrahim-ih/react-full-page-scroller/blob/develop/README.md#api"
         >

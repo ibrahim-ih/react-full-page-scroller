@@ -10,23 +10,22 @@ before rebuilding the demo: `file:..` is installed as a package copy.
 
 The demo lets you edit `pageNav` titles and button colors, customize
 `indicatorStyle` and `indicatorStyleActive`, and copy an example reflecting
-those settings. Its navigation background selector previews the unreleased
-`pageNavContainerStyle` prop, which is not available in npm version 0.2.1.
+those settings. Its navigation background selector previews the
+`pageNavContainerStyle` prop.
 Its suggested CSS removes the browser's default body margin and
 lets navigation buttons wrap on narrow screens. Its interaction editor also
 previews accessible and keyboard navigation, reduced motion, native scrolling,
-responsive layout, and indicator visibility via `showPageIndicators`. Choose
-indicator container backgrounds and copied styles with the unreleased
+responsive layout, and indicator visibility via `showPageIndicators`. Customize
+indicator container backgrounds and copied styles with the
 `pageIndicatorsContainerStyle` prop.
 
-normal flow at all widths or at the default breakpoint of 768 CSS pixels.
-These interaction options are unreleased and are not available in npm version
-0.2.1. Accessible mode hides whitespace-only navigation titles and uses at
+Choose normal flow at all widths or at the default breakpoint of 768 CSS pixels.
+Accessible mode hides whitespace-only navigation titles and uses at
 least 24px indicators in the demo. Changes are local to the page and are reset
 on reload.
 The demo also includes an English reference for the public props and
 navigation-item fields. Section IDs make the demo pages addressable by URL
-fragments; the generated code always includes the unreleased `sectionIds` prop,
+fragments; the generated code always includes the `sectionIds` prop,
 and the optional browser-history control demonstrates `syncHash`.
 The end-to-end checks transpile, server-render, hydrate, and navigate the code
 copied from the demo with default and customized settings against the local
@@ -35,13 +34,12 @@ development package.
 The Code page links to a separate controlled-state example. Its parent
 stores `pageIndex`, accepts scroller requests through `onPageIndexChange`, and
 also changes the index with external buttons. It displays the latest
-`onAfterPageChange` trigger. These props are unreleased and unavailable in npm
-version 0.2.1; the example uses the development build. See
+`onAfterPageChange` trigger. See
 [`src/ControlledExample.tsx`](./src/ControlledExample.tsx) for the complete
 implementation.
 
 Its second page is a custom React component passed directly to `FullPage` with
-the unreleased `preservePageChildren` option. Its button changes local state,
+the `preservePageChildren` option. Its button changes local state,
 which remains when navigating away and back. The original component is inside a
 viewport-sized wrapper; the demo explicitly sizes its child to fill that wrapper.
 Without `preservePageChildren`, the library retains its legacy rendering.

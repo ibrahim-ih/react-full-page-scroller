@@ -1,9 +1,27 @@
 # Changelog
 
+## 0.3.1
+
+### Fixed
+
+- Controlled navigation accepts new requests when the parent ignores a request
+  without rendering again. The latest request supplies the trigger when accepted.
+- Updated the API reference and demo to reflect the published 0.3.0 features.
+- Stabilized the nested scrolling test in WebKit and excluded generated
+  Next.js files from lint checks.
+
+### Security
+
+- Updated Vite to 8.3.7 in the library and demo development environments
+  to address [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+  Runtime dependencies are unchanged.
+
 ## 0.3.0
 
 ### Added
 
+- Controlled and imperative navigation with page change callbacks.
+- Responsive layout with full-page, normal flow and breakpoint modes.
 - Optional `scrollDuration` prop for library-managed page transitions, separate
   from the wheel and touch input lock.
 - Optional `scrollLockDuration` prop to configure the delay between wheel or
