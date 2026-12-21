@@ -81,3 +81,27 @@ for (const { viewport, keyboard } of [
     )
   })
 }
+
+test('moves relative to the active keyed page after reordering', async ({
+  page
+}) => {
+  await page.goto(fixtureUrl)
+  const next = page.getByRole('button', { name: 'Next', exact: true })
+  const prev = page.getByRole('button', { name: 'Previous', exact: true })
+  const expectActive = async (name: string, index: number) => {
+    await expect(
+      page.getByRole('button', { name, exact: true })
+    ).toHaveAttribute('aria-current', 'page')
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY / window.innerHeight))
+      .toBeCloseTo(index, 3)
+  }
+  await next.click()
+  await expectActive('Second', 1)
+  await page.getByRole('button', { name: 'Reorder' }).click()
+  await expectActive('Second', 2)
+  await next.click()
+  await expectActive('Second', 2)
+  await prev.click()
+  await expectActive('First', 1)
+})

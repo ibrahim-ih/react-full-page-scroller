@@ -27,6 +27,7 @@
       import FullPage from '/src/index.tsx'
 
       function App() {
+        const scroller = React.useRef(null)
         const [names, setNames] = React.useState(['First', 'Second', 'Third'])
         return React.createElement(
           React.Fragment,
@@ -34,6 +35,16 @@
           React.createElement(
             'div',
             { className: 'actions' },
+            React.createElement(
+              'button',
+              { onClick: () => scroller.current.prev() },
+              'Previous'
+            ),
+            React.createElement(
+              'button',
+              { onClick: () => scroller.current.next() },
+              'Next'
+            ),
             React.createElement(
               'button',
               { onClick: () => setNames(['Third', 'First', 'Second']) },
@@ -53,6 +64,7 @@
           React.createElement(
             FullPage,
             {
+              ref: scroller,
               preserveActivePage: true,
               preservePageChildren: true,
               accessibleNavigation: true,

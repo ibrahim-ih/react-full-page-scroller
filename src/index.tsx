@@ -20,7 +20,15 @@ export type {
 
 export interface FullPageHandle {
   goToPage: (pageIndex: number) => boolean
+  next?: () => boolean
+  prev?: () => boolean
+  /** Zero-based committed index, or -1 when there are no pages. */
+  getCurrentPage?: () => number
+  getTotalPages?: () => number
 }
+
+/** All methods provided by FullPage starting in 0.4.0. */
+export type FullPageNavigationHandle = Required<FullPageHandle>
 
 export interface FullPageProps {
   children?: React.ReactNode
@@ -101,13 +109,20 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     ref
   ) => {
     const pageScrollerRef = React.useRef<PageScroller>(null)
-    React.useImperativeHandle(
-      ref,
-      () => ({
-        goToPage: (index) => pageScrollerRef.current?.goToPage(index) ?? false
-      }),
-      []
-    )
+    React.useImperativeHandle(ref, (): FullPageNavigationHandle => {
+      const goToPage = (index: number) =>
+        pageScrollerRef.current?.goToPage(index) ?? false
+      const getTotalPages = () => pageScrollerRef.current?.getTotalPages() ?? 0
+      const getCurrentPage = () =>
+        pageScrollerRef.current?.getCurrentPage() ?? -1
+      return {
+        goToPage,
+        next: () => goToPage(getCurrentPage() + 1),
+        prev: () => goToPage(getCurrentPage() - 1),
+        getCurrentPage,
+        getTotalPages
+      }
+    }, [])
 
     const pageNav = pageNavProp ?? []
     const resolvedIndicatorStyle: React.CSSProperties | undefined =

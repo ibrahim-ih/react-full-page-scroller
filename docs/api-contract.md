@@ -42,6 +42,13 @@ Since 0.3.1, ignoring a request does not block retries. A new accepted request
 replaces the previous request metadata. A parent update to a different target
 uses the `controlled` trigger.
 
+The 0.4.0 development handle adds `next()`, `prev()`, `getCurrentPage()` and
+`getTotalPages()`. Relative requests use the same bounds, vetoes and
+`imperative` trigger as `goToPage()`. They use the committed index and never
+wrap. Empty or detached handles report index `-1`, count `0` and reject
+navigation. The additional methods are optional on `FullPageHandle` for
+0.3.x consumers and required on `FullPageNavigationHandle`.
+
 Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`,
 `children`, and `history`. Browser-location changes use `history`; applying

@@ -224,6 +224,7 @@ try {
     import FullPage, { FullPage as NamedFullPage } from 'react-full-page-scroller'
     import type {
       FullPageHandle,
+      FullPageNavigationHandle,
       FullPageProps,
       PageChangeEvent,
       PageIndexChangeHandler,
@@ -232,6 +233,18 @@ try {
 
     const pageNav: PageNavItem[] = [{ id: 1, title: 'Page one' }]
     const handle: FullPageHandle = { goToPage: (pageIndex) => pageIndex >= 0 }
+    const legacyRef = React.createRef<FullPageHandle>()
+    const ref = React.createRef<FullPageNavigationHandle>()
+    if (ref.current) {
+      const accepted: boolean[] = [
+        ref.current.goToPage(0), ref.current.next(), ref.current.prev()
+      ]
+      const positions: number[] = [
+        ref.current.getCurrentPage(), ref.current.getTotalPages()
+      ]
+      void accepted
+      void positions
+    }
     const onPageIndexChange: PageIndexChangeHandler = (pageIndex, event) => {
       void pageIndex
       void event
@@ -271,10 +284,12 @@ try {
     const namedExport: React.ReactElement | null = NamedFullPage(props)
     const refExport: React.ReactElement | null = FullPage({
       ...props,
-      ref: React.createRef<FullPageHandle>()
+      ref
     })
-    void changeEvent
+    const legacyRefExport: React.ReactElement | null = FullPage({ ...props, ref: legacyRef })
+    void legacyRefExport
     void handle
+    void changeEvent
     void invalidNavItem
     void defaultExport
     void namedExport
