@@ -29,6 +29,12 @@ class and style copied. Check selectors, wrapper sizing and layout before
 enabling it. Its default remains `false`. Existing default exports and default
 DOM behavior are not changed by this contract.
 
+## Scroll sensitivity
+
+`wheelThreshold` (default 0) applies per event and `touchThreshold` (default 10)
+applies per swipe. Both are inclusive distances in CSS pixels. Thresholds
+only affect automatic navigation and preserve native scrolling at page edges.
+
 ## Page control
 
 The implemented API uses `pageIndex`, `initialPageIndex`,

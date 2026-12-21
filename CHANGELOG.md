@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added optional `wheelThreshold` and `touchThreshold` settings for automatic navigation.
 - Added `onTransitionEnd` to report completed page transitions.
 - Added `useFullPage()` and `UseFullPageResult` for descendant navigation,
   page position, boundary flags and animation status.
