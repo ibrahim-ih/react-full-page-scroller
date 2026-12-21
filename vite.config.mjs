@@ -13,7 +13,9 @@ export default defineConfig({
     rollupOptions: {
       external: (id) => /^(react|react-dom)(\/|$)/.test(id),
       output: {
-        exports: 'named'
+        exports: 'named',
+        // Compact ESM whitespace while keeping Vite's library annotations.
+        minify: true
       }
     }
   }

@@ -1,6 +1,6 @@
 import React, { act } from 'react'
 import { fireEvent, render } from '@testing-library/react'
-import FullPage, { FullPageHandle } from '../index'
+import FullPage, { FullPageHandle, useFullPage } from '../index'
 
 describe('scroll duration', () => {
   let currentScrollY = 0
@@ -97,6 +97,46 @@ describe('scroll duration', () => {
     } else {
       Reflect.deleteProperty(window, 'matchMedia')
     }
+  })
+
+  it('reports animation progress independently of the input lock and clears on interruption', () => {
+    function Status() {
+      const { isTransitioning, pageIndex } = useFullPage()
+      return (
+        <output>
+          {pageIndex}:{isTransitioning ? 'moving' : 'idle'}
+        </output>
+      )
+    }
+    const ref = React.createRef<FullPageHandle>()
+    const pages = (duration: number) => (
+      <FullPage ref={ref} scrollDuration={duration} scrollLockDuration={5000}>
+        <div>
+          <Status />
+        </div>
+        <div>B</div>
+        <div>C</div>
+      </FullPage>
+    )
+    const { getByRole, rerender } = render(pages(200))
+    const status = getByRole('status')
+    expect(status).toHaveTextContent('0:idle')
+    act(() => {
+      ref.current?.goToPage(1)
+    })
+    expect(status).toHaveTextContent('1:moving')
+    runFrame(200)
+    expect(status).toHaveTextContent('1:idle')
+    act(() => {
+      ref.current?.goToPage(2)
+    })
+    expect(status).toHaveTextContent('2:moving')
+    rerender(pages(0))
+    act(() => {
+      ref.current?.goToPage(0)
+    })
+    expect(status).toHaveTextContent('0:idle')
+    expect(frames.size).toBe(0)
   })
 
   it('animates for the configured duration with instant scroll steps', () => {

@@ -55,6 +55,15 @@ Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 them does not write another URL entry. Existing page matching remains
 position-based unless `preserveActivePage` is enabled.
 
+## Descendant navigation
+
+The 0.4.0 development build exports `useFullPage()` and `UseFullPageResult`.
+The nearest `FullPage` supplies the committed index, page count, boundary
+flags and the same three navigation commands as its ref. Calling the hook
+outside a scroller throws. Command identities remain stable across navigation
+and page changes. `isTransitioning` covers library animation frames only.
+Native scrolling and the input lock do not set it.
+
 ## Section deep links
 
 `sectionIds` is an optional ordered list with exactly one unique, non-empty,

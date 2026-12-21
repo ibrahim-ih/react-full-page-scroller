@@ -4,31 +4,25 @@ import PageIndicator from './PageIndicator'
 import PageNav from './PageNav'
 import PageScroller from './PageScroller'
 import type {
+  FullPageHandle,
+  FullPageNavigationHandle,
   PageChangeEvent,
   PageIndexChangeHandler,
   PageNavItem,
   ResponsiveMode
 } from './types'
 
+export { useFullPage, type UseFullPageResult } from './hooks/useFullPage'
+
 export type {
+  FullPageHandle,
+  FullPageNavigationHandle,
   PageChangeEvent,
   PageChangeTrigger,
   PageIndexChangeHandler,
   PageNavItem,
   ResponsiveMode
 } from './types'
-
-export interface FullPageHandle {
-  goToPage: (pageIndex: number) => boolean
-  next?: () => boolean
-  prev?: () => boolean
-  /** Zero-based committed index, or -1 when there are no pages. */
-  getCurrentPage?: () => number
-  getTotalPages?: () => number
-}
-
-/** All methods provided by FullPage starting in 0.4.0. */
-export type FullPageNavigationHandle = Required<FullPageHandle>
 
 export interface FullPageProps {
   children?: React.ReactNode
@@ -109,7 +103,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     ref
   ) => {
     const pageScrollerRef = React.useRef<PageScroller>(null)
-    React.useImperativeHandle(ref, (): FullPageNavigationHandle => {
+    const navigationHandle = React.useMemo<FullPageNavigationHandle>(() => {
       const goToPage = (index: number) =>
         pageScrollerRef.current?.goToPage(index) ?? false
       const getTotalPages = () => pageScrollerRef.current?.getTotalPages() ?? 0
@@ -123,6 +117,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         getTotalPages
       }
     }, [])
+
+    React.useImperativeHandle(ref, () => navigationHandle, [navigationHandle])
 
     const pageNav = pageNavProp ?? []
     const resolvedIndicatorStyle: React.CSSProperties | undefined =
@@ -158,6 +154,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     return (
       <PageScroller
         ref={pageScrollerRef}
+        navigationHandle={navigationHandle}
         style={{
           display: 'flex',
           flexDirection: 'column',

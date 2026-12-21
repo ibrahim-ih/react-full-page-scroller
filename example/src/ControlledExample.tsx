@@ -1,15 +1,23 @@
 import React, { useState } from 'react'
-import { FullPage, type PageChangeTrigger } from 'react-full-page-scroller'
+import {
+  FullPage,
+  useFullPage,
+  type PageChangeTrigger
+} from 'react-full-page-scroller'
 
 const pages = ['Introduction', 'How it works', 'Next steps']
 
 function CustomPage({ title }: { title: string }): React.ReactElement {
   const [count, setCount] = useState(0)
+  const { prev, next, isFirstPage, isLastPage, pageIndex, totalPages } =
+    useFullPage()
 
   return (
     <div className='demo-page page-navigation'>
       <section className='page-content section-copy'>
-        <span className='eyebrow'>CUSTOM COMPONENT</span>
+        <span className='eyebrow'>
+          CUSTOM COMPONENT · {pageIndex + 1} / {totalPages}
+        </span>
         <h2>{title}</h2>
         <p>
           <code>preservePageChildren</code> renders this component with its
@@ -22,7 +30,18 @@ function CustomPage({ title }: { title: string }): React.ReactElement {
         >
           Count: {count}
         </button>
-        <p>Navigate away and back to see the component keep its state.</p>
+        <p>
+          Use <code>useFullPage()</code> to navigate away and back. The counter
+          keeps its state.
+        </p>
+        <nav className='hook-controls' aria-label='Page controls'>
+          <button type='button' disabled={isFirstPage} onClick={prev}>
+            Previous page
+          </button>
+          <button type='button' disabled={isLastPage} onClick={next}>
+            Next page
+          </button>
+        </nav>
       </section>
     </div>
   )

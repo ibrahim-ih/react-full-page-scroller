@@ -270,12 +270,14 @@ h2 em {
   border-top: 1px solid #597083;
 }
 
+.hook-controls,
 .controlled-toolbar nav {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+.hook-controls button,
 .controlled-toolbar button {
   padding: 8px 12px;
   border: 1px solid #597083;

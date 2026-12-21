@@ -65,7 +65,19 @@ for (const width of [1280, 390]) {
       page.getByRole('button', { name: 'Count: 1' })
     ).toBeInViewport()
 
-    await navigation.getByRole('button', { name: 'Introduction' }).click()
+    const controls = page.getByRole('navigation', { name: 'Page controls' })
+    await controls.getByRole('button', { name: 'Next page' }).click()
+    await expect(page.getByRole('status')).toHaveText(
+      'Page 3 of 3 · Last trigger: imperative'
+    )
+    await navigation.getByRole('button', { name: 'How it works' }).click()
+    await expect(
+      page.getByRole('button', { name: 'Count: 1' })
+    ).toBeInViewport()
+    await controls.getByRole('button', { name: 'Previous page' }).click()
+    await expect(page.getByRole('status')).toHaveText(
+      'Page 1 of 3 · Last trigger: imperative'
+    )
     await page.getByRole('link', { name: 'Back to the main demo' }).click()
     await expect(page.getByText(/React Full Page Scroller/)).toBeVisible()
   })

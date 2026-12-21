@@ -4,6 +4,8 @@
 
 ### Added
 
+- Added `useFullPage()` and `UseFullPageResult` for descendant navigation,
+  page position, boundary flags and animation status.
 - Added `next()`, `prev()`, `getCurrentPage()` and `getTotalPages()` to the
   scroller ref. Use `FullPageNavigationHandle` for the complete TypeScript API.
 
