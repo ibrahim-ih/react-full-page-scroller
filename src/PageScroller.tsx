@@ -18,6 +18,14 @@ import type {
   ResponsiveMode
 } from './types'
 
+function validateThreshold(name: string, value?: number): void {
+  if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
+    throw new RangeError(
+      `${name} must be a finite non-negative number of pixels`
+    )
+  }
+}
+
 type PageScrollerProps = Omit<
   React.HTMLAttributes<HTMLDivElement>,
   'onTransitionEnd'
@@ -26,6 +34,8 @@ type PageScrollerProps = Omit<
     navigationHandle?: FullPageNavigationHandle
     scrollLockDuration?: number
     scrollDuration?: number
+    wheelThreshold?: number
+    touchThreshold?: number
     automaticScrolling?: boolean
     responsiveMode?: ResponsiveMode
     responsiveBreakpoint?: number
@@ -415,6 +425,9 @@ export default class PageScroller extends React.Component<
   }
 
   #handleWheel = (event: WheelEvent): void => {
+    // Some browsers choose delta units based on whether deltaMode was read first.
+    const threshold = this.props.wheelThreshold ?? 0
+    const mode = threshold > 0 ? event.deltaMode : 0
     if (
       this.state.normalFlow ||
       this.props.automaticScrolling === false ||
@@ -438,6 +451,14 @@ export default class PageScroller extends React.Component<
     }
 
     const nextPage = this.#getActivePageIndex() + (event.deltaY > 0 ? 1 : -1)
+    if (nextPage < 0 || nextPage >= this.#pages) return
+
+    const unit = mode === 1 ? 16 : mode === 2 ? window.innerHeight : 1
+    if (Math.abs(event.deltaY) * unit < threshold) {
+      event.preventDefault()
+      return
+    }
+
     if (this.#requestPageChange(nextPage, 'wheel')) {
       event.preventDefault()
     }
@@ -494,7 +515,10 @@ export default class PageScroller extends React.Component<
     const nextPage = this.#getActivePageIndex() + (deltaY > 0 ? 1 : -1)
     if (nextPage < 0 || nextPage >= this.#pages) return
 
-    if (Math.abs(deltaY) < 10 || this.#touchHandled) {
+    if (
+      Math.abs(deltaY) < (this.props.touchThreshold ?? 10) ||
+      this.#touchHandled
+    ) {
       event.preventDefault()
       return
     }
@@ -902,6 +926,8 @@ export default class PageScroller extends React.Component<
       navigationHandle,
       scrollLockDuration,
       scrollDuration,
+      wheelThreshold,
+      touchThreshold,
       automaticScrolling,
       responsiveMode,
       responsiveBreakpoint,
@@ -920,6 +946,8 @@ export default class PageScroller extends React.Component<
       onKeyDown,
       ...divProps
     } = this.props
+    validateThreshold('wheelThreshold', wheelThreshold)
+    validateThreshold('touchThreshold', touchThreshold)
     if (
       scrollLockDuration !== undefined &&
       (!Number.isFinite(scrollLockDuration) ||
