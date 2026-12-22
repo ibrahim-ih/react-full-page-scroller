@@ -7,8 +7,8 @@ Build full-screen, section-by-section scrolling experiences with React.
 
 [Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Compatibility](docs/compatibility-matrix.md) · [Next.js App Router example](example/next-app-router/README.md) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
-> **Version status:** This README describes the 0.3.x API and marks additions
-> planned for 0.4.0. The new ref methods and `useFullPage` require the development build.
+> **Version status** — The installation command below installs the stable
+> 0.3.x line. The [0.4.0 preview](#040-preview) requires the development build.
 > Version 0.2.1 remains available on npm and has a smaller API surface.
 > The older 0.1.6 release targets React 16 and does not include the TypeScript
 > declarations or React 18/19 support described below.
@@ -22,6 +22,20 @@ Build full-screen, section-by-section scrolling experiences with React.
 - Hide or position built-in controls and synchronize custom controls.
 - Scroll nested content normally until it reaches its edge.
 - Use the included TypeScript declarations.
+
+## 0.4.0 preview
+
+The following additions are available on `develop`. Existing applications
+can keep their current settings. To try the preview before publication,
+[run the demo locally](example/README.md) from this branch.
+
+| Goal                                   | API                                                                                |
+| -------------------------------------- | ---------------------------------------------------------------------------------- |
+| Navigate from a parent                 | [Ref methods](#controlled-and-imperative-navigation) on `FullPageNavigationHandle` |
+| Build controls inside a page           | [`useFullPage()`](#navigation-from-child-components)                               |
+| Wait for a library animation to finish | [`onTransitionEnd`](#controlled-and-imperative-navigation)                         |
+| Filter small wheel movements or swipes | [`wheelThreshold` and `touchThreshold`](#gesture-thresholds)                       |
+| Follow mobile browser controls         | [`dynamicViewport`](#dynamic-viewport-height)                                      |
 
 ## Installation
 
@@ -143,8 +157,8 @@ All props are optional.
 | `indicatorStyle`                   | `CSSProperties`                  | Base inline styles applied to each page indicator.                                                     |
 | `indicatorStyleActive`             | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
 | `scrollLockDuration`               | `number`                         | Lock duration in milliseconds; defaults to `1000`.                                                     |
-| `wheelThreshold`                   | `number`                         | Minimum vertical distance per wheel event in CSS pixels. Defaults to `0`.                              |
-| `touchThreshold`                   | `number`                         | Minimum vertical swipe distance in CSS pixels. Defaults to `10`.                                       |
+| `wheelThreshold` (0.4.0 preview)   | `number`                         | Minimum vertical distance per wheel event in CSS pixels. Defaults to `0`.                              |
+| `touchThreshold` (0.4.0 preview)   | `number`                         | Minimum vertical swipe distance in CSS pixels. Defaults to `10`.                                       |
 | `scrollDuration`                   | `number`                         | Library scroll animation duration in milliseconds; omitted to preserve current behavior.               |
 | `automaticScrolling`               | `boolean`                        | Intercept wheel and touch for page navigation; defaults to `true`.                                     |
 | `responsiveMode`                   | `ResponsiveMode`                 | Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.                     |
@@ -154,7 +168,7 @@ All props are optional.
 | `onPageIndexChange`                | `PageIndexChangeHandler`         | Reports a page change or requests a controlled index update.                                           |
 | `onBeforePageChange`               | `(event) => boolean \| void`     | Observe a page change; return `false` to cancel component-initiated navigation.                        |
 | `onAfterPageChange`                | `(event) => void`                | Runs once the page index is committed and any library scroll is initiated.                             |
-| `onTransitionEnd`                  | `(event) => void`                | Runs when the library finishes scrolling to a new page.                                                |
+| `onTransitionEnd` (0.4.0 preview)  | `(event) => void`                | Runs when the library finishes scrolling to a new page.                                                |
 | `preservePageChildren`             | `boolean`                        | Render original children inside page wrappers; defaults to `false`.                                    |
 | `preserveActivePage`               | `boolean`                        | Keep the active keyed child across changes; defaults to `false`.                                       |
 | `keyboardNavigation`               | `boolean`                        | Enable focused keyboard navigation; defaults to `false`.                                               |
@@ -162,7 +176,7 @@ All props are optional.
 | `accessibleNavigation`             | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
 | `getPageIndicatorLabel`            | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
 | `respectReducedMotion`             | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
-| `dynamicViewport`                  | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
+| `dynamicViewport` (0.4.0 preview)  | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
 | `realignOnResize`                  | `boolean`                        | Realign the active page when its measured height changes; defaults to `false`.                         |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
@@ -181,7 +195,9 @@ disabled. Transitions supplied through custom indicator styles are unchanged.
 A new navigation interrupts an active transition and continues from the
 current viewport position. Changes take effect on the next navigation.
 
-To filter small movements, use `<FullPage wheelThreshold={8} touchThreshold={24}>`
+#### Gesture thresholds
+
+**0.4.0 preview.** To filter small movements, use `<FullPage wheelThreshold={8} touchThreshold={24}>`
 with your pages. Both values must be finite and non-negative or the component
 throws a `RangeError`. A value of `0` accepts any nonzero vertical movement.
 
@@ -213,7 +229,7 @@ exclusive, and a scroller must not switch between controlled and uncontrolled
 mode after mounting.
 
 Use `goToPage(index)` on a `FullPageHandle` to request a zero-based page.
-The four additional methods below are planned for **0.4.0 (unreleased)**.
+The four additional methods below require the **0.4.0 preview**.
 
 | Method             | Result                                                         |
 | ------------------ | -------------------------------------------------------------- |
@@ -284,7 +300,7 @@ a smooth browser scroll animation to finish. Invalid `pageIndex` or
 throw a `RangeError`; passing both throws a `TypeError`. `goToPage` instead
 returns `false` for an invalid index.
 
-Use `onTransitionEnd` to run code when the library finishes a page transition.
+**0.4.0 preview.** Use `onTransitionEnd` to run code when the library finishes a page transition.
 It receives the same `PageChangeEvent` as `onAfterPageChange`. With a positive
 `scrollDuration`, it runs after the final animation frame, independently of
 `scrollLockDuration`. If no animation is needed, including when reduced motion
@@ -297,7 +313,7 @@ scroll tracking do not emit `onTransitionEnd`.
 
 #### Navigation from child components
 
-**Planned for 0.4.0 (unreleased).** Call `useFullPage()` inside a descendant
+**0.4.0 preview.** Call `useFullPage()` inside a descendant
 of `FullPage` to build controls that follow the current page. The hook reads
 the nearest scroller and throws if used outside one. A component that renders
 `FullPage` must put the hook in a child component, as in this example.
@@ -654,7 +670,7 @@ it disabled if native partial scrolling should be preserved during resizing.
 
 #### Dynamic viewport height
 
-Enable `dynamicViewport` to let page height follow the available space as
+**0.4.0 preview.** Enable `dynamicViewport` to let page height follow the available space as
 mobile browser controls appear or disappear. Pages and the indicator container
 start at `100vh` during server rendering and hydration. After mount, browsers
 that support `100dvh` use it automatically. Normal-flow sections use the same
