@@ -27,6 +27,11 @@ const App = (): React.ReactElement => {
     useState<ResponsiveMode>('fullpage')
   const [syncHash, setSyncHash] = useState(false)
   const [scrollDuration, setScrollDuration] = useState('default')
+  const [dynamicViewport, setDynamicViewport] = useState(false)
+  const [wheelThreshold, setWheelThreshold] = useState(0)
+  const [touchThreshold, setTouchThreshold] = useState(10)
+  const usesPreview =
+    dynamicViewport || wheelThreshold !== 0 || touchThreshold !== 10
   const [copyStatus, setCopyStatus] = useState('')
 
   const nav = titles.map((title, index) => ({
@@ -70,6 +75,9 @@ const App = (): React.ReactElement => {
       ? 'demo-indicator-container'
       : undefined
   const interactionProps = [
+    dynamicViewport && '      dynamicViewport',
+    wheelThreshold !== 0 && `      wheelThreshold={${wheelThreshold}}`,
+    touchThreshold !== 10 && `      touchThreshold={${touchThreshold}}`,
     accessibleNavigation && '      accessibleNavigation',
     keyboardNavigation && '      keyboardNavigation',
     respectReducedMotion && '      respectReducedMotion',
@@ -157,6 +165,9 @@ body {
     automaticScrolling,
     responsiveMode,
     syncHash,
+    dynamicViewport,
+    wheelThreshold,
+    touchThreshold,
     scrollDuration
   ])
 
@@ -193,6 +204,9 @@ body {
         scrollDuration={
           scrollDuration === 'default' ? undefined : Number(scrollDuration)
         }
+        dynamicViewport={dynamicViewport}
+        wheelThreshold={wheelThreshold}
+        touchThreshold={touchThreshold}
         automaticScrolling={automaticScrolling}
         responsiveMode={responsiveMode}
       >
@@ -215,7 +229,7 @@ body {
                 <span>$</span> npm install react-full-page-scroller@^0.3.0
               </div>
               <p className='version-note'>
-                The examples use the 0.3.x API for React 18.3.1 and React 19.
+                React 18.3.1 and 19 · Stable 0.3.x · Preview 0.4.0
               </p>
               <a className='github-link' href='./docs.html'>
                 Read the documentation
@@ -543,6 +557,50 @@ body {
                   />
                   Sync page to browser history
                 </label>
+                <fieldset className='preview-options'>
+                  <legend>0.4.0 preview</legend>
+                  <label>
+                    <input
+                      type='checkbox'
+                      checked={dynamicViewport}
+                      onChange={(event) =>
+                        setDynamicViewport(event.target.checked)
+                      }
+                    />
+                    Dynamic viewport height
+                  </label>
+                  <label className='select-field'>
+                    <span>Wheel threshold</span>
+                    <select
+                      value={wheelThreshold}
+                      onChange={(event) =>
+                        setWheelThreshold(Number(event.target.value))
+                      }
+                    >
+                      <option value={0}>0 px (default)</option>
+                      <option value={8}>8 px</option>
+                      <option value={24}>24 px</option>
+                    </select>
+                  </label>
+                  <label className='select-field'>
+                    <span>Touch threshold</span>
+                    <select
+                      value={touchThreshold}
+                      onChange={(event) =>
+                        setTouchThreshold(Number(event.target.value))
+                      }
+                    >
+                      <option value={0}>0 px</option>
+                      <option value={10}>10 px (default)</option>
+                      <option value={24}>24 px</option>
+                      <option value={48}>48 px</option>
+                    </select>
+                  </label>
+                  <p>
+                    Thresholds apply during automatic navigation, per wheel
+                    event or from the start of a swipe.
+                  </p>
+                </fieldset>
               </details>
             </div>
           </section>
@@ -563,13 +621,15 @@ body {
                 adapt to your project.
               </p>
               <p>
-                This code uses the 0.3.x API, including <code>sectionIds</code>.
+                {usesPreview
+                  ? 'This code requires the 0.4.0 development build.'
+                  : 'This code uses the 0.3.x API, including sectionIds.'}
               </p>
               <p className='controlled-example-link'>
                 <a href='?example=controlled'>
                   Try the controlled state example
                 </a>{' '}
-                It also demonstrates custom page components.
+                Explore useFullPage and transition events in the 0.4.0 preview.
               </p>
               <button className='copy-button' type='button' onClick={copyCode}>
                 Copy code <span aria-hidden='true'>↗</span>
@@ -607,6 +667,21 @@ body {
                   <dd>
                     Optional React CSS properties merged over the active
                     indicator&apos;s base style.
+                  </dd>
+                  <dt>0.4.0 preview</dt>
+                  <dd>
+                    Set <code>wheelThreshold</code> and{' '}
+                    <code>touchThreshold</code> in pixels. Enable{' '}
+                    <code>dynamicViewport</code> to follow mobile browser
+                    controls.
+                  </dd>
+                  <dd>
+                    Call <code>useFullPage</code> inside a page or use a ref to
+                    call <code>next()</code>, <code>prev()</code>,{' '}
+                    <code>getCurrentPage()</code> and{' '}
+                    <code>getTotalPages()</code>. Use{' '}
+                    <code>onTransitionEnd</code> when a library transition
+                    finishes.
                   </dd>
                   <dt>Options added in 0.3.0</dt>
                   <dd>
