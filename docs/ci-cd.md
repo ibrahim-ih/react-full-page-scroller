@@ -206,6 +206,13 @@ them after the demo build and uploads
 See the [tested compatibility matrix](compatibility-matrix.md) for exact
 automated coverage and outstanding device and screen-reader checks.
 
+The build job allows 30 minutes for setup, browser tests, Next.js checks and
+packaging. Installing Ubuntu dependencies and downloading browsers are separate
+steps so the job log shows which download took time. Both Playwright configs
+use the full `chromium` channel. CI skips the additional headless shell with
+`--no-shell`. Remove that flag if either suite switches to the default
+Chromium headless shell.
+
 The separate `example/next-app-router` fixture keeps its route as a Server
 Component and places the scroller behind a client boundary. Its production
 build and Chromium test verify the initial server response, hydration without

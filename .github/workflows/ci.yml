@@ -115,7 +115,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.library == 'true' || needs.changes.outputs.example == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -135,8 +135,11 @@ jobs:
         run: npm test --prefix example -- --watchAll=false --runInBand
       - name: Build production demo
         run: npm run build --prefix example
+      - name: Install Playwright system dependencies
+        run: npx playwright install-deps chromium firefox webkit
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        # Both Playwright configs select the full Chromium channel.
+        run: npx playwright install --no-shell chromium firefox webkit
       - name: Run end-to-end tests against production demo
         run: npm run test:e2e
       - name: Install Next.js App Router example dependencies
