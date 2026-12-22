@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 ### Added
 
@@ -11,6 +11,12 @@
   page position, boundary flags and animation status.
 - Added `next()`, `prev()`, `getCurrentPage()` and `getTotalPages()` to the
   scroller ref. Use `FullPageNavigationHandle` for the complete TypeScript API.
+
+### Changed
+
+- Centralized page selection and controlled navigation in the navigation engine.
+- Updated the demo, generated snippets and GitHub Pages documentation for 0.4.0.
+  Existing gesture defaults and the default `100vh` layout are unchanged.
 
 ## 0.3.1
 

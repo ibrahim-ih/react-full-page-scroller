@@ -30,7 +30,7 @@ const App = (): React.ReactElement => {
   const [dynamicViewport, setDynamicViewport] = useState(false)
   const [wheelThreshold, setWheelThreshold] = useState(0)
   const [touchThreshold, setTouchThreshold] = useState(10)
-  const usesPreview =
+  const usesNewOptions =
     dynamicViewport || wheelThreshold !== 0 || touchThreshold !== 10
   const [copyStatus, setCopyStatus] = useState('')
 
@@ -226,10 +226,10 @@ body {
                 Every child becomes a full-screen page.
               </p>
               <div className='install-command'>
-                <span>$</span> npm install react-full-page-scroller@^0.3.0
+                <span>$</span> npm install react-full-page-scroller@^0.4.0
               </div>
               <p className='version-note'>
-                React 18.3.1 and 19 · Stable 0.3.x · Preview 0.4.0
+                React 18.3.1 and 19 · Version 0.4.0
               </p>
               <a className='github-link' href='./docs.html'>
                 Read the documentation
@@ -557,8 +557,8 @@ body {
                   />
                   Sync page to browser history
                 </label>
-                <fieldset className='preview-options'>
-                  <legend>0.4.0 preview</legend>
+                <fieldset className='gesture-options'>
+                  <legend>New in 0.4.0</legend>
                   <label>
                     <input
                       type='checkbox'
@@ -621,15 +621,15 @@ body {
                 adapt to your project.
               </p>
               <p>
-                {usesPreview
-                  ? 'This code requires the 0.4.0 development build.'
-                  : 'This code uses the 0.3.x API, including sectionIds.'}
+                {usesNewOptions
+                  ? 'This code requires version 0.4.0 or later.'
+                  : 'This code also works with 0.3.x.'}
               </p>
               <p className='controlled-example-link'>
                 <a href='?example=controlled'>
                   Try the controlled state example
                 </a>{' '}
-                Explore useFullPage and transition events in the 0.4.0 preview.
+                Explore useFullPage and transition events.
               </p>
               <button className='copy-button' type='button' onClick={copyCode}>
                 Copy code <span aria-hidden='true'>↗</span>
@@ -668,7 +668,7 @@ body {
                     Optional React CSS properties merged over the active
                     indicator&apos;s base style.
                   </dd>
-                  <dt>0.4.0 preview</dt>
+                  <dt>New in 0.4.0</dt>
                   <dd>
                     Set <code>wheelThreshold</code> and{' '}
                     <code>touchThreshold</code> in pixels. Enable{' '}

@@ -412,7 +412,7 @@ h2 em {
   line-height: 1.5;
 }
 
-.preview-options {
+.gesture-options {
   min-width: 0;
   margin: 12px 0;
   padding: 8px 12px;
@@ -420,13 +420,13 @@ h2 em {
   border-radius: 12px;
 }
 
-.preview-options legend {
+.gesture-options legend {
   padding: 0 6px;
   color: #d4ff70;
   font-weight: 700;
 }
 
-.preview-options select {
+.gesture-options select {
   min-width: 0;
   max-width: 100%;
 }
