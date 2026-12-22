@@ -63,3 +63,30 @@ test('switches layouts at the breakpoint and keeps the active section', async ({
     .poll(() => page.evaluate(() => window.scrollY))
     .toBeCloseTo(720, 0)
 })
+
+test('tracks dynamic height changes without a window resize', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1024, height: 720 })
+  await page.goto(fixtureUrl + '?dynamic')
+  const section = page.getByTestId('second-section').locator('..')
+  const root = section.locator('..')
+  await expect(root).toHaveCSS('--rfps-viewport-height', '100dvh')
+  await expect(section).toHaveCSS('height', '720px')
+  const nav = page.getByRole('button', { name: 'Second section' })
+  await nav.click()
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(720, 0)
+  // Simulate mobile browser chrome changing the rendered height independently.
+  await root.evaluate((el) =>
+    el.style.setProperty('--rfps-viewport-height', '600px')
+  )
+  await expect(section).toHaveCSS('height', '600px')
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(600, 0)
+  await expect(nav).toHaveAttribute('aria-current', 'page')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(section).toHaveCSS('min-height', '600px')
+})

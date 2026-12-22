@@ -18,6 +18,16 @@ describe('FullPage server rendering', () => {
     ).toContain('<div style="height:100vh;width:100vw">Page</div>')
   })
 
+  it('renders a stable viewport fallback without browser globals', () => {
+    const html = renderToString(
+      <FullPage dynamicViewport realignOnResize>
+        <div>Page</div>
+      </FullPage>
+    )
+    expect(html).toContain('height:var(--rfps-viewport-height, 100vh)')
+    expect(html).not.toContain('100dvh')
+  })
+
   it('renders fixed layout consistently for breakpoint mode during SSR', () => {
     expect(
       renderToString(

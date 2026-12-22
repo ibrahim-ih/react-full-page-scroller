@@ -10,6 +10,8 @@ const pageNav = [
 export default function SectionScroller({ children }) {
   return (
     <FullPage
+      dynamicViewport
+      realignOnResize
       accessibleNavigation
       keyboardNavigation
       keyboardNavigationLabel='Sections'

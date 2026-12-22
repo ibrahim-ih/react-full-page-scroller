@@ -27,6 +27,10 @@ test('server-renders content, hydrates and navigates between pages', async ({
   ).toBeVisible()
   await expect(introduction).toHaveAttribute('aria-current', 'page')
 
+  await expect(page.getByRole('region', { name: 'Sections' })).toHaveCSS(
+    '--rfps-viewport-height',
+    '100dvh'
+  )
   await details.click()
   await expect(details).toHaveAttribute('aria-current', 'page')
   await expect(

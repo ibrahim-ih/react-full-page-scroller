@@ -45,6 +45,7 @@ type PageScrollerProps = Omit<
     preserveActivePage?: boolean
     keyboardNavigation?: boolean
     respectReducedMotion?: boolean
+    dynamicViewport?: boolean
     realignOnResize?: boolean
   }
 
@@ -70,6 +71,7 @@ export default class PageScroller extends React.Component<
   #touchStart: { x: number; y: number } | null = null
   #touchHandled = false
   #scrollerRef = React.createRef<HTMLDivElement>()
+  #viewportObserver?: ResizeObserver
   #pageHeight = 0
   #resizeScrollTop: number | null = null
   readonly #navigation = createNavigationEngine()
@@ -87,6 +89,7 @@ export default class PageScroller extends React.Component<
   }
 
   componentDidMount(): void {
+    if (this.props.dynamicViewport) this.#configureViewport()
     this.#pageHeight = this.#measurePageHeight()
     window.addEventListener('scroll', this.#handleScroll)
     window.addEventListener('resize', this.#handleResize)
@@ -120,7 +123,16 @@ export default class PageScroller extends React.Component<
       this.#resetInput()
     }
 
+    const viewportChanged =
+      previousProps.dynamicViewport !== props.dynamicViewport
+    if (
+      viewportChanged ||
+      previousProps.realignOnResize !== props.realignOnResize
+    ) {
+      this.#configureViewport()
+    }
     const responsivePropsChanged =
+      viewportChanged ||
       previousProps.responsiveMode !== props.responsiveMode ||
       previousProps.responsiveBreakpoint !== props.responsiveBreakpoint
     if (
@@ -260,6 +272,7 @@ export default class PageScroller extends React.Component<
   }
 
   componentWillUnmount(): void {
+    this.#viewportObserver?.disconnect()
     window.removeEventListener('scroll', this.#handleScroll)
     window.removeEventListener('resize', this.#handleResize)
     window.removeEventListener('wheel', this.#handleWheel)
@@ -635,6 +648,26 @@ export default class PageScroller extends React.Component<
     }
   }
 
+  #configureViewport(): void {
+    this.#viewportObserver?.disconnect()
+    this.#viewportObserver = undefined
+    const root = this.#scrollerRef.current
+    if (!root) return
+    // Resolve the CSS fallback before measuring initial page offsets.
+    if (
+      !this.props.dynamicViewport ||
+      !window.CSS?.supports?.('height', '100dvh')
+    ) {
+      root.style.removeProperty('--rfps-viewport-height')
+      return
+    }
+    root.style.setProperty('--rfps-viewport-height', '100dvh')
+    if (this.props.realignOnResize && typeof ResizeObserver !== 'undefined') {
+      this.#viewportObserver = new ResizeObserver(this.#handleResize)
+      this.#viewportObserver.observe(root)
+    }
+  }
+
   #handleResize = (): void => {
     const normalFlow = this.#shouldUseNormalFlow()
     if (normalFlow !== this.state.normalFlow) {
@@ -870,6 +903,9 @@ export default class PageScroller extends React.Component<
     const navButtons: NonNullable<PageNavProps['navButtons']> = []
     let pageIndicator: React.ReactElement<PageIndicatorProps> | undefined
     let pageNav: React.ReactElement<PageNavProps> | undefined
+    const viewportHeight = this.props.dynamicViewport
+      ? 'var(--rfps-viewport-height, 100vh)'
+      : '100vh'
     let pageCount = 0
 
     getValidChildren(this.props.children).forEach((child) => {
@@ -887,7 +923,10 @@ export default class PageScroller extends React.Component<
 
         pageCount++
         childElements.push(
-          React.cloneElement(page, { normalFlow: this.state.normalFlow })
+          React.cloneElement(page, {
+            viewportHeight,
+            normalFlow: this.state.normalFlow
+          })
         )
       } else if (child.type === PageIndicator) {
         pageIndicator = child as React.ReactElement<PageIndicatorProps>
@@ -901,6 +940,7 @@ export default class PageScroller extends React.Component<
     if (pageIndicator) {
       childElements.push(
         React.cloneElement(pageIndicator, {
+          viewportHeight,
           pageCount: this.#pages,
           activePage: this.#getActivePageIndex(),
           goToPage: this.#navigateToPage
@@ -942,6 +982,7 @@ export default class PageScroller extends React.Component<
       preserveActivePage,
       keyboardNavigation,
       respectReducedMotion,
+      dynamicViewport,
       realignOnResize,
       onKeyDown,
       ...divProps

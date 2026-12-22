@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added optional `dynamicViewport` sizing for pages and indicators with a `100vh` fallback.
 - Added optional `wheelThreshold` and `touchThreshold` settings for automatic navigation.
 - Added `onTransitionEnd` to report completed page transitions.
 - Added `useFullPage()` and `UseFullPageResult` for descendant navigation,
