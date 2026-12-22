@@ -25,6 +25,8 @@
         React.createElement(
           FullPage,
           {
+            dynamicViewport: location.search === '?dynamic',
+            realignOnResize: location.search === '?dynamic',
             responsiveMode: 'breakpoint',
             responsiveBreakpoint: 768,
             accessibleNavigation: true,

@@ -7,6 +7,7 @@ export interface PageProps {
   sectionId?: string
   style?: React.CSSProperties
   preservePageChildren?: boolean
+  viewportHeight?: string
   normalFlow?: boolean
 }
 
@@ -21,6 +22,7 @@ const Page = ({
   sectionId,
   style,
   preservePageChildren = false,
+  viewportHeight = '100vh',
   normalFlow = false
 }: PageProps): React.ReactElement => {
   const { height, width, ...cleanedStyle } = style || {}
@@ -29,8 +31,8 @@ const Page = ({
     : null
   const pageStyle: React.CSSProperties = {
     ...(normalFlow
-      ? { height: 'auto', minHeight: '100vh', width: '100%' }
-      : { height: '100vh', width: '100vw' }),
+      ? { height: 'auto', minHeight: viewportHeight, width: '100%' }
+      : { height: viewportHeight, width: '100vw' }),
     ...cleanedStyle
   }
 

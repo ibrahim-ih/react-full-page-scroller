@@ -5,6 +5,11 @@ scroller behind a small `'use client'` boundary in
 `app/section-scroller.js`. Server-rendered children can be passed through that
 boundary; the scroller's browser event handling starts on the client.
 
+This example uses the local 0.4.0 package. With `dynamicViewport`, server
+markup starts with a `100vh` fallback. Supported browsers switch to `100dvh`
+after hydration. The example also enables `realignOnResize` to keep the
+selected section aligned when its height changes.
+
 From the repository root, with the required Node.js and npm versions:
 
 ```bash

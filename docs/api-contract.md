@@ -29,6 +29,19 @@ class and style copied. Check selectors, wrapper sizing and layout before
 enabling it. Its default remains `false`. Existing default exports and default
 DOM behavior are not changed by this contract.
 
+## Viewport sizing
+
+`dynamicViewport` defaults to false. When enabled, page height, normal-flow
+minimum height and the default indicator container height use `100vh` until
+mount and switch to `100dvh` where supported. Explicit indicator container
+styles take precedence. Realignment still requires `realignOnResize`.
+
+## Scroll sensitivity
+
+`wheelThreshold` (default 0) applies per event and `touchThreshold` (default 10)
+applies per swipe. Both are inclusive distances in CSS pixels. Thresholds
+only affect automatic navigation and preserve native scrolling at page edges.
+
 ## Page control
 
 The implemented API uses `pageIndex`, `initialPageIndex`,
@@ -42,11 +55,33 @@ Since 0.3.1, ignoring a request does not block retries. A new accepted request
 replaces the previous request metadata. A parent update to a different target
 uses the `controlled` trigger.
 
+The 0.4.0 ref handle adds `next()`, `prev()`, `getCurrentPage()` and
+`getTotalPages()`. Relative requests use the same bounds, vetoes and
+`imperative` trigger as `goToPage()`. They use the committed index and never
+wrap. Empty or detached handles report index `-1`, count `0` and reject
+navigation. The additional methods are optional on `FullPageHandle` for
+0.3.x consumers and required on `FullPageNavigationHandle`.
+
 Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`,
 `children`, and `history`. Browser-location changes use `history`; applying
 them does not write another URL entry. Existing page matching remains
 position-based unless `preserveActivePage` is enabled.
+
+For an accepted page change that aligns the viewport, `onTransitionEnd`
+receives the same event once after `onAfterPageChange` and completion of any
+library animation. Controlled requests wait for the parent to commit the index.
+Cancellation or unmount discards pending completion. Native scroll tracking
+and CSS transition events do not trigger this callback.
+
+## Descendant navigation
+
+Version 0.4.0 exports `useFullPage()` and `UseFullPageResult`.
+The nearest `FullPage` supplies the committed index, page count, boundary
+flags and the same three navigation commands as its ref. Calling the hook
+outside a scroller throws. Command identities remain stable across navigation
+and page changes. `isTransitioning` covers library animation frames only.
+Native scrolling and the input lock do not set it.
 
 ## Section deep links
 

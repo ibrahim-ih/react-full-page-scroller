@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- Added optional `dynamicViewport` sizing for pages and indicators with a `100vh` fallback.
+- Added optional `wheelThreshold` and `touchThreshold` settings for automatic navigation.
+- Added `onTransitionEnd` to report completed page transitions.
+- Added `useFullPage()` and `UseFullPageResult` for descendant navigation,
+  page position, boundary flags and animation status.
+- Added `next()`, `prev()`, `getCurrentPage()` and `getTotalPages()` to the
+  scroller ref. Use `FullPageNavigationHandle` for the complete TypeScript API.
+
+### Changed
+
+- Centralized page selection and controlled navigation in the navigation engine.
+- Updated the demo, generated snippets and GitHub Pages documentation for 0.4.0.
+  Existing gesture defaults and the default `100vh` layout are unchanged.
+
 ## 0.3.1
 
 ### Fixed

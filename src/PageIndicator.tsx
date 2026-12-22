@@ -7,6 +7,7 @@ export interface IndicatorStyle {
 }
 
 export interface PageIndicatorProps extends IndicatorStyle {
+  viewportHeight?: string
   pageCount?: number
   activePage?: number
   goToPage?: (index: number) => void
@@ -28,6 +29,7 @@ const defaultIndicatorStyle: React.CSSProperties = {
 }
 
 const PageIndicator = ({
+  viewportHeight = '100vh',
   pageCount = 1,
   activePage = 0,
   goToPage = () => {},
@@ -74,7 +76,7 @@ const PageIndicator = ({
 
   const pageIndicatorStyle: React.CSSProperties = {
     ...style,
-    height: '100vh',
+    height: viewportHeight,
     position: 'fixed',
     display: 'flex',
     flexDirection: 'column',

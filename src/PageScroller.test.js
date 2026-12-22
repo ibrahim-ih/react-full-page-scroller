@@ -64,7 +64,7 @@ describe('PageScroller', () => {
       </PageScroller>
     )
 
-    expect(scroller.pages).toBe(1)
+    expect(scroller.getTotalPages()).toBe(1)
     expect(renderer.container.firstChild.className).toBe('scroller')
     expect(renderer.container.firstChild.style.color).toBe('red')
     expect(renderer.container.textContent).toBe('Only page')
@@ -76,7 +76,7 @@ describe('PageScroller', () => {
     scroller = renderer.render(<PageScroller />)
     dispatchScroll(-1)
 
-    expect(scroller.pages).toBe(0)
+    expect(scroller.getTotalPages()).toBe(0)
     expect(renderer.container.firstChild.children).toHaveLength(0)
     expect(window.scrollTo).not.toHaveBeenCalled()
   })
@@ -181,9 +181,11 @@ describe('PageScroller', () => {
     const addListener = jest.spyOn(window, 'addEventListener')
     const removeListener = jest.spyOn(window, 'removeEventListener')
     mountPages()
-    const handler = scroller.handleScroll
+    const handler = addListener.mock.calls.find(
+      ([type]) => type === 'scroll'
+    )?.[1]
 
-    expect(addListener).toHaveBeenCalledWith('scroll', handler)
+    expect(handler).toEqual(expect.any(Function))
     renderer.unmount()
     expect(removeListener).toHaveBeenCalledWith('scroll', handler)
 

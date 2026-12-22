@@ -54,7 +54,25 @@ test('provides documentation without JavaScript', async ({
     await page.getByRole('link', { name: 'Read the documentation' }).click()
     await expect(page).toHaveURL(/\/docs\.html$/)
     await expect(page.getByRole('heading', { name: 'API' })).toBeVisible()
-    await expect(page.getByText('The 0.3.x API supports')).toBeVisible()
+    await expect(page.getByText('The 0.4.x API supports')).toBeVisible()
+    await expect(
+      page.getByText('npm install react-full-page-scroller@^0.4.0')
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'New in 0.4.0' })
+    ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'controlled example' })
+    ).toHaveAttribute('href', './?example=controlled')
+    for (const name of [
+      'useFullPage',
+      'onTransitionEnd',
+      'dynamicViewport',
+      'wheelThreshold',
+      'touchThreshold'
+    ]) {
+      await expect(page.locator('main')).toContainText(name)
+    }
     await expect(page.getByText('pageIndex', { exact: true })).toBeVisible()
     await expect(page.getByText('indicatorStyleActive')).toBeVisible()
   } finally {
@@ -420,7 +438,7 @@ for (const width of [1280, 390]) {
     await expect(code).toContainText('"title": ""')
     await expect(code).toContainText('"height": "24px"')
     await expect(
-      page.getByText('This code uses the 0.3.x API', {
+      page.getByText('This code also works with 0.3.x', {
         exact: false
       })
     ).toBeVisible()
@@ -509,7 +527,7 @@ test('documents the public API and navigates using an indicator', async ({
     'sectionIds={sectionIds}'
   )
   await expect(
-    page.getByText('This code uses the 0.3.x API', {
+    page.getByText('This code also works with 0.3.x', {
       exact: false
     })
   ).toBeVisible()
@@ -538,7 +556,12 @@ test('documents the public API and navigates using an indicator', async ({
     'initialPageIndex',
     'onPageIndexChange',
     'onBeforePageChange',
-    'onAfterPageChange'
+    'onAfterPageChange',
+    'onTransitionEnd',
+    'wheelThreshold',
+    'touchThreshold',
+    'dynamicViewport',
+    'useFullPage'
   ]) {
     await expect(
       reference.locator('code').getByText(property, { exact: true })
@@ -735,4 +758,32 @@ test('allows touch scrolling inside a page', async ({ page, browserName }) => {
     .toBeGreaterThan(0)
   await expectPage(page, 3)
   await client.detach()
+})
+
+test('restores 0.3.x compatibility when new settings return to defaults', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 812 })
+  const nav = page.locator('.page-nav')
+  await nav.getByText('Indicators', { exact: true }).click()
+  await page.getByText('Interaction options').click()
+  const wheel = page.getByLabel('Wheel threshold')
+  const touch = page.getByLabel('Touch threshold')
+  const dynamic = page.getByLabel('Dynamic viewport height')
+  await wheel.selectOption('8')
+  await touch.selectOption('0')
+  await dynamic.check()
+  const code = page.locator('.code-card')
+  await expect(code).toContainText('touchThreshold={0}')
+  await expect(
+    page.getByText('This code requires version 0.4.0 or later.')
+  ).toHaveCount(1)
+  await dynamic.uncheck()
+  await wheel.selectOption('0')
+  await touch.selectOption('10')
+  await nav.getByText('Code', { exact: true }).click()
+  await expect(code).not.toContainText(
+    /wheelThreshold|touchThreshold|dynamicViewport/
+  )
+  await expect(page.getByText(/This code also works with 0.3.x/)).toBeVisible()
 })

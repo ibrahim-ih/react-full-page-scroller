@@ -1,15 +1,23 @@
 import React, { useState } from 'react'
-import { FullPage, type PageChangeTrigger } from 'react-full-page-scroller'
+import {
+  FullPage,
+  useFullPage,
+  type PageChangeTrigger
+} from 'react-full-page-scroller'
 
 const pages = ['Introduction', 'How it works', 'Next steps']
 
 function CustomPage({ title }: { title: string }): React.ReactElement {
   const [count, setCount] = useState(0)
+  const { prev, next, isFirstPage, isLastPage, pageIndex, totalPages } =
+    useFullPage()
 
   return (
     <div className='demo-page page-navigation'>
       <section className='page-content section-copy'>
-        <span className='eyebrow'>CUSTOM COMPONENT</span>
+        <span className='eyebrow'>
+          CUSTOM COMPONENT · {pageIndex + 1} / {totalPages}
+        </span>
         <h2>{title}</h2>
         <p>
           <code>preservePageChildren</code> renders this component with its
@@ -22,7 +30,18 @@ function CustomPage({ title }: { title: string }): React.ReactElement {
         >
           Count: {count}
         </button>
-        <p>Navigate away and back to see the component keep its state.</p>
+        <p>
+          Use <code>useFullPage()</code> to navigate away and back. The counter
+          keeps its state.
+        </p>
+        <nav className='hook-controls' aria-label='Page controls'>
+          <button type='button' disabled={isFirstPage} onClick={prev}>
+            Previous page
+          </button>
+          <button type='button' disabled={isLastPage} onClick={next}>
+            Next page
+          </button>
+        </nav>
       </section>
     </div>
   )
@@ -30,6 +49,7 @@ function CustomPage({ title }: { title: string }): React.ReactElement {
 
 export default function ControlledExample(): React.ReactElement {
   const [pageIndex, setPageIndex] = useState(0)
+  const [completedPage, setCompletedPage] = useState<number | null>(null)
   const [lastTrigger, setLastTrigger] = useState<PageChangeTrigger | null>(null)
 
   return (
@@ -38,6 +58,13 @@ export default function ControlledExample(): React.ReactElement {
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
         onAfterPageChange={(event) => setLastTrigger(event.trigger)}
+        dynamicViewport
+        realignOnResize
+        wheelThreshold={8}
+        touchThreshold={24}
+        scrollDuration={250}
+        respectReducedMotion
+        onTransitionEnd={({ nextIndex }) => setCompletedPage(nextIndex + 1)}
         showPageNav={false}
         showPageIndicators={false}
         keyboardNavigation
@@ -55,8 +82,8 @@ export default function ControlledExample(): React.ReactElement {
               <code>onPageIndexChange</code>.
             </p>
             <p>
-              Use the buttons below, scroll, or focus the page area and use the
-              arrow keys. The parent keeps the selected index in state.
+              Use the buttons or arrow keys. This demo accepts wheel movements
+              of at least 8 px and swipes of at least 24 px.
             </p>
             <a className='github-link' href='./'>
               Back to the main demo
@@ -97,7 +124,7 @@ export default function ControlledExample(): React.ReactElement {
         </nav>
         <p role='status'>
           Page {pageIndex + 1} of {pages.length} · Last trigger:{' '}
-          {lastTrigger ?? 'none'}
+          {lastTrigger ?? 'none'} · Last completed: {completedPage ?? 'none'}
         </p>
       </div>
     </div>

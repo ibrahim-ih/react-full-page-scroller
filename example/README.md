@@ -8,6 +8,23 @@ build.
 After changing the library, rebuild it and reinstall the example dependencies
 before rebuilding the demo: `file:..` is installed as a package copy.
 
+## Try the new options in 0.4.0
+
+1. Open **Indicators** and expand **Interaction options**. Choose a wheel
+   threshold of 8 px and a touch threshold of 24 px. Keep automatic navigation
+   enabled to try the gestures.
+2. Enable **Dynamic viewport height** and open **Code**. The snippet now
+   requires 0.4.0 or later. Reset both thresholds to their defaults
+   (0 and 10 px) and disable dynamic height to restore 0.3.x output.
+3. Follow **Try the controlled state example**. Compare the selected page
+   and the last completed transition. On page two, the custom controls use
+   `useFullPage()` to navigate without passing a ref through the component tree.
+
+The standalone documentation lives in `public/docs.html`. The production
+build copies it to `build/docs.html` for GitHub Pages.
+
+## Customize the demo
+
 The demo lets you edit `pageNav` titles and button colors, customize
 `indicatorStyle` and `indicatorStyleActive`, and copy an example reflecting
 those settings. Its navigation background selector previews the
@@ -43,6 +60,9 @@ the `preservePageChildren` option. Its button changes local state,
 which remains when navigating away and back. The original component is inside a
 viewport-sized wrapper; the demo explicitly sizes its child to fill that wrapper.
 Without `preservePageChildren`, the library retains its legacy rendering.
+The second page uses the development hook `useFullPage()` to show the current
+position and request the previous or next page. The toolbar reports the
+`imperative` trigger when the parent accepts those requests.
 
 On the Navigation page, expand **Try nested scrolling** to try wheel, touch, or
 keyboard scrolling inside a focusable nested region. At the region's edge,

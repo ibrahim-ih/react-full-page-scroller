@@ -4,23 +4,25 @@ import PageIndicator from './PageIndicator'
 import PageNav from './PageNav'
 import PageScroller from './PageScroller'
 import type {
+  FullPageHandle,
+  FullPageNavigationHandle,
   PageChangeEvent,
   PageIndexChangeHandler,
   PageNavItem,
   ResponsiveMode
 } from './types'
 
+export { useFullPage, type UseFullPageResult } from './hooks/useFullPage'
+
 export type {
+  FullPageHandle,
+  FullPageNavigationHandle,
   PageChangeEvent,
   PageChangeTrigger,
   PageIndexChangeHandler,
   PageNavItem,
   ResponsiveMode
 } from './types'
-
-export interface FullPageHandle {
-  goToPage: (pageIndex: number) => boolean
-}
 
 export interface FullPageProps {
   children?: React.ReactNode
@@ -37,6 +39,8 @@ export interface FullPageProps {
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
   scrollDuration?: number
+  wheelThreshold?: number
+  touchThreshold?: number
   automaticScrolling?: boolean
   responsiveMode?: ResponsiveMode
   responsiveBreakpoint?: number
@@ -45,6 +49,7 @@ export interface FullPageProps {
   onPageIndexChange?: PageIndexChangeHandler
   onBeforePageChange?: (event: PageChangeEvent) => boolean | void
   onAfterPageChange?: (event: PageChangeEvent) => void
+  onTransitionEnd?: (event: PageChangeEvent) => void
   preservePageChildren?: boolean
   preserveActivePage?: boolean
   keyboardNavigation?: boolean
@@ -52,6 +57,7 @@ export interface FullPageProps {
   accessibleNavigation?: boolean
   getPageIndicatorLabel?: (pageNumber: number) => string
   respectReducedMotion?: boolean
+  dynamicViewport?: boolean
   realignOnResize?: boolean
 }
 
@@ -81,6 +87,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       indicatorStyleActive,
       scrollLockDuration,
       scrollDuration,
+      wheelThreshold,
+      touchThreshold,
       automaticScrolling = true,
       responsiveMode = 'fullpage',
       responsiveBreakpoint,
@@ -89,6 +97,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       onPageIndexChange,
       onBeforePageChange,
       onAfterPageChange,
+      onTransitionEnd,
       preservePageChildren = false,
       preserveActivePage = false,
       keyboardNavigation = false,
@@ -96,18 +105,28 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       accessibleNavigation = false,
       getPageIndicatorLabel,
       respectReducedMotion = false,
+      dynamicViewport,
       realignOnResize = false
     },
     ref
   ) => {
     const pageScrollerRef = React.useRef<PageScroller>(null)
-    React.useImperativeHandle(
-      ref,
-      () => ({
-        goToPage: (index) => pageScrollerRef.current?.goToPage(index) ?? false
-      }),
-      []
-    )
+    const navigationHandle = React.useMemo<FullPageNavigationHandle>(() => {
+      const goToPage = (index: number) =>
+        pageScrollerRef.current?.goToPage(index) ?? false
+      const getTotalPages = () => pageScrollerRef.current?.getTotalPages() ?? 0
+      const getCurrentPage = () =>
+        pageScrollerRef.current?.getCurrentPage() ?? -1
+      return {
+        goToPage,
+        next: () => goToPage(getCurrentPage() + 1),
+        prev: () => goToPage(getCurrentPage() - 1),
+        getCurrentPage,
+        getTotalPages
+      }
+    }, [])
+
+    React.useImperativeHandle(ref, () => navigationHandle, [navigationHandle])
 
     const pageNav = pageNavProp ?? []
     const resolvedIndicatorStyle: React.CSSProperties | undefined =
@@ -143,6 +162,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     return (
       <PageScroller
         ref={pageScrollerRef}
+        navigationHandle={navigationHandle}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -150,6 +170,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         }}
         scrollLockDuration={scrollLockDuration}
         scrollDuration={scrollDuration}
+        wheelThreshold={wheelThreshold}
+        touchThreshold={touchThreshold}
         automaticScrolling={automaticScrolling}
         responsiveMode={responsiveMode}
         responsiveBreakpoint={responsiveBreakpoint}
@@ -160,9 +182,11 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         onPageIndexChange={onPageIndexChange}
         onBeforePageChange={onBeforePageChange}
         onAfterPageChange={onAfterPageChange}
+        onTransitionEnd={onTransitionEnd}
         preserveActivePage={preserveActivePage}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}
+        dynamicViewport={dynamicViewport}
         realignOnResize={realignOnResize}
         tabIndex={keyboardNavigation ? 0 : undefined}
         role={keyboardNavigation ? 'region' : undefined}

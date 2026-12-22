@@ -120,6 +120,9 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
       }
       await page.getByLabel('Keyboard navigation', { exact: true }).check()
       await page.getByLabel('Respect reduced motion', { exact: true }).check()
+      await page.getByLabel('Dynamic viewport height').check()
+      await page.getByLabel('Wheel threshold').selectOption('8')
+      await page.getByLabel('Touch threshold').selectOption('24')
       await page.getByLabel('Transition duration').selectOption('300')
       await page.getByLabel('Responsive layout').selectOption('breakpoint')
       await page.getByLabel('Automatic wheel and touch navigation').uncheck()
@@ -127,6 +130,11 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
     }
 
     await nav.getByText('Code', { exact: true }).click()
+    if (customized) {
+      await expect(
+        page.getByText('This code requires version 0.4.0 or later.')
+      ).toBeVisible()
+    }
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
@@ -148,6 +156,9 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
         'keyboardNavigation',
         'respectReducedMotion',
         'syncHash',
+        'dynamicViewport',
+        'wheelThreshold={8}',
+        'touchThreshold={24}',
         'scrollDuration={300}',
         'responsiveMode="breakpoint"',
         'automaticScrolling={false}',
@@ -157,6 +168,9 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
         expect(source).toContain(prop)
       }
     } else {
+      expect(source).not.toMatch(
+        /wheelThreshold|touchThreshold|dynamicViewport/
+      )
       expect(source).not.toContain('pageNavContainerStyle')
     }
     if (hiddenIndicators) {
@@ -269,3 +283,13 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
     expect(errors).toEqual([])
   })
 }
+
+test('renders the hook example from the static documentation', async ({
+  page
+}) => {
+  await page.goto('/docs.html')
+  const snippet = page.locator('pre code').filter({ hasText: 'useFullPage' })
+  const html = renderGeneratedCode(await snippet.innerText())
+  expect(html).toContain('Next page')
+  expect(html).toContain('Details')
+})

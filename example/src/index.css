@@ -270,12 +270,14 @@ h2 em {
   border-top: 1px solid #597083;
 }
 
+.hook-controls,
 .controlled-toolbar nav {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+.hook-controls button,
 .controlled-toolbar button {
   padding: 8px 12px;
   border: 1px solid #597083;
@@ -408,6 +410,25 @@ h2 em {
   color: #c4d1de;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.gesture-options {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid #7186a4;
+  border-radius: 12px;
+}
+
+.gesture-options legend {
+  padding: 0 6px;
+  color: #d4ff70;
+  font-weight: 700;
+}
+
+.gesture-options select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .interaction-details summary {
