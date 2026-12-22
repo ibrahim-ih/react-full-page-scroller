@@ -132,7 +132,7 @@ for (const variant of ['default', 'customized', 'hidden-indicators']) {
     await nav.getByText('Code', { exact: true }).click()
     if (customized) {
       await expect(
-        page.getByText('This code requires the 0.4.0 development build.')
+        page.getByText('This code requires version 0.4.0 or later.')
       ).toBeVisible()
     }
     await page.evaluate(() => {

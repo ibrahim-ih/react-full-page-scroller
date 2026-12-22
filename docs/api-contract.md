@@ -55,7 +55,7 @@ Since 0.3.1, ignoring a request does not block retries. A new accepted request
 replaces the previous request metadata. A parent update to a different target
 uses the `controlled` trigger.
 
-The 0.4.0 development handle adds `next()`, `prev()`, `getCurrentPage()` and
+The 0.4.0 ref handle adds `next()`, `prev()`, `getCurrentPage()` and
 `getTotalPages()`. Relative requests use the same bounds, vetoes and
 `imperative` trigger as `goToPage()`. They use the committed index and never
 wrap. Empty or detached handles report index `-1`, count `0` and reject
@@ -76,7 +76,7 @@ and CSS transition events do not trigger this callback.
 
 ## Descendant navigation
 
-The 0.4.0 development build exports `useFullPage()` and `UseFullPageResult`.
+Version 0.4.0 exports `useFullPage()` and `UseFullPageResult`.
 The nearest `FullPage` supplies the committed index, page count, boundary
 flags and the same three navigation commands as its ref. Calling the hook
 outside a scroller throws. Command identities remain stable across navigation

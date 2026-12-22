@@ -54,9 +54,12 @@ test('provides documentation without JavaScript', async ({
     await page.getByRole('link', { name: 'Read the documentation' }).click()
     await expect(page).toHaveURL(/\/docs\.html$/)
     await expect(page.getByRole('heading', { name: 'API' })).toBeVisible()
-    await expect(page.getByText('The 0.3.x API supports')).toBeVisible()
+    await expect(page.getByText('The 0.4.x API supports')).toBeVisible()
     await expect(
-      page.getByRole('heading', { name: '0.4.0 preview' })
+      page.getByText('npm install react-full-page-scroller@^0.4.0')
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'New in 0.4.0' })
     ).toBeVisible()
     await expect(
       page.getByRole('link', { name: 'controlled example' })
@@ -435,7 +438,7 @@ for (const width of [1280, 390]) {
     await expect(code).toContainText('"title": ""')
     await expect(code).toContainText('"height": "24px"')
     await expect(
-      page.getByText('This code uses the 0.3.x API', {
+      page.getByText('This code also works with 0.3.x', {
         exact: false
       })
     ).toBeVisible()
@@ -524,7 +527,7 @@ test('documents the public API and navigates using an indicator', async ({
     'sectionIds={sectionIds}'
   )
   await expect(
-    page.getByText('This code uses the 0.3.x API', {
+    page.getByText('This code also works with 0.3.x', {
       exact: false
     })
   ).toBeVisible()
@@ -757,7 +760,7 @@ test('allows touch scrolling inside a page', async ({ page, browserName }) => {
   await client.detach()
 })
 
-test('restores stable snippets when preview settings return to defaults', async ({
+test('restores 0.3.x compatibility when new settings return to defaults', async ({
   page
 }) => {
   await page.setViewportSize({ width: 390, height: 812 })
@@ -773,7 +776,7 @@ test('restores stable snippets when preview settings return to defaults', async 
   const code = page.locator('.code-card')
   await expect(code).toContainText('touchThreshold={0}')
   await expect(
-    page.getByText('This code requires the 0.4.0 development build.')
+    page.getByText('This code requires version 0.4.0 or later.')
   ).toHaveCount(1)
   await dynamic.uncheck()
   await wheel.selectOption('0')
@@ -782,5 +785,5 @@ test('restores stable snippets when preview settings return to defaults', async 
   await expect(code).not.toContainText(
     /wheelThreshold|touchThreshold|dynamicViewport/
   )
-  await expect(page.getByText(/This code uses the 0.3.x API/)).toBeVisible()
+  await expect(page.getByText(/This code also works with 0.3.x/)).toBeVisible()
 })

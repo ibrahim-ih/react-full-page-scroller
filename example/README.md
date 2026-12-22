@@ -8,13 +8,13 @@ build.
 After changing the library, rebuild it and reinstall the example dependencies
 before rebuilding the demo: `file:..` is installed as a package copy.
 
-## Try the 0.4.0 preview
+## Try the new options in 0.4.0
 
 1. Open **Indicators** and expand **Interaction options**. Choose a wheel
    threshold of 8 px and a touch threshold of 24 px. Keep automatic navigation
    enabled to try the gestures.
 2. Enable **Dynamic viewport height** and open **Code**. The snippet now
-   requires the development build. Reset both thresholds to their defaults
+   requires 0.4.0 or later. Reset both thresholds to their defaults
    (0 and 10 px) and disable dynamic height to restore 0.3.x output.
 3. Follow **Try the controlled state example**. Compare the selected page
    and the last completed transition. On page two, the custom controls use
