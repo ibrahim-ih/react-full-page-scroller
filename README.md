@@ -162,6 +162,7 @@ All props are optional.
 | `accessibleNavigation`             | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
 | `getPageIndicatorLabel`            | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
 | `respectReducedMotion`             | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
+| `dynamicViewport`                  | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
 | `realignOnResize`                  | `boolean`                        | Realign the active page when its measured height changes; defaults to `false`.                         |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
@@ -483,7 +484,7 @@ window-level gesture handling.
 
 Navigation buttons and opt-in keyboard navigation remain available and can
 still scroll to a page. `realignOnResize`, if enabled separately, can also
-realign it. Pages remain `100vh` tall; use `responsiveMode` when sections need
+realign it. Pages default to `100vh`. Use `responsiveMode` when sections need
 normal flow or a responsive breakpoint. Other scroller instances may still
 intercept window-level gestures.
 
@@ -498,8 +499,9 @@ intercept window-level gestures.
 
 `responsiveMode="flow"` makes page wrappers use normal document flow at every
 viewport width. Each section grows with its content and has a minimum height of
-`100vh`; wheel, touch, and keyboard scrolling remain native. Navigation controls
-can still scroll to a section, and the active section follows the document.
+one viewport (`100vh` by default). Wheel, touch, and keyboard scrolling remain
+native. Navigation controls can still scroll to a section, and the active
+section follows the document.
 
 Use `responsiveMode="breakpoint"` to keep full-page paging above a viewport
 width and switch to normal flow at or below `responsiveBreakpoint` (768 CSS
@@ -547,7 +549,7 @@ including custom React components, DOM elements, props, events and refs:
 </FullPage>
 ```
 
-Each child is inside a `div` sized to `100vw` by `100vh`. The child's
+By default, each child is inside a `div` sized to `100vw` by `100vh`. The child's
 `className` and `style` remain on the child instead of being copied to the
 wrapper. Set the child's dimensions explicitly if it must fill the page and
 account for margins or overflow in its content. Fragments remain a single
@@ -650,11 +652,25 @@ page's position and height rather than assuming it matches
 snaps a partially scrolled page to its start, including in keyboard mode; leave
 it disabled if native partial scrolling should be preserved during resizing.
 
-Page wrappers remain `100vh` tall; this option does not set `100dvh`, monitor
-`visualViewport`, or automatically size sections taller than the viewport.
-Mobile browser-chrome behavior still needs validation on real devices. The
-existing window-level input behavior and the scroll lock duration are
-unchanged.
+#### Dynamic viewport height
+
+Enable `dynamicViewport` to let page height follow the available space as
+mobile browser controls appear or disappear. Pages and the indicator container
+start at `100vh` during server rendering and hydration. After mount, browsers
+that support `100dvh` use it automatically. Normal-flow sections use the same
+value as a minimum height, so longer content can grow.
+
+```jsx
+<FullPage dynamicViewport realignOnResize>
+  <div>Introduction</div>
+  <div>Details</div>
+</FullPage>
+```
+
+The two options are independent. With both enabled, a `ResizeObserver` also
+detects changes to the scroller's size without a window resize. Browsers
+without that API still realign on window resize. Normal flow never snaps on
+height changes. Test mobile browser controls on your target devices.
 
 ### `PageNavItem`
 
@@ -692,7 +708,7 @@ as shown in the usage examples. The table lists the first version exporting each
 
 ### Behavior and limitations
 
-- Pages are sized to `100vw` by `100vh`. By default, for a direct React element
+- Pages default to `100vw` by `100vh`. For a direct React element
   child, the library uses its `className`, `style`, and `children` to create the
   page container; other element props and the child component itself are not
   preserved. The `preservePageChildren` option changes this as

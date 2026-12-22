@@ -29,6 +29,13 @@ class and style copied. Check selectors, wrapper sizing and layout before
 enabling it. Its default remains `false`. Existing default exports and default
 DOM behavior are not changed by this contract.
 
+## Viewport sizing
+
+`dynamicViewport` defaults to false. When enabled, page height, normal-flow
+minimum height and the default indicator container height use `100vh` until
+mount and switch to `100dvh` where supported. Explicit indicator container
+styles take precedence. Realignment still requires `realignOnResize`.
+
 ## Scroll sensitivity
 
 `wheelThreshold` (default 0) applies per event and `touchThreshold` (default 10)
