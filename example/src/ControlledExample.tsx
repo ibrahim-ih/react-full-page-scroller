@@ -58,6 +58,8 @@ export default function ControlledExample(): React.ReactElement {
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
         onAfterPageChange={(event) => setLastTrigger(event.trigger)}
+        dynamicViewport
+        realignOnResize
         wheelThreshold={8}
         touchThreshold={24}
         scrollDuration={250}

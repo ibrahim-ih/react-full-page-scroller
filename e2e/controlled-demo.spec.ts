@@ -86,6 +86,9 @@ for (const width of [1280, 390]) {
       'Page 3 of 3 · Last trigger: imperative · Last completed: 3'
     )
     await navigation.getByRole('button', { name: 'How it works' }).click()
+    await expect(page.getByRole('status')).toHaveText(
+      'Page 2 of 3 · Last trigger: controlled · Last completed: 2'
+    )
     await expect(
       page.getByRole('button', { name: 'Count: 1' })
     ).toBeInViewport()
