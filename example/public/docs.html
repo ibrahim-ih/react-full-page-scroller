@@ -112,6 +112,65 @@ export default function App() {
         <code>id</code>. The <code>id</code> is retained for compatibility but
         does not identify a page; navigation uses the item's array position.
       </p>
+      <h2 id="preview">0.4.0 preview</h2>
+      <p>
+        These features require the development build. The install command above
+        targets 0.3.x. Explore the
+        <a href="./?example=controlled">controlled example</a>
+        or open Interaction options in the demo to try the new settings.
+      </p>
+      <h3>Navigate from a child component</h3>
+      <pre><code>import { FullPage, useFullPage } from 'react-full-page-scroller'
+
+function NextButton() {
+  const { next, isLastPage, isTransitioning } = useFullPage()
+  return (
+    &lt;button disabled={isLastPage || isTransitioning} onClick={next}&gt;
+      Next page
+    &lt;/button&gt;
+  )
+}
+
+export default function App() {
+  return (
+    &lt;FullPage scrollDuration={300} respectReducedMotion&gt;
+      &lt;section&gt;&lt;NextButton /&gt;&lt;/section&gt;
+      &lt;section&gt;Details&lt;/section&gt;
+    &lt;/FullPage&gt;
+  )
+}</code></pre>
+      <p>
+        Keep the button inside a page as shown. If a custom component is itself
+        a direct child, enable <code>preservePageChildren</code>. Outside the
+        scroller, use a <code>FullPageNavigationHandle</code> ref for
+        <code>goToPage(index)</code>, <code>next()</code>, <code>prev()</code>,
+        <code>getCurrentPage()</code> and <code>getTotalPages()</code>. Page
+        indices start at zero.
+      </p>
+      <h3>Choose when to react</h3>
+      <p>
+        <code>onAfterPageChange</code> reports a committed index.
+        <code>onTransitionEnd</code> receives the same event when the library
+        finishes scrolling, immediately for instant changes. It skips
+        interrupted animations and native scroll tracking. Browser CSS smooth
+        scrolling can continue after the callback.
+      </p>
+      <h3>Adjust gestures and mobile height</h3>
+      <ul>
+        <li>
+          <code>wheelThreshold</code> sets the minimum distance per wheel event
+          in CSS pixels. The default is 0. Events do not accumulate.
+        </li>
+        <li>
+          <code>touchThreshold</code> measures distance from the start of a
+          swipe. The default is 10 CSS pixels.
+        </li>
+        <li>
+          <code>dynamicViewport</code> uses 100dvh where supported after mount,
+          with a 100vh fallback. Add <code>realignOnResize</code> to keep the
+          active page aligned as its height changes.
+        </li>
+      </ul>
       <h2>Behavior and accessibility</h2>
       <p>
         Wheel and touch gestures navigate one page at a time. Nested scrollable

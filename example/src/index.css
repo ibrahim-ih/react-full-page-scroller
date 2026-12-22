@@ -412,6 +412,25 @@ h2 em {
   line-height: 1.5;
 }
 
+.preview-options {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid #7186a4;
+  border-radius: 12px;
+}
+
+.preview-options legend {
+  padding: 0 6px;
+  color: #d4ff70;
+  font-weight: 700;
+}
+
+.preview-options select {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .interaction-details summary {
   color: #d4ff70;
   font-weight: 700;

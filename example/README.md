@@ -8,6 +8,23 @@ build.
 After changing the library, rebuild it and reinstall the example dependencies
 before rebuilding the demo: `file:..` is installed as a package copy.
 
+## Try the 0.4.0 preview
+
+1. Open **Indicators** and expand **Interaction options**. Choose a wheel
+   threshold of 8 px and a touch threshold of 24 px. Keep automatic navigation
+   enabled to try the gestures.
+2. Enable **Dynamic viewport height** and open **Code**. The snippet now
+   requires the development build. Reset both thresholds to their defaults
+   (0 and 10 px) and disable dynamic height to restore 0.3.x output.
+3. Follow **Try the controlled state example**. Compare the selected page
+   and the last completed transition. On page two, the custom controls use
+   `useFullPage()` to navigate without passing a ref through the component tree.
+
+The standalone documentation lives in `public/docs.html`. The production
+build copies it to `build/docs.html` for GitHub Pages.
+
+## Customize the demo
+
 The demo lets you edit `pageNav` titles and button colors, customize
 `indicatorStyle` and `indicatorStyleActive`, and copy an example reflecting
 those settings. Its navigation background selector previews the
