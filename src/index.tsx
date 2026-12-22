@@ -57,6 +57,7 @@ export interface FullPageProps {
   accessibleNavigation?: boolean
   getPageIndicatorLabel?: (pageNumber: number) => string
   respectReducedMotion?: boolean
+  dynamicViewport?: boolean
   realignOnResize?: boolean
 }
 
@@ -104,6 +105,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       accessibleNavigation = false,
       getPageIndicatorLabel,
       respectReducedMotion = false,
+      dynamicViewport,
       realignOnResize = false
     },
     ref
@@ -184,6 +186,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         preserveActivePage={preserveActivePage}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}
+        dynamicViewport={dynamicViewport}
         realignOnResize={realignOnResize}
         tabIndex={keyboardNavigation ? 0 : undefined}
         role={keyboardNavigation ? 'region' : undefined}

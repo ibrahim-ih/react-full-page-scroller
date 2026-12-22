@@ -287,6 +287,7 @@ try {
       accessibleNavigation: true,
       getPageIndicatorLabel: (pageNumber) => \`Section \${pageNumber}\`,
       respectReducedMotion: true,
+      dynamicViewport: true,
       realignOnResize: true
     }
     // @ts-expect-error Navigation IDs remain numeric in 0.x.
