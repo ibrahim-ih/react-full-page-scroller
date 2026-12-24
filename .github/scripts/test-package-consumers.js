@@ -263,6 +263,7 @@ try {
       trigger: 'imperative'
     }
     const props: FullPageProps = {
+      scrollContainer: true,
       pageNav,
       showPageNav: false,
       showPageIndicators: false,

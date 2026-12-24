@@ -35,7 +35,10 @@ const Page = ({
   const pageStyle: React.CSSProperties = {
     ...(normalFlow
       ? { height: 'auto', minHeight: viewportHeight, width: '100%' }
-      : { height: viewportHeight, width: '100vw' }),
+      : {
+          height: viewportHeight,
+          width: viewportHeight === '100%' ? '100%' : '100vw'
+        }),
     ...cleanedStyle
   }
 
