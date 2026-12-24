@@ -82,14 +82,14 @@ support.
 | Page focus and announcements                            |    20,033 |      6,782 |                 130 |
 | Independent scroll containers                           |    19,927 |      6,896 |                  16 |
 | Horizontal navigation and scroll state cleanup          |    19,572 |      6,893 |                  19 |
-| Scroll progress and shared validation                   |    19,500 |      6,901 |                  11 |
+| Scroll progress and shared validation                   |    19,383 |      6,874 |                  38 |
 
 The shared logic in #179 saved 1,862 bytes before compression and 174 bytes
 (2.6%) after compression on macOS ARM64. The measurements use the same
 build settings. They do not measure runtime speed.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-proposes a 5,120-byte ceiling. With scroll progress the bundle is 1,781 bytes over
+proposes a 5,120-byte ceiling. With scroll progress the bundle is 1,754 bytes over
 that target. Keep the existing CI guard until a separate review resolves
 the gap through further optimization or an explicit budget decision.
 

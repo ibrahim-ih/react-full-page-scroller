@@ -3,7 +3,7 @@ import { FullPageProvider } from './hooks/useFullPage'
 import Page from './Page'
 import PageIndicator, { PageIndicatorProps } from './PageIndicator'
 import PageNav, { PageNavProps } from './PageNav'
-import { getValidChildren } from './helper'
+import { getValidChildren, reducedMotionQuery } from './helper'
 import {
   createNavigationEngine,
   isPageIndex,
@@ -765,13 +765,12 @@ export default class PageScroller extends React.Component<
     this.#pendingTransition = event ?? null
     // Chromium can dispatch the resulting scroll before React commits the new index.
     this.#alignedOffset = offset
-    const prefersReducedMotion =
-      this.props.respectReducedMotion &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const duration = this.props.scrollDuration
+    const duration =
+      this.props.respectReducedMotion && reducedMotionQuery()?.matches
+        ? 0
+        : this.props.scrollDuration
 
-    if (duration !== undefined && duration > 0 && !prefersReducedMotion) {
+    if (duration !== undefined && duration > 0) {
       const start = this.#scrollOffset()
       if (start === offset) return
       const startTime = window.performance.now()
@@ -795,7 +794,7 @@ export default class PageScroller extends React.Component<
       }
       this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
       this.setState({ isTransitioning: true })
-    } else if (this.#horizontal || prefersReducedMotion || duration === 0) {
+    } else if (this.#horizontal || duration === 0) {
       this.#scrollInstantly(offset)
     } else {
       this.#target.scrollTo(0, offset)
@@ -865,8 +864,9 @@ export default class PageScroller extends React.Component<
         this.#lastObservedHash = window.location.hash
       }
     }
-    if (this.props.focusOnPageChange || this.props.announcePageChanges)
+    if (this.props.focusOnPageChange || this.props.announcePageChanges) {
       this.#notifyPageChange(event)
+    }
     if (notifyIndex) this.props.onPageIndexChange?.(event.nextIndex, event)
     this.props.onAfterPageChange?.(event)
     this.#endTransition(event)

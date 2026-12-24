@@ -1,5 +1,6 @@
 import { validateLabel } from './validateLabel'
 import React from 'react'
+import { reducedMotionQuery } from './helper'
 import PageIndicatorButton, {
   defaultIndicatorStyle
 } from './PageIndicatorButton'
@@ -39,12 +40,12 @@ const PageIndicator = ({
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false)
 
   React.useEffect(() => {
-    if (!respectReducedMotion || typeof window.matchMedia !== 'function') {
+    const mediaQuery = respectReducedMotion && reducedMotionQuery()
+    if (!mediaQuery) {
       setPrefersReducedMotion(false)
       return
     }
 
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     const updatePreference = (event: MediaQueryListEvent): void => {
       setPrefersReducedMotion(event.matches)
     }
