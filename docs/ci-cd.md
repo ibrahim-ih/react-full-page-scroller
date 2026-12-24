@@ -79,13 +79,14 @@ support.
 | ------------------------------------------------------- | --------: | ---------: | ------------------: |
 | 0.4.0                                                   |    21,052 |      6,648 |                 264 |
 | Shared gesture handling, validation and prop forwarding |    19,190 |      6,474 |                 438 |
+| Page focus and announcements                            |    20,033 |      6,782 |                 130 |
 
-The optimized build saves 1,862 bytes before compression and 174 bytes
+The shared logic in #179 saved 1,862 bytes before compression and 174 bytes
 (2.6%) after compression on macOS ARM64. The measurements use the same
 build settings. They do not measure runtime speed.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-proposes a 5,120-byte ceiling. The optimized bundle remains 1,354 bytes over
+proposes a 5,120-byte ceiling. With page accessibility options the bundle is 1,662 bytes over
 that target. Keep the existing CI guard until a separate review resolves
 the gap through further optimization or an explicit budget decision.
 
