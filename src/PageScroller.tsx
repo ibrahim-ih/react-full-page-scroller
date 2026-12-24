@@ -44,6 +44,7 @@ type PageScrollerProps = Pick<
     getPageLabel?: (pageNumber: number, totalPages: number) => string
     scrollLockDuration?: number
     scrollDuration?: number
+    horizontal?: boolean
     scrollContainer?: boolean
     wheelThreshold?: number
     touchThreshold?: number
@@ -97,17 +98,28 @@ export default class PageScroller extends React.Component<
     normalFlow: this.props.responsiveMode === 'flow'
   }
 
+  get #local() {
+    return this.props.scrollContainer || this.props.horizontal
+  }
+
+  get #horizontal() {
+    return this.props.horizontal && !this.state.normalFlow
+  }
+
   get #container() {
-    return this.props.scrollContainer ? this.#scrollerRef.current : null
+    return this.#local ? this.#scrollerRef.current : null
   }
 
   #scrollOffset() {
-    return this.#container?.scrollTop ?? window.scrollY
+    return (
+      this.#container?.[this.#horizontal ? 'scrollLeft' : 'scrollTop'] ??
+      window.scrollY
+    )
   }
 
   #scrollPosition() {
     return this.#container
-      ? -this.#container.scrollTop
+      ? -this.#scrollOffset()
       : document.body.getBoundingClientRect().top
   }
 
@@ -115,8 +127,12 @@ export default class PageScroller extends React.Component<
     return this.#container ?? window
   }
 
-  #scrollInstantly(top: number) {
-    this.#target.scrollTo({ left: 0, top, behavior: 'instant' })
+  #scrollInstantly(offset: number) {
+    this.#target.scrollTo({
+      left: this.#horizontal ? offset : 0,
+      top: this.#horizontal ? 0 : offset,
+      behavior: 'instant'
+    })
   }
 
   componentDidMount(): void {
@@ -367,7 +383,11 @@ export default class PageScroller extends React.Component<
     }
   }
 
-  #canScrollWithin(target: EventTarget | null, deltaY: number): boolean {
+  #canScrollWithin(
+    target: EventTarget | null,
+    delta: number,
+    horizontal: boolean
+  ): boolean {
     let element = target instanceof Element ? target : null
     while (
       element &&
@@ -375,15 +395,17 @@ export default class PageScroller extends React.Component<
       element !== document.body &&
       element !== document.documentElement
     ) {
-      const { overflowY } = window.getComputedStyle(element)
+      const overflow =
+        window.getComputedStyle(element)[horizontal ? 'overflowX' : 'overflowY']
+      const size = horizontal ? element.clientWidth : element.clientHeight
+      const extent = horizontal ? element.scrollWidth : element.scrollHeight
+      const offset = horizontal ? element.scrollLeft : element.scrollTop
       if (
-        (overflowY === 'auto' ||
-          overflowY === 'scroll' ||
-          overflowY === 'overlay') &&
-        element.scrollHeight > element.clientHeight &&
-        (deltaY < 0
-          ? element.scrollTop > 0
-          : element.scrollTop + element.clientHeight < element.scrollHeight - 1)
+        (overflow === 'auto' ||
+          overflow === 'scroll' ||
+          overflow === 'overlay') &&
+        extent > size &&
+        (delta < 0 ? offset > 0 : offset + size < extent - 1)
       ) {
         return true
       }
@@ -469,17 +491,23 @@ export default class PageScroller extends React.Component<
     threshold: number,
     unit = 1
   ): void {
+    // A vertical wheel can advance slides after nested content reaches its edge.
+    const horizontal =
+      !!this.#horizontal &&
+      (trigger === 'touch' || Math.abs(deltaX) > Math.abs(deltaY))
+    const delta = horizontal ? deltaX : deltaY
+    const cross = horizontal ? deltaY : deltaX
     if (
       this.state.normalFlow ||
       this.props.automaticScrolling === false ||
       event.defaultPrevented ||
       !event.cancelable ||
-      deltaY === 0 ||
-      Math.abs(deltaX) > Math.abs(deltaY) ||
+      delta === 0 ||
+      Math.abs(cross) > Math.abs(delta) ||
       this.#pages === 0 ||
       !this.#ownsInputTarget(event.target) ||
       this.#isNativeInteraction(event.target) ||
-      this.#canScrollWithin(event.target, deltaY)
+      this.#canScrollWithin(event.target, delta, horizontal)
     ) {
       return
     }
@@ -489,11 +517,11 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    const nextPage = this.#getActivePageIndex() + (deltaY > 0 ? 1 : -1)
+    const nextPage = this.#getActivePageIndex() + (delta > 0 ? 1 : -1)
     if (nextPage < 0 || nextPage >= this.#pages) return
 
     if (
-      Math.abs(deltaY) * unit < threshold ||
+      Math.abs(delta) * unit < threshold ||
       (trigger === 'touch' && this.#touchHandled)
     ) {
       event.preventDefault()
@@ -537,8 +565,16 @@ export default class PageScroller extends React.Component<
     }
 
     let direction = 0
-    if (event.key === 'ArrowDown' || event.key === 'PageDown') direction = 1
-    if (event.key === 'ArrowUp' || event.key === 'PageUp') direction = -1
+    if (
+      event.key === (this.#horizontal ? 'ArrowRight' : 'ArrowDown') ||
+      event.key === 'PageDown'
+    )
+      direction = 1
+    if (
+      event.key === (this.#horizontal ? 'ArrowLeft' : 'ArrowUp') ||
+      event.key === 'PageUp'
+    )
+      direction = -1
     if (direction === 0) return
 
     const nextPage = this.#getActivePageIndex() + direction
@@ -556,6 +592,7 @@ export default class PageScroller extends React.Component<
 
   #tracksNativeScroll(): boolean {
     return (
+      !!this.#horizontal ||
       !!this.props.keyboardNavigation ||
       this.props.automaticScrolling === false ||
       this.state.normalFlow
@@ -754,7 +791,7 @@ export default class PageScroller extends React.Component<
       }
       this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
       this.setState({ isTransitioning: true })
-    } else if (prefersReducedMotion || duration === 0) {
+    } else if (this.#horizontal || prefersReducedMotion || duration === 0) {
       this.#scrollInstantly(offset)
     } else {
       this.#target.scrollTo(0, offset)
@@ -765,7 +802,10 @@ export default class PageScroller extends React.Component<
     const scroller = this.#scrollerRef.current
     const page = scroller?.children.item(pageIndex)
     if (!scroller || !page) throw new Error(`Missing page ${pageIndex}`)
-    if (this.#container) return (page as HTMLElement).offsetTop
+    if (this.#container)
+      return (page as HTMLElement)[
+        this.#horizontal ? 'offsetLeft' : 'offsetTop'
+      ]
     const pageRect = page.getBoundingClientRect()
     if (pageRect.height > 0) return pageRect.top + this.#scrollOffset()
     return (
@@ -776,10 +816,14 @@ export default class PageScroller extends React.Component<
   }
 
   #viewportSize() {
-    return this.#container?.clientHeight ?? window.innerHeight
+    return (
+      this.#container?.[this.#horizontal ? 'clientWidth' : 'clientHeight'] ??
+      window.innerHeight
+    )
   }
 
   #measurePageSize(): number {
+    if (this.#horizontal) return this.#viewportSize()
     const firstPage = this.#scrollerRef.current?.children.item(0)
     return firstPage?.getBoundingClientRect().height || this.#viewportSize()
   }
@@ -896,7 +940,7 @@ export default class PageScroller extends React.Component<
     const navButtons: NonNullable<PageNavProps['navButtons']> = []
     let pageIndicator: React.ReactElement<PageIndicatorProps> | undefined
     let pageNav: React.ReactElement<PageNavProps> | undefined
-    const viewportHeight = this.props.scrollContainer
+    const viewportHeight = this.#local
       ? '100%'
       : this.props.dynamicViewport
         ? 'var(--rfps-viewport-height, 100vh)'
@@ -924,6 +968,9 @@ export default class PageScroller extends React.Component<
           React.cloneElement(page, {
             viewportHeight,
             focusLabel: total ? this.#pageLabel(pageCount, total) : undefined,
+            style: this.#horizontal
+              ? { flex: '0 0 100%', ...page.props.style }
+              : page.props.style,
             normalFlow: this.state.normalFlow
           })
         )
@@ -1022,13 +1069,21 @@ export default class PageScroller extends React.Component<
       }
     }
 
-    const controls = this.props.scrollContainer
-      ? children.splice(this.#pages)
-      : null
+    const controls = this.#local ? children.splice(this.#pages) : null
     const viewport = (
       <div
         className={className}
-        style={style}
+        style={
+          this.#horizontal
+            ? {
+                ...style,
+                display: 'flex',
+                overflowY: 'hidden',
+                overflowX: 'auto',
+                overscrollBehaviorX: 'contain'
+              }
+            : style
+        }
         role={role}
         tabIndex={tabIndex}
         aria-label={label}
@@ -1065,7 +1120,12 @@ export default class PageScroller extends React.Component<
       </div>
     )
     return controls ? (
-      <div style={{ position: 'relative', height: '100%' }}>
+      <div
+        style={{
+          position: 'relative',
+          height: this.props.scrollContainer ? '100%' : '100vh'
+        }}
+      >
         {viewport}
         {controls}
       </div>

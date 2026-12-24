@@ -40,6 +40,7 @@ export interface FullPageProps {
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
   scrollDuration?: number
+  horizontal?: boolean
   scrollContainer?: boolean
   wheelThreshold?: number
   touchThreshold?: number
@@ -96,11 +97,12 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       getPageIndicatorLabel,
       respectReducedMotion = false,
       responsiveMode = 'fullpage',
-      scrollContainer = false,
+      scrollContainer: panel = false,
       ...scrollerProps
     },
     ref
   ) => {
+    const scrollContainer = panel || !!scrollerProps.horizontal
     const pageScrollerRef = React.useRef<PageScroller>(null)
     const navigationHandle = React.useMemo<FullPageNavigationHandle>(() => {
       const goToPage = (index: number) =>
@@ -147,8 +149,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     return (
       <PageScroller
         {...scrollerProps}
-        key={Number(scrollContainer)}
-        scrollContainer={scrollContainer}
+        key={scrollerProps.horizontal ? 2 : Number(panel)}
+        scrollContainer={panel}
         // Keep internal wrapper attributes private even for untyped callers.
         className={undefined}
         onKeyDown={undefined}
