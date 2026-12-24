@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added `onScrollProgress` for normalized vertical and horizontal scroll position.
 - Added `horizontal` for left-to-right navigation in full-height and sized panels.
 - Added `scrollContainer` for independent scrolling inside sized panels.
 - Added optional page focus, live announcements and localized page names

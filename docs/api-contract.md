@@ -92,6 +92,14 @@ Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 them does not write another URL entry. Existing page matching remains
 position-based unless `preserveActivePage` is enabled.
 
+The optional `onScrollProgress(progress: number)` callback samples the
+mounted viewport on scroll, React updates and resize. Progress is the
+distance from the first page start divided by the distance between the
+first and last starts, clamped to [0, 1]. Empty, single-page and collapsed
+ranges return 0. Consecutive equal values are suppressed. Disabling the
+callback clears the previous sample. Server rendering emits nothing.
+The callback observes physical scroll offsets even in controlled mode.
+
 For an accepted page change that aligns the viewport, `onTransitionEnd`
 receives the same event once after `onAfterPageChange` and completion of any
 library animation. Controlled requests wait for the parent to commit the index.

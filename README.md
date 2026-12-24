@@ -32,6 +32,7 @@ or [run it locally](example/README.md).
 | -------------------------------------- | ---------------------------------------------------------------------------------- |
 | Navigate from a parent                 | [Ref methods](#controlled-and-imperative-navigation) on `FullPageNavigationHandle` |
 | Build controls inside a page           | [`useFullPage()`](#navigation-from-child-components)                               |
+| Display scroll progress                | [`onScrollProgress`](#scroll-progress)                                             |
 | Wait for a library animation to finish | [`onTransitionEnd`](#controlled-and-imperative-navigation)                         |
 | Filter small wheel movements or swipes | [`wheelThreshold` and `touchThreshold`](#gesture-thresholds)                       |
 | Follow mobile browser controls         | [`dynamicViewport`](#dynamic-viewport-height)                                      |
@@ -167,6 +168,7 @@ All props are optional.
 | `onPageIndexChange`                | `PageIndexChangeHandler`         | Reports a page change or requests a controlled index update.                                           |
 | `onBeforePageChange`               | `(event) => boolean \| void`     | Observe a page change; return `false` to cancel component-initiated navigation.                        |
 | `onAfterPageChange`                | `(event) => void`                | Runs once the page index is committed and any library scroll is initiated.                             |
+| `onScrollProgress`                 | `(progress: number) => void`     | Report the measured position between the first and last page starts, from 0 to 1.                      |
 | `onTransitionEnd` (since 0.4.0)    | `(event) => void`                | Runs when the library finishes scrolling to a new page.                                                |
 | `preservePageChildren`             | `boolean`                        | Render original children inside page wrappers; defaults to `false`.                                    |
 | `preserveActivePage`               | `boolean`                        | Keep the active keyed child across changes; defaults to `false`.                                       |
@@ -220,6 +222,49 @@ page, wheel and touch events are left to the browser unless a page transition
 is currently locked.
 
 Use one automatic scroller per document in the default window mode.
+
+#### Scroll progress
+
+**0.5.0 development build.** Use `onScrollProgress` for a progress bar
+that follows the viewport during native scrolling and animated navigation.
+A ref lets the browser update the bar without re-rendering the page tree.
+
+```tsx
+import { useRef } from 'react'
+import FullPage from 'react-full-page-scroller'
+
+export default function Tour() {
+  const bar = useRef<HTMLProgressElement>(null)
+  return (
+    <>
+      <progress
+        ref={bar}
+        aria-label='Tour progress'
+        max={1}
+        value={0}
+        style={{ position: 'fixed', top: 0, zIndex: 1 }}
+      />
+      <FullPage
+        scrollDuration={400}
+        onScrollProgress={(progress) => {
+          if (bar.current) bar.current.value = progress
+        }}
+      >
+        <section>Welcome</section>
+        <section>Features</section>
+        <section>Summary</section>
+      </FullPage>
+    </>
+  )
+}
+```
+
+The callback runs after mount and when the measured value changes. The first
+page starts at 0 and the last starts at 1. With three equal pages the second
+starts at 0.5. In flow mode the distances between page starts can differ.
+Scrolling past either end clamps the value. Empty, single-page and zero-length
+ranges report 0. The calculation uses the active axis and local viewport
+when applicable. Use `onPageIndexChange` for discrete page changes.
 
 #### Horizontal navigation
 
