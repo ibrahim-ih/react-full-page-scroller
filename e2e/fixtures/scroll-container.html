@@ -36,6 +36,8 @@
             h(
               FullPage,
               {
+                horizontal:
+                  name === 'Left' && location.search === '?horizontal',
                 scrollContainer: true,
                 keyboardNavigation: true,
                 keyboardNavigationLabel: name,
