@@ -81,17 +81,18 @@ describe('PageScroller', () => {
     expect(window.scrollTo).not.toHaveBeenCalled()
   })
 
-  it('scrolls down one page and records its position', () => {
+  it('scrolls down one page and ignores an unchanged position after unlocking', () => {
     mountPages()
     dispatchScroll(-1)
 
     expect(window.scrollTo).toHaveBeenCalledTimes(1)
     expect(window.scrollTo).toHaveBeenCalledWith(0, 600)
-    expect(scroller.state).toMatchObject({
-      pageIndex: 1,
-      scrollPos: -1,
-      scrollAgain: false
+    expect(scroller.getCurrentPage()).toBe(1)
+    act(() => {
+      jest.advanceTimersByTime(1000)
     })
+    dispatchScroll(-1)
+    expect(window.scrollTo).toHaveBeenCalledTimes(1)
   })
 
   it('pins scrolling during the lock and releases it after exactly one second', () => {
@@ -103,13 +104,13 @@ describe('PageScroller', () => {
     })
     dispatchScroll(-2)
     expect(scroller.state.pageIndex).toBe(1)
-    expect(scroller.state.scrollAgain).toBe(false)
+    expect(jest.getTimerCount()).toBe(1)
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 600)
 
     act(() => {
       jest.advanceTimersByTime(1)
     })
-    expect(scroller.state.scrollAgain).toBe(true)
+    expect(jest.getTimerCount()).toBe(0)
     dispatchScroll(-3)
     expect(scroller.state.pageIndex).toBe(2)
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1200)
@@ -169,12 +170,12 @@ describe('PageScroller', () => {
     act(() => {
       jest.advanceTimersByTime(500)
     })
-    expect(scroller.state.scrollAgain).toBe(false)
+    expect(jest.getTimerCount()).toBe(1)
 
     act(() => {
       jest.advanceTimersByTime(500)
     })
-    expect(scroller.state.scrollAgain).toBe(true)
+    expect(jest.getTimerCount()).toBe(0)
   })
 
   it('registers its scroll listener and removes it on unmount', () => {
