@@ -90,3 +90,39 @@ test('tracks dynamic height changes without a window resize', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(section).toHaveCSS('min-height', '600px')
 })
+
+test('isolates scroll containers during gestures, navigation and resize', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html', fixtureUrl).href)
+  const left = page.getByRole('region', { name: 'Left' })
+  const right = page.getByRole('region', { name: 'Right' })
+  const nested = page.locator('#nested')
+  await expect(left).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 50))
+  await nested.hover()
+  await page.mouse.wheel(0, 120)
+  await expect
+    .poll(() => nested.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0)
+  await expect(left).toHaveJSProperty('scrollTop', 0)
+  await nested.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+  })
+  await page.mouse.wheel(0, 120)
+  await expect(left).toHaveJSProperty('scrollTop', 300)
+  await expect(right).toHaveJSProperty('scrollTop', 0)
+  await right.press('End')
+  await expect(right).toHaveJSProperty('scrollTop', 300)
+  await page
+    .locator('article')
+    .first()
+    .evaluate((el) => {
+      el.style.height = '240px'
+    })
+  await expect(left).toHaveJSProperty('scrollTop', 240)
+  await page.getByRole('button', { name: 'First', exact: true }).first().click()
+  await expect(left).toHaveJSProperty('scrollTop', 0)
+  await expect(right).toHaveJSProperty('scrollTop', 300)
+  expect(await page.evaluate(() => window.scrollY)).toBe(50)
+})
