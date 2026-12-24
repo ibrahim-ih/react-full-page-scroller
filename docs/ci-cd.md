@@ -70,18 +70,24 @@ after full verification; prereleases and manual CI runs do not publish.
 
 The package build keeps React and React DOM external. CI extracts the ESM entry
 from the exact `npm pack` archive and requires its `gzip -n -9` size to be at
-most **6,912 bytes**. The allowance was raised from 5,888 bytes for the
-optional section deep-link and browser-history support; the current packed
-bundle measures 6,802 bytes on macOS ARM64 with Apple gzip 475. The baseline at
-commit `b3f0f7e` was 2,324 bytes. This measures the ESM bundle only, not React
-or the full npm archive.
+most **6,912 bytes**. This measures the ESM entry alone, excluding React and
+the rest of the npm archive. The baseline at commit `b3f0f7e` was 2,324 bytes.
+The previous 5,888-byte limit was raised for optional deep links and history
+support.
+
+| Build                                                   | ESM bytes | Gzip bytes | Remaining CI budget |
+| ------------------------------------------------------- | --------: | ---------: | ------------------: |
+| 0.4.0                                                   |    21,052 |      6,648 |                 264 |
+| Shared gesture handling, validation and prop forwarding |    19,190 |      6,474 |                 438 |
+
+The optimized build saves 1,862 bytes before compression and 174 bytes
+(2.6%) after compression on macOS ARM64. The measurements use the same
+build settings. They do not measure runtime speed.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-originally proposed a 5,120-byte ceiling. The current bundle is 1,682 bytes
-above that target, so the package remains over the proposed budget; do not
-silently extend the release budget or claim the target has been met. A focused
-optimization or an explicit maintainer trade-off is required before treating
-the 5,120-byte target as superseded.
+proposes a 5,120-byte ceiling. The optimized bundle remains 1,354 bytes over
+that target. Keep the existing CI guard until a separate review resolves
+the gap through further optimization or an explicit budget decision.
 
 To check a local build and archive:
 
@@ -183,11 +189,6 @@ are counts and summed trace-event durations from one run, not wall-clock totals
 or a heap-retention measurement; a zero event count does not prove that no
 geometry reads occur. The trace is Chromium-specific and is not a cross-browser
 comparison or a latency threshold.
-
-The current packed ESM entry measures 6,648 bytes gzip in the recorded macOS
-ARM64 environment, 1,528 bytes above the proposed 5,120-byte target. The
-6,912-byte CI guard remains unchanged; reducing the bundle or revising that
-budget needs a separately reviewed compatibility trade-off.
 
 ## End-to-end tests
 
