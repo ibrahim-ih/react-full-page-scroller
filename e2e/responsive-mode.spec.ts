@@ -126,3 +126,45 @@ test('isolates scroll containers during gestures, navigation and resize', async 
   await expect(right).toHaveJSProperty('scrollTop', 300)
   expect(await page.evaluate(() => window.scrollY)).toBe(50)
 })
+
+test('horizontal panels track the active page through gestures, resizing and flow', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html?horizontal', fixtureUrl).href)
+  const left = page.getByRole('region', { name: 'Left' })
+  const right = page.getByRole('region', { name: 'Right' })
+  const panel = page.locator('article').first()
+  await expect(left).toBeVisible()
+  await panel.evaluate((el) => {
+    el.style.width = '360px'
+  })
+  await left.press('ArrowRight')
+  await expect(left).toHaveJSProperty('scrollLeft', 360)
+  await expect(left).toHaveJSProperty('scrollTop', 0)
+  await panel.evaluate((el) => {
+    el.style.width = '300px'
+  })
+  await expect(left).toHaveJSProperty('scrollLeft', 300)
+  await left.press('ArrowLeft')
+  await expect(left).toHaveJSProperty('scrollLeft', 0)
+  const nested = page.locator('#nested')
+  await nested.hover()
+  await page.mouse.wheel(0, 100)
+  await expect
+    .poll(() => nested.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0)
+  await expect(left).toHaveJSProperty('scrollLeft', 0)
+  await left.hover({ position: { x: 50, y: 230 } })
+  await page.mouse.wheel(120, 0)
+  await expect(left).toHaveJSProperty('scrollLeft', 300)
+  await panel.evaluate((el) => {
+    el.style.width = '150px'
+  })
+  await expect(left).toHaveJSProperty('scrollTop', 300)
+  await panel.evaluate((el) => {
+    el.style.width = '320px'
+  })
+  await expect(left).toHaveJSProperty('scrollLeft', 320)
+  await expect(right).toHaveJSProperty('scrollTop', 0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
