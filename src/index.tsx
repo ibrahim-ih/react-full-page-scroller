@@ -55,6 +55,9 @@ export interface FullPageProps {
   keyboardNavigation?: boolean
   keyboardNavigationLabel?: string
   accessibleNavigation?: boolean
+  focusOnPageChange?: boolean
+  announcePageChanges?: boolean
+  getPageLabel?: (pageNumber: number, totalPages: number) => string
   getPageIndicatorLabel?: (pageNumber: number) => string
   respectReducedMotion?: boolean
   dynamicViewport?: boolean
