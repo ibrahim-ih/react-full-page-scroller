@@ -156,8 +156,8 @@ All props are optional.
 | `indicatorStyle`                   | `CSSProperties`                  | Base inline styles applied to each page indicator.                                                     |
 | `indicatorStyleActive`             | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
 | `scrollLockDuration`               | `number`                         | Lock duration in milliseconds; defaults to `1000`.                                                     |
-| `wheelThreshold` (since 0.4.0)     | `number`                         | Minimum vertical distance per wheel event in CSS pixels. Defaults to `0`.                              |
-| `touchThreshold` (since 0.4.0)     | `number`                         | Minimum vertical swipe distance in CSS pixels. Defaults to `10`.                                       |
+| `wheelThreshold` (since 0.4.0)     | `number`                         | Minimum distance per wheel event in CSS pixels. Defaults to `0`.                                       |
+| `touchThreshold` (since 0.4.0)     | `number`                         | Minimum swipe distance in CSS pixels. Defaults to `10`.                                                |
 | `scrollDuration`                   | `number`                         | Library scroll animation duration in milliseconds; omitted to preserve current behavior.               |
 | `automaticScrolling`               | `boolean`                        | Intercept wheel and touch for page navigation; defaults to `true`.                                     |
 | `responsiveMode`                   | `ResponsiveMode`                 | Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.                     |
@@ -178,6 +178,7 @@ All props are optional.
 | `accessibleNavigation`             | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
 | `getPageIndicatorLabel`            | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
 | `respectReducedMotion`             | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
+| `horizontal`                       | `boolean`                        | Navigate left to right. Defaults to `false`.                                                           |
 | `scrollContainer`                  | `boolean`                        | Scroll within a sized parent. Defaults to `false`.                                                     |
 | `dynamicViewport` (since 0.4.0)    | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
 | `realignOnResize`                  | `boolean`                        | Realign the active page when its measured height changes; defaults to `false`.                         |
@@ -202,16 +203,16 @@ current viewport position. Changes take effect on the next navigation.
 
 To filter small movements, use `<FullPage wheelThreshold={8} touchThreshold={24}>`
 with your pages. Both values must be finite and non-negative or the component
-throws a `RangeError`. A value of `0` accepts any nonzero vertical movement.
+throws a `RangeError`. A value of `0` accepts any nonzero movement along the navigation axis.
 
 Wheel events are evaluated individually. One line counts as 16 CSS pixels and
-one page as the window height. Touch distance is measured from the start of
+one page as the viewport height (width for horizontal pages). Touch distance is measured from the start of
 the swipe. Reaching the threshold is enough to navigate. Smaller movements
 toward another page are prevented to keep the viewport aligned, without
 starting the input lock or calling navigation callbacks.
 
 Automatic wheel and touch handling applies only to gestures that start inside
-the scroller. The library leaves browser zoom, horizontal gestures, editable
+the scroller. The library leaves browser zoom, cross-axis swipes, editable
 controls, active text selections, and events already handled by application
 code alone. Nested scrollable content scrolls natively until it reaches an
 edge, where the scroller may navigate to another page. At the first or last
@@ -219,6 +220,30 @@ page, wheel and touch events are left to the browser unless a page transition
 is currently locked.
 
 Use one automatic scroller per document in the default window mode.
+
+#### Horizontal navigation
+
+**0.5.0 development build.** Enable `horizontal` for left-to-right pages.
+The scroller uses a local viewport with a height of `100vh`. Add
+`scrollContainer` to fit a parent with a definite height instead.
+
+```tsx
+<FullPage horizontal keyboardNavigation realignOnResize>
+  <section>Overview</section>
+  <section>Details</section>
+</FullPage>
+```
+
+Swipe sideways or scroll with a trackpad or vertical mouse wheel. Nested
+content scrolls first along the gesture axis. With keyboard navigation
+enabled, focus the region and use Left/Right or Page Up/Down. Page indices,
+callbacks and imperative commands keep their usual order.
+
+Enable `realignOnResize` to realign the active page on width changes.
+Responsive `flow` stacks pages vertically and restores the active slide
+when returning to full-page mode. Toggling `horizontal` remounts the pages
+and resets uncontrolled navigation. As with other local viewports,
+`dynamicViewport` has no effect.
 
 #### Scrolling inside a container
 
@@ -241,7 +266,7 @@ have their own controls and keyboard region.
 ```
 
 Pages fill the panel. Breakpoints use its width and `dynamicViewport` has
-no effect. Changing `scrollContainer` remounts the pages and resets
+no effect. In vertical mode, changing `scrollContainer` remounts the pages and resets
 uncontrolled navigation. The URL hash is shared across the document, so
 enable `syncHash` on at most one panel.
 
@@ -613,7 +638,7 @@ position-based, as before. This option does not change `PageNavItem.id`.
 #### Keyboard navigation
 
 The keyboard mode is opt-in. When enabled, the scroller is a
-focusable region; use Tab to focus it, then use Arrow Up/Down or Page Up/Down
+focusable region; use Tab to focus it, then use Arrow Up/Down (Left/Right when horizontal) or Page Up/Down
 to move one page. Focus stays on the region. Keys in inputs, nested scroll
 areas and other descendants are not intercepted, and Tab and modified keys
 retain their normal behavior. Set `keyboardNavigationLabel` to a non-empty

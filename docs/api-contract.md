@@ -31,11 +31,20 @@ DOM behavior are not changed by this contract.
 
 ## Viewport sizing
 
+The optional `horizontal` boolean defaults to false. When enabled in a
+left-to-right layout, pages occupy successive viewport widths. The local
+viewport uses `100vh` or the parent height with `scrollContainer`.
+Offsets, animation, native scrolling and resize alignment use the horizontal
+axis. A vertical wheel can advance pages after nested content reaches its
+edge. Vertical swipes are left to the browser. The focused region accepts
+Left/Right and Page Up/Down with `keyboardNavigation`. Flow always uses
+vertical layout. Changing `horizontal` remounts the scroller.
+
 With `scrollContainer` enabled, a positioned wrapper holds the scrollable
 viewport and its sibling controls. Give its parent a definite height.
 Offsets, gestures, responsive width and resize alignment use that local
 viewport. With ResizeObserver, panel size changes trigger measurement.
-Switching modes remounts the scroller. The default is window scrolling.
+Switching between window and local scrolling remounts the scroller. The default is window scrolling.
 Hash synchronization remains document-wide.
 
 `dynamicViewport` defaults to false. When enabled, page height, normal-flow
