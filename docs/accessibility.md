@@ -11,6 +11,11 @@ buttons with Enter and Space. Activated controls retain focus, expose
 `aria-current="page"`, and synchronize the active page in Chromium, Firefox,
 and WebKit. These checks complement, not replace, manual screen-reader testing.
 
+With the opt-in page focus and announcement settings, the browser suite
+checks the destination group name, focus, scroll alignment, a silent status
+after focus moves and status updates during repeated keyboard navigation.
+The tests inspect DOM changes. Speech output still needs manual verification.
+
 ## Manual screen-reader checklist
 
 Run this checklist with the development demo configured with
@@ -26,6 +31,10 @@ with Firefox or Chrome on Windows.
 - Use Tab and Shift+Tab to reach the controls; activate them with Enter and
   Space. Confirm focus remains on the activated control and is not moved
   unexpectedly when the page changes.
+- In the keyboard fixture, use `?accessible&focus&announce`. Activate a
+  navigation button and check that the destination group is announced once.
+  Focus the Sections region and use Arrow Down and Page Up. Confirm the region
+  retains focus and the screen reader announces each new position once.
 - Enable the operating system's reduced-motion preference and confirm
   library-driven navigation is immediate and default indicator changes do not
   animate. Disable the preference and confirm the configured normal scrolling

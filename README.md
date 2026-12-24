@@ -172,6 +172,9 @@ All props are optional.
 | `preserveActivePage`               | `boolean`                        | Keep the active keyed child across changes; defaults to `false`.                                       |
 | `keyboardNavigation`               | `boolean`                        | Enable focused keyboard navigation; defaults to `false`.                                               |
 | `keyboardNavigationLabel`          | `string`                         | Accessible region name; defaults to `Full page navigation`.                                            |
+| `focusOnPageChange`                | `boolean`                        | Focus the destination after control or imperative navigation. Defaults to `false`.                     |
+| `announcePageChanges`              | `boolean`                        | Announce committed changes through a polite status region. Defaults to `false`.                        |
+| `getPageLabel`                     | `(page, total) => string`        | Localize page names for focus and announcements. Page numbers start at 1.                              |
 | `accessibleNavigation`             | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
 | `getPageIndicatorLabel`            | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
 | `respectReducedMotion`             | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
@@ -609,8 +612,8 @@ navigation controls retain their historical semantics unless
 
 The `accessibleNavigation` option renders indicators and navigation
 items as named buttons. They support Tab, Enter and Space, and expose the
-active page with `aria-current="page"`. Activating a button does not
-programmatically move focus. This option is independent of
+active page with `aria-current="page"`. By default, activating a button keeps
+focus on the control. This option is independent of
 `keyboardNavigation`; enable both to also navigate from the focused region.
 Depending on Safari's macOS keyboard-navigation settings, Option+Tab may be
 required to focus buttons.
@@ -636,6 +639,39 @@ and preserve a visible focus outline and sufficiently large targets in your
 CSS. When indicator styles are omitted in this mode, indicators default to
 24-by-24-pixel dots with a 40-pixel-wide active dot and a black-and-white
 outline.
+
+#### Page focus and announcements
+
+**0.5.0 development build.** These optional props are unavailable in 0.4.x.
+
+```jsx
+<FullPage
+  accessibleNavigation
+  keyboardNavigation
+  focusOnPageChange
+  announcePageChanges
+  getPageLabel={(number, total) => `Section ${number} of ${total}`}
+>
+  <div>Introduction</div>
+  <div>Details</div>
+</FullPage>
+```
+
+With `focusOnPageChange`, each page wrapper becomes a named group with
+`tabIndex={-1}`. Built-in controls, ref commands and hook commands focus
+the destination at index commit with `preventScroll`. Arrow and paging keys
+keep focus on the scroller so you can navigate repeatedly. Wheel, swipe,
+history, native scrolling and direct prop changes do not move focus.
+
+`announcePageChanges` adds a visually hidden `role="status"` after the
+controls. It starts empty and announces committed changes, including changes
+accepted by a controlled parent. A newly focused page already exposes its name,
+so the status stays silent for that change. If your application already has a
+live region for navigation, leave this option off.
+
+Both options use `getPageLabel` for the destination name. The default is
+`Page 2 of 3` for the second of three pages. Blank labels use the default.
+Use `getPageIndicatorLabel` separately to name the buttons.
 
 #### Reduced motion
 

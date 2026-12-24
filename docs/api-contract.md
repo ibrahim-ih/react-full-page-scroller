@@ -36,6 +36,14 @@ minimum height and the default indicator container height use `100vh` until
 mount and switch to `100dvh` where supported. Explicit indicator container
 styles take precedence. Realignment still requires `realignOnResize`.
 
+## Page focus and announcements
+
+`focusOnPageChange` and `announcePageChanges` are independent opt-ins.
+Only committed `navigation` and `imperative` changes can move focus.
+Announcements follow index commits and skip changes that focus a new group.
+`getPageLabel` accepts a one-based page number and the total page count.
+Without either option, wrapper semantics and focus behavior are unchanged.
+
 ## Scroll sensitivity
 
 `wheelThreshold` (default 0) applies per event and `touchThreshold` (default 10)

@@ -46,6 +46,9 @@ type PageScrollerProps = Pick<
 > &
   NavigationProps & {
     navigationHandle?: FullPageNavigationHandle
+    focusOnPageChange?: boolean
+    announcePageChanges?: boolean
+    getPageLabel?: (pageNumber: number, totalPages: number) => string
     scrollLockDuration?: number
     scrollDuration?: number
     wheelThreshold?: number
@@ -84,6 +87,7 @@ export default class PageScroller extends React.Component<
   #scrollAnimationFrame: number | null = null
   #touchStart: { x: number; y: number } | null = null
   #touchHandled = false
+  #status = React.createRef<HTMLSpanElement>()
   #scrollerRef = React.createRef<HTMLDivElement>()
   #viewportObserver?: ResizeObserver
   #pageHeight = 0
@@ -845,6 +849,9 @@ export default class PageScroller extends React.Component<
         this.#lastObservedHash = window.location.hash
       }
     }
+    if (this.props.focusOnPageChange || this.props.announcePageChanges) {
+      this.#notifyPageChange(event)
+    }
     if (notifyIndex) this.props.onPageIndexChange?.(event.nextIndex, event)
     this.props.onAfterPageChange?.(event)
     this.#endTransition(event)
@@ -888,6 +895,34 @@ export default class PageScroller extends React.Component<
     return this.#requestPageChange(index, 'navigation')
   }
 
+  #notifyPageChange({ trigger, nextIndex }: PageChangeEvent): void {
+    if (nextIndex !== this.getCurrentPage()) return
+    const page = this.#scrollerRef.current?.children[nextIndex]
+    const previousFocus = document.activeElement
+    if (
+      this.props.focusOnPageChange &&
+      (trigger === 'navigation' || trigger === 'imperative') &&
+      page instanceof HTMLElement
+    ) {
+      page.focus({ preventScroll: true })
+    }
+    // Only a new focus event announces the group name.
+    const status = this.#status.current
+    if (status) {
+      status.textContent =
+        page !== previousFocus && page === document.activeElement
+          ? ''
+          : this.#pageLabel(nextIndex, this.#pages)
+    }
+  }
+
+  #pageLabel(index: number, total: number): string {
+    return (
+      this.props.getPageLabel?.(index + 1, total)?.trim() ||
+      `Page ${index + 1} of ${total}`
+    )
+  }
+
   #renderChildren(): React.ReactNode[] {
     const childElements: React.ReactNode[] = []
     const navButtons: NonNullable<PageNavProps['navButtons']> = []
@@ -896,9 +931,13 @@ export default class PageScroller extends React.Component<
     const viewportHeight = this.props.dynamicViewport
       ? 'var(--rfps-viewport-height, 100vh)'
       : '100vh'
+    const items = getValidChildren(this.props.children)
+    const total = this.props.focusOnPageChange
+      ? items.filter((child) => child.type === Page).length
+      : 0
     let pageCount = 0
 
-    getValidChildren(this.props.children).forEach((child) => {
+    items.forEach((child) => {
       if (child.type === Page) {
         const page = child as React.ReactElement<PageProps>
         const navItem = page.props.pageNav?.[pageCount]
@@ -911,13 +950,14 @@ export default class PageScroller extends React.Component<
           })
         }
 
-        pageCount++
         childElements.push(
           React.cloneElement(page, {
             viewportHeight,
+            focusLabel: total ? this.#pageLabel(pageCount, total) : undefined,
             normalFlow: this.state.normalFlow
           })
         )
+        pageCount++
       } else if (child.type === PageIndicator) {
         pageIndicator = child as React.ReactElement<PageIndicatorProps>
       } else if (child.type === PageNav) {
@@ -1050,6 +1090,21 @@ export default class PageScroller extends React.Component<
           </FullPageProvider>
         ) : (
           children
+        )}
+        {this.props.announcePageChanges && (
+          <span
+            key={this.#pages}
+            ref={this.#status}
+            role='status'
+            aria-atomic='true'
+            style={{
+              position: 'fixed',
+              width: 1,
+              height: 1,
+              overflow: 'hidden',
+              clipPath: 'inset(50%)'
+            }}
+          />
         )}
       </div>
     )

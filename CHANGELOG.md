@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Added optional page focus, live announcements and localized page names
+  through `focusOnPageChange`, `announcePageChanges` and `getPageLabel`.
+
 ## 0.4.0
 
 ### Added

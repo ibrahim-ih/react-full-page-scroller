@@ -5,6 +5,7 @@ export interface PageProps {
   children?: React.ReactNode
   pageNav?: PageNavItem[] | null
   sectionId?: string
+  focusLabel?: string
   style?: React.CSSProperties
   preservePageChildren?: boolean
   viewportHeight?: string
@@ -20,15 +21,17 @@ interface PageContentProps {
 const Page = ({
   children,
   sectionId,
+  focusLabel,
   style,
   preservePageChildren = false,
   viewportHeight = '100vh',
   normalFlow = false
 }: PageProps): React.ReactElement => {
   const { height, width, ...cleanedStyle } = style || {}
-  const content = React.isValidElement<PageContentProps>(children)
-    ? children
-    : null
+  const content =
+    !preservePageChildren && React.isValidElement<PageContentProps>(children)
+      ? children
+      : null
   const pageStyle: React.CSSProperties = {
     ...(normalFlow
       ? { height: 'auto', minHeight: viewportHeight, width: '100%' }
@@ -36,17 +39,12 @@ const Page = ({
     ...cleanedStyle
   }
 
-  if (preservePageChildren) {
-    return (
-      <div id={sectionId} style={pageStyle}>
-        {children}
-      </div>
-    )
-  }
-
   return (
     <div
       id={sectionId}
+      role={focusLabel ? 'group' : undefined}
+      aria-label={focusLabel}
+      tabIndex={focusLabel ? -1 : undefined}
       className={content?.props.className}
       style={{ ...content?.props.style, ...pageStyle }}
     >
