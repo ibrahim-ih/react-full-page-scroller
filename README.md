@@ -178,6 +178,7 @@ All props are optional.
 | `accessibleNavigation`             | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
 | `getPageIndicatorLabel`            | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
 | `respectReducedMotion`             | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
+| `scrollContainer`                  | `boolean`                        | Scroll within a sized parent. Defaults to `false`.                                                     |
 | `dynamicViewport` (since 0.4.0)    | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
 | `realignOnResize`                  | `boolean`                        | Realign the active page when its measured height changes; defaults to `false`.                         |
 
@@ -217,9 +218,32 @@ edge, where the scroller may navigate to another page. At the first or last
 page, wheel and touch events are left to the browser unless a page transition
 is currently locked.
 
-The scroll position is window-wide, so simultaneous `FullPage` instances with
-automatic scrolling enabled in one document are unsupported. Use a single
-automatic-scrolling instance per document.
+Use one automatic scroller per document in the default window mode.
+
+#### Scrolling inside a container
+
+**0.5.0 development build.** Give the parent a definite height and enable
+`scrollContainer` to scroll a panel independently. Sibling panels can each
+have their own controls and keyboard region.
+
+```tsx
+<div style={{ height: 360 }}>
+  <FullPage
+    scrollContainer
+    realignOnResize
+    keyboardNavigation
+    keyboardNavigationLabel='Gallery'
+  >
+    <section>First image</section>
+    <section>Second image</section>
+  </FullPage>
+</div>
+```
+
+Pages fill the panel. Breakpoints use its width and `dynamicViewport` has
+no effect. Changing `scrollContainer` remounts the pages and resets
+uncontrolled navigation. The URL hash is shared across the document, so
+enable `syncHash` on at most one panel.
 
 #### Controlled and imperative navigation
 
