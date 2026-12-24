@@ -397,3 +397,35 @@ test('does not navigate an extra page after realigning legacy scrolling', async 
     Math.abs((await page.evaluate(() => window.scrollY)) - resizedPageTop)
   ).toBeLessThan(1)
 })
+
+test('names focused pages and announces repeated keyboard navigation without moving focus', async ({
+  page
+}) => {
+  await page.clock.install()
+  await page.goto(`${fixtureUrl}?accessible&focus&announce`)
+  const status = page.getByRole('status')
+  const region = page.getByRole('region', { name: 'Sections' })
+  await expect(status).toBeEmpty()
+  await page.getByRole('button', { name: 'Second section' }).focus()
+  await page.keyboard.press('Enter')
+  const second = page.getByRole('group', { name: 'Page 2 of 3' })
+  await expect(second).toBeFocused()
+  await expect(second).toHaveAttribute('tabindex', '-1')
+  await expect(status).toBeEmpty()
+  await expect
+    .poll(() =>
+      second.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    )
+    .toBe(0)
+  // Advance beyond the fixture's 150 ms input lock before each new key.
+  await page.clock.runFor(200)
+  await region.evaluate((el) => el.focus({ preventScroll: true }))
+  await page.keyboard.press('ArrowDown')
+  await expect(status).toHaveText('Page 3 of 3')
+  await expect(region).toBeFocused()
+  await page.clock.runFor(200)
+  await page.keyboard.press('PageUp')
+  await expect(status).toHaveText('Page 2 of 3')
+  await expect(region).toBeFocused()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+})
