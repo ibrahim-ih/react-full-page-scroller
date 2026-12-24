@@ -39,6 +39,9 @@
                 horizontal:
                   name === 'Left' && location.search === '?horizontal',
                 scrollContainer: true,
+                onScrollProgress(progress) {
+                  document.body.dataset[name.toLowerCase()] = String(progress)
+                },
                 keyboardNavigation: true,
                 keyboardNavigationLabel: name,
                 accessibleNavigation: true,
