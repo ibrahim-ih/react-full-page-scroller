@@ -281,6 +281,7 @@ try {
       onPageIndexChange,
       onBeforePageChange: () => false,
       onAfterPageChange: (event) => void event,
+      onScrollProgress: (progress) => void progress.toFixed(2),
       onTransitionEnd: (event) => void event.nextIndex,
       preservePageChildren: true,
       preserveActivePage: true,

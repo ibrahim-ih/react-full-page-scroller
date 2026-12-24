@@ -34,6 +34,7 @@ type PageScrollerProps = Pick<
     announcePageChanges?: boolean
     getPageLabel?: (pageNumber: number, totalPages: number) => string
     scrollLockDuration?: number
+    onScrollProgress?: (progress: number) => void
     scrollDuration?: number
     horizontal?: boolean
     scrollContainer?: boolean
@@ -74,6 +75,7 @@ export default class PageScroller extends React.Component<
   #status = React.createRef<HTMLSpanElement>()
   #scrollerRef = React.createRef<HTMLDivElement>()
   #viewportObserver?: ResizeObserver
+  #progress?: number
   #scrollPos = 0
   #pageSize = 0
   #alignedOffset: number | null = null
@@ -138,12 +140,14 @@ export default class PageScroller extends React.Component<
     } else {
       this.#initializePageFromLocation()
     }
+    this.#reportProgress()
   }
 
   componentDidUpdate(previousProps: PageScrollerProps): void {
     const { props } = this
     this.#updateHistoryListeners(previousProps, props)
     const childrenChanged = previousProps.children !== props.children
+    this.#reportProgress()
     const disabledAutomaticScrolling =
       props.automaticScrolling === false &&
       previousProps.automaticScrolling !== false
@@ -574,7 +578,30 @@ export default class PageScroller extends React.Component<
     )
   }
 
+  #reportProgress() {
+    const { onScrollProgress } = this.props
+    if (!onScrollProgress) {
+      this.#progress = undefined
+      return
+    }
+    let progress = 0
+    if (this.#pages > 1) {
+      const start = this.#pageOffset(0)
+      const range = this.#pageOffset(this.#pages - 1) - start
+      if (range > 0)
+        progress = Math.min(
+          1,
+          Math.max(0, (this.#scrollOffset() - start) / range)
+        )
+    }
+    if (progress !== this.#progress) {
+      this.#progress = progress
+      onScrollProgress(progress)
+    }
+  }
+
   #handleScroll = (): void => {
+    this.#reportProgress()
     if (this.#scrollAnimationFrame !== null) return
 
     const currentHash = window.location.hash
@@ -659,6 +686,7 @@ export default class PageScroller extends React.Component<
       size === previousSize ||
       this.#pages === 0
     ) {
+      this.#reportProgress()
       return
     }
 
@@ -668,6 +696,7 @@ export default class PageScroller extends React.Component<
   }
 
   #recordPosition() {
+    this.#reportProgress()
     this.#alignedOffset = this.#scrollOffset()
     this.#scrollPos = this.#scrollPosition()
   }
