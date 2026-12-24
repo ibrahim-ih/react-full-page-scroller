@@ -15,6 +15,35 @@ describe('FullPage', () => {
     expect(await findByText('Full page content')).toBeInTheDocument()
   })
 
+  it('keeps scroller options and unknown attributes off the public wrapper', () => {
+    const onKeyDown = jest.fn()
+    const extra = { className: 'ignored', onKeyDown, 'data-extra': 'ignored' }
+    const { container } = render(
+      <FullPage
+        {...extra}
+        keyboardNavigation
+        keyboardNavigationLabel='Sections'
+        scrollDuration={300}
+        wheelThreshold={5}
+        touchThreshold={15}
+        responsiveBreakpoint={640}
+        onTransitionEnd={jest.fn()}
+      >
+        <div>Page</div>
+      </FullPage>
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper.getAttributeNames().sort()).toEqual([
+      'aria-label',
+      'role',
+      'style',
+      'tabindex'
+    ])
+    expect(wrapper).toHaveAttribute('aria-label', 'Sections')
+    fireEvent.keyDown(wrapper, { key: 'Tab' })
+    expect(onKeyDown).not.toHaveBeenCalled()
+  })
+
   it('uses the configured scroll lock duration for navigation', () => {
     jest.useFakeTimers()
     const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {})

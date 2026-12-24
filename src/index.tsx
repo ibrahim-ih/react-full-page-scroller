@@ -76,7 +76,6 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       children = null,
       pageNav: pageNavProp,
       sectionIds,
-      syncHash = false,
       showPageNav = true,
       showPageIndicators = true,
       pageNavContainerClassName,
@@ -85,28 +84,14 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       pageIndicatorsContainerStyle,
       indicatorStyle,
       indicatorStyleActive,
-      scrollLockDuration,
-      scrollDuration,
-      wheelThreshold,
-      touchThreshold,
-      automaticScrolling = true,
-      responsiveMode = 'fullpage',
-      responsiveBreakpoint,
-      pageIndex,
-      initialPageIndex,
-      onPageIndexChange,
-      onBeforePageChange,
-      onAfterPageChange,
-      onTransitionEnd,
       preservePageChildren = false,
-      preserveActivePage = false,
       keyboardNavigation = false,
       keyboardNavigationLabel = 'Full page navigation',
       accessibleNavigation = false,
       getPageIndicatorLabel,
       respectReducedMotion = false,
-      dynamicViewport,
-      realignOnResize = false
+      responsiveMode = 'fullpage',
+      ...scrollerProps
     },
     ref
   ) => {
@@ -161,6 +146,10 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
 
     return (
       <PageScroller
+        {...scrollerProps}
+        // Keep internal wrapper attributes private even for untyped callers.
+        className={undefined}
+        onKeyDown={undefined}
         ref={pageScrollerRef}
         navigationHandle={navigationHandle}
         style={{
@@ -168,26 +157,10 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
           flexDirection: 'column',
           outlineOffset: keyboardNavigation ? '-3px' : undefined
         }}
-        scrollLockDuration={scrollLockDuration}
-        scrollDuration={scrollDuration}
-        wheelThreshold={wheelThreshold}
-        touchThreshold={touchThreshold}
-        automaticScrolling={automaticScrolling}
         responsiveMode={responsiveMode}
-        responsiveBreakpoint={responsiveBreakpoint}
-        pageIndex={pageIndex}
-        initialPageIndex={initialPageIndex}
         sectionIds={sectionIds}
-        syncHash={syncHash}
-        onPageIndexChange={onPageIndexChange}
-        onBeforePageChange={onBeforePageChange}
-        onAfterPageChange={onAfterPageChange}
-        onTransitionEnd={onTransitionEnd}
-        preserveActivePage={preserveActivePage}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}
-        dynamicViewport={dynamicViewport}
-        realignOnResize={realignOnResize}
         tabIndex={keyboardNavigation ? 0 : undefined}
         role={keyboardNavigation ? 'region' : undefined}
         aria-label={keyboardNavigation ? keyboardNavigationLabel : undefined}

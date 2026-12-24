@@ -10,7 +10,7 @@ export interface PageIndicatorButtonProps {
   label?: string
 }
 
-const defaultIndicatorStyle: React.CSSProperties = {
+export const defaultIndicatorStyle: React.CSSProperties = {
   height: '8px',
   width: '8px',
   margin: '10px',

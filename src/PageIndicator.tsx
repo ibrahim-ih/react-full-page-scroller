@@ -1,5 +1,7 @@
 import React from 'react'
-import PageIndicatorButton from './PageIndicatorButton'
+import PageIndicatorButton, {
+  defaultIndicatorStyle
+} from './PageIndicatorButton'
 
 export interface IndicatorStyle {
   indicatorStyle?: React.CSSProperties
@@ -17,15 +19,6 @@ export interface PageIndicatorProps extends IndicatorStyle {
   accessibleNavigation?: boolean
   getPageIndicatorLabel?: (pageNumber: number) => string
   respectReducedMotion?: boolean
-}
-
-const defaultIndicatorStyle: React.CSSProperties = {
-  height: '8px',
-  width: '8px',
-  margin: '10px',
-  borderRadius: '4px',
-  backgroundColor: 'white',
-  transition: 'width 500ms ease'
 }
 
 const PageIndicator = ({
