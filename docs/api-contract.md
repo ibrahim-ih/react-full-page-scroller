@@ -31,6 +31,13 @@ DOM behavior are not changed by this contract.
 
 ## Viewport sizing
 
+With `scrollContainer` enabled, a positioned wrapper holds the scrollable
+viewport and its sibling controls. Give its parent a definite height.
+Offsets, gestures, responsive width and resize alignment use that local
+viewport. With ResizeObserver, panel size changes trigger measurement.
+Switching modes remounts the scroller. The default is window scrolling.
+Hash synchronization remains document-wide.
+
 `dynamicViewport` defaults to false. When enabled, page height, normal-flow
 minimum height and the default indicator container height use `100vh` until
 mount and switch to `100dvh` where supported. Explicit indicator container

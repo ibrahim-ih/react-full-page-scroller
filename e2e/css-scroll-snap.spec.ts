@@ -35,6 +35,21 @@ test('records snap behavior', async ({ page, browserName }, testInfo) => {
   await page.mouse.move(640, 400)
   await page.mouse.wheel(0, 1800)
   await expect.poll(() => activeSection(page)).not.toBe('intro')
+  // The nearest section can change while WebKit is still snapping.
+  // Wait for a stable offset before following the next anchor.
+  let previousOffset = await scrollTop(page)
+  let stableSamples = 0
+  await expect
+    .poll(
+      async () => {
+        const offset = await scrollTop(page)
+        stableSamples = offset === previousOffset ? stableSamples + 1 : 0
+        previousOffset = offset
+        return stableSamples
+      },
+      { intervals: [100] }
+    )
+    .toBeGreaterThanOrEqual(2)
   const largeWheelSection = await activeSection(page)
 
   await page.getByRole('link', { name: 'Nested scroll' }).click()

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added `scrollContainer` for independent scrolling inside sized panels.
 - Added optional page focus, live announcements and localized page names
   through `focusOnPageChange`, `announcePageChanges` and `getPageLabel`.
 

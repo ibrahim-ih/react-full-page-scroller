@@ -1,3 +1,4 @@
+import { validateLabel } from './validateLabel'
 import React from 'react'
 import PageIndicatorButton, {
   defaultIndicatorStyle
@@ -84,14 +85,7 @@ const PageIndicator = ({
         const label = accessibleNavigation
           ? getPageIndicatorLabel(index + 1)
           : undefined
-        if (
-          accessibleNavigation &&
-          (typeof label !== 'string' || label.trim().length === 0)
-        ) {
-          throw new Error(
-            'getPageIndicatorLabel must return a non-empty string'
-          )
-        }
+        if (accessibleNavigation) validateLabel(label, 'getPageIndicatorLabel')
         return (
           <PageIndicatorButton
             active={active}

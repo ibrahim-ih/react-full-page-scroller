@@ -7,6 +7,16 @@ import { renderToString } from 'react-dom/server'
 import FullPage from '.'
 
 describe('FullPage server rendering', () => {
+  it('sizes container pages without browser globals', () => {
+    const html = renderToString(
+      <FullPage scrollContainer dynamicViewport>
+        <div>Page</div>
+      </FullPage>
+    )
+    expect(html).toContain('overflow-y:auto')
+    expect(html).toContain('height:100%;width:100%')
+  })
+
   it('renders pages without accessing browser globals', () => {
     expect(typeof window).toBe('undefined')
     expect(

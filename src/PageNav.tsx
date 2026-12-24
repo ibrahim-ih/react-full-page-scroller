@@ -1,3 +1,4 @@
+import { validateLabel } from './validateLabel'
 import React from 'react'
 
 export interface NavButton {
@@ -25,34 +26,22 @@ const PageNav = ({
   style
 }: PageNavProps): React.ReactElement => (
   <div className={className ?? 'page-nav'} style={style}>
-    {navButtons.map((buttonInfo) => {
-      if (accessibleNavigation) {
-        if (buttonInfo.title.trim().length === 0) {
-          throw new Error('Navigation titles must not contain only whitespace')
-        }
-        return (
-          <button
-            type='button'
-            className={buttonInfo.className || 'page-nav-button'}
-            onClick={() => goToPage(buttonInfo.index)}
-            style={buttonInfo.style}
-            aria-current={buttonInfo.index === activePage ? 'page' : undefined}
-            key={buttonInfo.index}
-          >
-            {buttonInfo.title}
-          </button>
-        )
-      }
-
+    {navButtons.map(({ index, title, className, style }) => {
+      if (accessibleNavigation) validateLabel(title, 'Navigation titles')
+      const Control = accessibleNavigation ? 'button' : 'div'
       return (
-        <div
-          className={buttonInfo.className || 'page-nav-button'}
-          onClick={() => goToPage(buttonInfo.index)}
-          style={buttonInfo.style}
-          key={buttonInfo.index}
+        <Control
+          key={index}
+          type={accessibleNavigation ? 'button' : undefined}
+          className={className || 'page-nav-button'}
+          style={style}
+          onClick={() => goToPage(index)}
+          aria-current={
+            accessibleNavigation && index === activePage ? 'page' : undefined
+          }
         >
-          {buttonInfo.title}
-        </div>
+          {title}
+        </Control>
       )
     })}
   </div>

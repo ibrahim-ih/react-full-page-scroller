@@ -28,12 +28,6 @@ function validateRange(name: string, value?: number, max = Infinity): void {
   }
 }
 
-const scrollPosition = () => document.body.getBoundingClientRect().top
-
-function scrollInstantly(top: number): void {
-  window.scrollTo({ left: 0, top, behavior: 'instant' })
-}
-
 type PageScrollerProps = Pick<
   React.HTMLAttributes<HTMLDivElement>,
   | 'children'
@@ -51,6 +45,7 @@ type PageScrollerProps = Pick<
     getPageLabel?: (pageNumber: number, totalPages: number) => string
     scrollLockDuration?: number
     scrollDuration?: number
+    scrollContainer?: boolean
     wheelThreshold?: number
     touchThreshold?: number
     automaticScrolling?: boolean
@@ -106,20 +101,32 @@ export default class PageScroller extends React.Component<
     normalFlow: this.props.responsiveMode === 'flow'
   }
 
+  get #container() {
+    return this.props.scrollContainer ? this.#scrollerRef.current : null
+  }
+
+  #scrollY() {
+    return this.#container?.scrollTop ?? window.scrollY
+  }
+
+  #scrollPosition() {
+    return this.#container
+      ? -this.#container.scrollTop
+      : document.body.getBoundingClientRect().top
+  }
+
+  get #target() {
+    return this.#container ?? window
+  }
+
+  #scrollInstantly(top: number) {
+    this.#target.scrollTo({ left: 0, top, behavior: 'instant' })
+  }
+
   componentDidMount(): void {
-    if (this.props.dynamicViewport) this.#configureViewport()
+    if (this.#container || this.props.dynamicViewport) this.#configureViewport()
     this.#pageHeight = this.#measurePageHeight()
-    window.addEventListener('scroll', this.#handleScroll)
-    window.addEventListener('resize', this.#handleResize)
-    window.addEventListener('wheel', this.#handleWheel, { passive: false })
-    window.addEventListener('touchstart', this.#handleTouchStart, {
-      passive: true
-    })
-    window.addEventListener('touchmove', this.#handleTouchMove, {
-      passive: false
-    })
-    window.addEventListener('touchend', this.#handleTouchEnd)
-    window.addEventListener('touchcancel', this.#handleTouchEnd)
+    this.#listen('addEventListener')
     this.#updateHistoryListeners({}, this.props)
     this.#lastObservedHash = window.location.hash
     const normalFlow = this.#shouldUseNormalFlow()
@@ -224,13 +231,13 @@ export default class PageScroller extends React.Component<
         }
         props.onBeforePageChange?.(change)
         this.#cancelScrollAnimation()
-        scrollInstantly(this.#pageTop(nextIndex))
-        this.#resizeScrollTop = window.scrollY
+        this.#scrollInstantly(this.#pageTop(nextIndex))
+        this.#resizeScrollTop = this.#scrollY()
         // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
         this.setState(
           {
             pageIndex: nextIndex,
-            scrollPos: scrollPosition(),
+            scrollPos: this.#scrollPosition(),
             scrollAgain: disabledAutomaticScrolling || this.state.scrollAgain
           },
           () => {
@@ -287,16 +294,29 @@ export default class PageScroller extends React.Component<
 
   componentWillUnmount(): void {
     this.#viewportObserver?.disconnect()
-    window.removeEventListener('scroll', this.#handleScroll)
-    window.removeEventListener('resize', this.#handleResize)
-    window.removeEventListener('wheel', this.#handleWheel)
-    window.removeEventListener('touchstart', this.#handleTouchStart)
-    window.removeEventListener('touchmove', this.#handleTouchMove)
-    window.removeEventListener('touchend', this.#handleTouchEnd)
-    window.removeEventListener('touchcancel', this.#handleTouchEnd)
+    this.#listen('removeEventListener')
     this.#updateHistoryListeners(this.props, {})
     this.#resetInput()
     this.#cancelScrollAnimation(true)
+  }
+
+  #listen(method: 'addEventListener' | 'removeEventListener') {
+    const target: Pick<
+      HTMLElement,
+      'addEventListener' | 'removeEventListener'
+    > = this.#target
+    const listen: HTMLElement['addEventListener'] = target[method].bind(target)
+    listen('scroll', this.#handleScroll)
+    window[method]('resize', this.#handleResize)
+    listen('wheel', this.#handleWheel, { passive: false })
+    listen('touchstart', this.#handleTouchStart, {
+      passive: true
+    })
+    listen('touchmove', this.#handleTouchMove, {
+      passive: false
+    })
+    listen('touchend', this.#handleTouchEnd)
+    listen('touchcancel', this.#handleTouchEnd)
   }
 
   #getActivePageIndex(): number {
@@ -409,6 +429,7 @@ export default class PageScroller extends React.Component<
     let element = target instanceof Element ? target : null
     while (
       element &&
+      element !== this.#container &&
       element !== document.body &&
       element !== document.documentElement
     ) {
@@ -457,7 +478,12 @@ export default class PageScroller extends React.Component<
     const threshold = this.props.wheelThreshold ?? 0
     const mode = threshold > 0 ? event.deltaMode : 0
     if (event.ctrlKey || event.shiftKey) return
-    const unit = mode === 1 ? 16 : mode === 2 ? window.innerHeight : 1
+    const unit =
+      mode === 1
+        ? 16
+        : mode === 2
+          ? (this.#container?.clientHeight ?? window.innerHeight)
+          : 1
     this.#handleGesture(
       event,
       'wheel',
@@ -616,7 +642,7 @@ export default class PageScroller extends React.Component<
     }
 
     if (this.#resizeScrollTop !== null) {
-      if (window.scrollY === this.#resizeScrollTop) return
+      if (this.#scrollY() === this.#resizeScrollTop) return
       this.#resizeScrollTop = null
     }
 
@@ -624,10 +650,10 @@ export default class PageScroller extends React.Component<
     const pageIndex = this.#getActivePageIndex()
     if (this.#tracksNativeScroll()) {
       if (this.#pages === 0) return
-      const currentPos = scrollPosition()
+      const currentPos = this.#scrollPosition()
       const nextPage = pageAtScroll(
         this.#pages,
-        window.scrollY,
+        this.#scrollY(),
         this.state.normalFlow,
         this.#pageTop
       )
@@ -641,7 +667,7 @@ export default class PageScroller extends React.Component<
     }
 
     if (scrollAgain) {
-      const currentPos = scrollPosition()
+      const currentPos = this.#scrollPosition()
       const direction = Math.sign(scrollPos - currentPos)
       if (direction) this.#requestPageChange(pageIndex + direction, 'scroll')
     } else {
@@ -654,16 +680,18 @@ export default class PageScroller extends React.Component<
     this.#viewportObserver = undefined
     const root = this.#scrollerRef.current
     if (!root) return
-    // Resolve the CSS fallback before measuring initial page offsets.
-    if (
-      !this.props.dynamicViewport ||
-      !window.CSS?.supports?.('height', '100dvh')
-    ) {
-      root.style.removeProperty('--rfps-viewport-height')
-      return
+    if (!this.#container) {
+      if (
+        !this.props.dynamicViewport ||
+        !window.CSS?.supports?.('height', '100dvh')
+      ) {
+        root.style.removeProperty('--rfps-viewport-height')
+        return
+      }
+      root.style.setProperty('--rfps-viewport-height', '100dvh')
+      if (!this.props.realignOnResize) return
     }
-    root.style.setProperty('--rfps-viewport-height', '100dvh')
-    if (this.props.realignOnResize && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined') {
       this.#viewportObserver = new ResizeObserver(this.#handleResize)
       this.#viewportObserver.observe(root)
     }
@@ -690,15 +718,18 @@ export default class PageScroller extends React.Component<
     }
 
     this.#cancelScrollAnimation()
-    scrollInstantly(this.#pageTop(this.#getActivePageIndex()))
-    this.#resizeScrollTop = window.scrollY
-    this.setState({ scrollPos: scrollPosition() })
+    this.#scrollInstantly(this.#pageTop(this.#getActivePageIndex()))
+    this.#resizeScrollTop = this.#scrollY()
+    this.setState({ scrollPos: this.#scrollPosition() })
   }
 
   #shouldUseNormalFlow(): boolean {
     if (this.props.responsiveMode === 'flow') return true
     if (this.props.responsiveMode !== 'breakpoint') return false
-    return window.innerWidth <= (this.props.responsiveBreakpoint ?? 768)
+    return (
+      (this.#container?.clientWidth ?? window.innerWidth) <=
+      (this.props.responsiveBreakpoint ?? 768)
+    )
   }
 
   #setNormalFlow(normalFlow: boolean, onSettled?: () => void): void {
@@ -717,11 +748,11 @@ export default class PageScroller extends React.Component<
       }
       const top = this.#pageTop(pageIndex)
       this.#cancelScrollAnimation()
-      scrollInstantly(top)
-      this.#resizeScrollTop = window.scrollY
+      this.#scrollInstantly(top)
+      this.#resizeScrollTop = this.#scrollY()
       this.setState(
         {
-          scrollPos: scrollPosition()
+          scrollPos: this.#scrollPosition()
         },
         onSettled
       )
@@ -764,21 +795,21 @@ export default class PageScroller extends React.Component<
     const duration = this.props.scrollDuration
 
     if (duration !== undefined && duration > 0 && !prefersReducedMotion) {
-      const start = window.scrollY
+      const start = this.#scrollY()
       if (start === top) return
       const startTime = window.performance.now()
       const animate = (time: number): void => {
         const progress = Math.min((time - startTime) / duration, 1)
-        scrollInstantly(start + (top - start) * progress * (2 - progress))
+        this.#scrollInstantly(start + (top - start) * progress * (2 - progress))
         if (progress < 1) {
           this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
         } else {
           this.#scrollAnimationFrame = null
-          this.#resizeScrollTop = window.scrollY
+          this.#resizeScrollTop = this.#scrollY()
           this.setState(
             {
               isTransitioning: false,
-              scrollPos: scrollPosition()
+              scrollPos: this.#scrollPosition()
             },
             () => this.#endTransition(event)
           )
@@ -787,29 +818,32 @@ export default class PageScroller extends React.Component<
       this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
       this.setState({ isTransitioning: true })
     } else if (prefersReducedMotion || duration === 0) {
-      scrollInstantly(top)
+      this.#scrollInstantly(top)
     } else {
-      window.scrollTo(0, top)
+      this.#target.scrollTo(0, top)
     }
   }
 
   #pageTop = (pageIndex: number): number => {
     const scroller = this.#scrollerRef.current
-    if (!scroller) throw new Error('Cannot locate the page scroller')
-    const page = scroller.children.item(pageIndex)
-    if (!page) throw new Error(`Cannot locate page at index ${pageIndex}`)
+    const page = scroller?.children.item(pageIndex)
+    if (!scroller || !page) throw new Error(`Missing page ${pageIndex}`)
+    if (this.#container) return (page as HTMLElement).offsetTop
     const pageRect = page.getBoundingClientRect()
-    if (pageRect.height > 0) return pageRect.top + window.scrollY
+    if (pageRect.height > 0) return pageRect.top + this.#scrollY()
     return (
       scroller.getBoundingClientRect().top +
-      window.scrollY +
+      this.#scrollY() +
       this.#measurePageHeight() * pageIndex
     )
   }
 
   #measurePageHeight(): number {
     const firstPage = this.#scrollerRef.current?.children.item(0)
-    return firstPage?.getBoundingClientRect().height || window.innerHeight
+    return (
+      firstPage?.getBoundingClientRect().height ||
+      (this.#container?.clientHeight ?? window.innerHeight)
+    )
   }
 
   #commitPageChange = (event: PageChangeEvent, align: boolean): void => {
@@ -825,7 +859,7 @@ export default class PageScroller extends React.Component<
     }
 
     const stateUpdate = {
-      scrollPos: scrollPosition(),
+      scrollPos: this.#scrollPosition(),
       scrollAgain: align ? false : this.state.scrollAgain
     }
     if (this.props.pageIndex === undefined) {
@@ -928,9 +962,11 @@ export default class PageScroller extends React.Component<
     const navButtons: NonNullable<PageNavProps['navButtons']> = []
     let pageIndicator: React.ReactElement<PageIndicatorProps> | undefined
     let pageNav: React.ReactElement<PageNavProps> | undefined
-    const viewportHeight = this.props.dynamicViewport
-      ? 'var(--rfps-viewport-height, 100vh)'
-      : '100vh'
+    const viewportHeight = this.props.scrollContainer
+      ? '100%'
+      : this.props.dynamicViewport
+        ? 'var(--rfps-viewport-height, 100vh)'
+        : '100vh'
     const items = getValidChildren(this.props.children)
     const total = this.props.focusOnPageChange
       ? items.filter((child) => child.type === Page).length
@@ -1022,22 +1058,18 @@ export default class PageScroller extends React.Component<
       responsiveMode !== 'flow' &&
       responsiveMode !== 'breakpoint'
     ) {
-      throw new TypeError(
-        'responsiveMode must be "fullpage", "flow", or "breakpoint"'
-      )
+      throw new TypeError('Invalid responsiveMode')
     }
     validateRange('responsiveBreakpoint', responsiveBreakpoint)
 
     if (pageIndex !== undefined && initialPageIndex !== undefined) {
-      throw new TypeError('Use either pageIndex or initialPageIndex, not both')
+      throw new TypeError('Choose pageIndex or initialPageIndex')
     }
 
     const children = this.#renderChildren()
     const initialIndex = pageIndex ?? initialPageIndex ?? 0
     if (!isPageIndex(initialIndex, Math.max(1, this.#pages))) {
-      throw new RangeError(
-        `page index must be an integer between 0 and ${Math.max(0, this.#pages - 1)}`
-      )
+      throw new RangeError(`Invalid page index ${initialIndex}`)
     }
     if (syncHash && sectionIds === undefined) {
       throw new TypeError('syncHash requires sectionIds')
@@ -1047,9 +1079,7 @@ export default class PageScroller extends React.Component<
         throw new TypeError('sectionIds must be an array')
       }
       if (sectionIds.length !== this.#pages) {
-        throw new RangeError(
-          `sectionIds must contain one identifier for each of the ${this.#pages} pages`
-        )
+        throw new RangeError(`Expected ${this.#pages} sectionIds`)
       }
       const uniqueIds = new Set<string>()
       for (const sectionId of sectionIds) {
@@ -1058,18 +1088,19 @@ export default class PageScroller extends React.Component<
           sectionId.length === 0 ||
           /\s/.test(sectionId)
         ) {
-          throw new TypeError(
-            'sectionIds must contain non-empty identifiers without whitespace'
-          )
+          throw new TypeError('Invalid sectionId: empty or whitespace')
         }
         if (uniqueIds.has(sectionId)) {
-          throw new TypeError('sectionIds must contain unique identifiers')
+          throw new TypeError('Duplicate sectionId')
         }
         uniqueIds.add(sectionId)
       }
     }
 
-    return (
+    const controls = this.props.scrollContainer
+      ? children.splice(this.#pages)
+      : null
+    const viewport = (
       <div
         className={className}
         style={style}
@@ -1107,6 +1138,14 @@ export default class PageScroller extends React.Component<
           />
         )}
       </div>
+    )
+    return controls ? (
+      <div style={{ position: 'relative', height: '100%' }}>
+        {viewport}
+        {controls}
+      </div>
+    ) : (
+      viewport
     )
   }
 }
