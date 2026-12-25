@@ -18,10 +18,10 @@ export interface PageNavProps {
 }
 
 const PageNav = ({
-  goToPage = () => {},
+  goToPage,
   navButtons = [],
   activePage = 0,
-  accessibleNavigation = false,
+  accessibleNavigation,
   className,
   style
 }: PageNavProps): React.ReactElement => (
@@ -35,7 +35,7 @@ const PageNav = ({
           type={accessibleNavigation ? 'button' : undefined}
           className={className || 'page-nav-button'}
           style={style}
-          onClick={() => goToPage(index)}
+          onClick={() => goToPage?.(index)}
           aria-current={
             accessibleNavigation && index === activePage ? 'page' : undefined
           }

@@ -24,10 +24,10 @@ const Page = ({
   sectionId,
   focusLabel,
   style,
-  preservePageChildren = false,
+  preservePageChildren,
   viewportHeight = '100vh',
   horizontal,
-  normalFlow = false
+  normalFlow
 }: PageProps): React.ReactElement => {
   const { height, width, ...cleanedStyle } = style || {}
   const content =
