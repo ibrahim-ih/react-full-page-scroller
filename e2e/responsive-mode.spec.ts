@@ -168,3 +168,30 @@ test('horizontal panels track the active page through gestures, resizing and flo
   await expect(right).toHaveJSProperty('scrollTop', 0)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
+
+test('reports independent progress for horizontal and vertical viewports', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html?horizontal', fixtureUrl).href)
+  const left = page.getByRole('region', { name: 'Left' })
+  const right = page.getByRole('region', { name: 'Right' })
+  const body = page.locator('body')
+  await expect(body).toHaveAttribute('data-left', '0')
+  await expect(body).toHaveAttribute('data-right', '0')
+  await left.evaluate((el) => {
+    el.scrollLeft = el.clientWidth / 4
+  })
+  await expect
+    .poll(() => body.evaluate((el) => Number(el.dataset.left)))
+    .toBeCloseTo(0.25, 2)
+  await expect(body).toHaveAttribute('data-right', '0')
+  await right.evaluate((el) => {
+    el.scrollTop = el.clientHeight / 2
+  })
+  await expect(body).toHaveAttribute('data-right', '0.5')
+  await left.press('ArrowRight')
+  await expect(body).toHaveAttribute('data-left', '1')
+  await expect(body).toHaveAttribute('data-right', '0.5')
+  await left.press('ArrowLeft')
+  await expect(body).toHaveAttribute('data-left', '0')
+})

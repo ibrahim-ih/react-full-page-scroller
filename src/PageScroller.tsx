@@ -3,7 +3,7 @@ import { FullPageProvider } from './hooks/useFullPage'
 import Page from './Page'
 import PageIndicator, { PageIndicatorProps } from './PageIndicator'
 import PageNav, { PageNavProps } from './PageNav'
-import { getValidChildren } from './helper'
+import { getValidChildren, reducedMotionQuery } from './helper'
 import {
   createNavigationEngine,
   isPageIndex,
@@ -17,15 +17,6 @@ import type {
   PageChangeTrigger,
   ResponsiveMode
 } from './types'
-
-function validateRange(name: string, value?: number, max = Infinity): void {
-  if (
-    value !== undefined &&
-    (!Number.isFinite(value) || value < 0 || value > max)
-  ) {
-    throw new RangeError(`Invalid ${name}`)
-  }
-}
 
 type PageScrollerProps = Pick<
   React.HTMLAttributes<HTMLDivElement>,
@@ -43,6 +34,7 @@ type PageScrollerProps = Pick<
     announcePageChanges?: boolean
     getPageLabel?: (pageNumber: number, totalPages: number) => string
     scrollLockDuration?: number
+    onScrollProgress?: (progress: number) => void
     scrollDuration?: number
     horizontal?: boolean
     scrollContainer?: boolean
@@ -83,6 +75,7 @@ export default class PageScroller extends React.Component<
   #status = React.createRef<HTMLSpanElement>()
   #scrollerRef = React.createRef<HTMLDivElement>()
   #viewportObserver?: ResizeObserver
+  #progress?: number
   #scrollPos = 0
   #pageSize = 0
   #alignedOffset: number | null = null
@@ -147,12 +140,14 @@ export default class PageScroller extends React.Component<
     } else {
       this.#initializePageFromLocation()
     }
+    this.#reportProgress()
   }
 
   componentDidUpdate(previousProps: PageScrollerProps): void {
     const { props } = this
     this.#updateHistoryListeners(previousProps, props)
     const childrenChanged = previousProps.children !== props.children
+    this.#reportProgress()
     const disabledAutomaticScrolling =
       props.automaticScrolling === false &&
       previousProps.automaticScrolling !== false
@@ -292,20 +287,16 @@ export default class PageScroller extends React.Component<
     previous: PageScrollerProps,
     next: PageScrollerProps
   ): void {
-    const hadSections = !!previous.sectionIds
-    const hasSections = !!next.sectionIds
-    if (hadSections !== hasSections) {
-      window[hasSections ? 'addEventListener' : 'removeEventListener'](
+    if (!!previous.sectionIds !== !!next.sectionIds) {
+      window[next.sectionIds ? 'addEventListener' : 'removeEventListener'](
         'hashchange',
-        this.#handleHashChange
+        this.#handleHistory
       )
     }
-    const wasSyncing = hadSections && previous.syncHash === true
-    const syncing = hasSections && next.syncHash === true
-    if (wasSyncing !== syncing) {
-      window[syncing ? 'addEventListener' : 'removeEventListener'](
+    if (!!previous.syncHash !== !!next.syncHash) {
+      window[next.syncHash ? 'addEventListener' : 'removeEventListener'](
         'popstate',
-        this.#handlePopState
+        this.#handleHistory
       )
     }
   }
@@ -322,8 +313,7 @@ export default class PageScroller extends React.Component<
     }
   }
 
-  #navigateToLocationHash(): boolean {
-    const pageIndex = this.#getPageIndexFromHash()
+  #navigateToLocationHash(pageIndex = this.#getPageIndexFromHash()): boolean {
     if (pageIndex === null) return false
 
     const hash = window.location.hash
@@ -339,27 +329,16 @@ export default class PageScroller extends React.Component<
     return this.#requestPageChange(pageIndex, 'history')
   }
 
-  #handleHashChange = (): void => {
+  #handleHistory = (event: Event): void => {
     this.#lastObservedHash = window.location.hash
-    this.#navigateToLocationHash()
-  }
-
-  #handlePopState = (): void => {
-    this.#lastObservedHash = window.location.hash
-    const pageIndex = this.#getPageIndexFromHash()
-    if (pageIndex !== null) {
-      this.#navigateToLocationHash()
-    } else if (window.location.hash.length === 0) {
+    if (event.type === 'popstate' && !this.#lastObservedHash) {
       const fallbackPageIndex = Math.min(
         this.#historyFallbackPageIndex,
         Math.max(0, this.#pages - 1)
       )
-      this.#lastLocationPageChange = {
-        hash: window.location.hash,
-        pageIndex: fallbackPageIndex
-      }
+      this.#lastLocationPageChange = null
       this.#requestPageChange(fallbackPageIndex, 'history')
-    }
+    } else this.#navigateToLocationHash()
   }
 
   #initializePageFromLocation = (): void => {
@@ -371,7 +350,7 @@ export default class PageScroller extends React.Component<
           this.#scrollToOffset(this.#pageOffset(hashPageIndex))
         })
       } else {
-        this.#navigateToLocationHash()
+        this.#navigateToLocationHash(hashPageIndex)
       }
       return
     }
@@ -518,7 +497,7 @@ export default class PageScroller extends React.Component<
     }
 
     const nextPage = this.#getActivePageIndex() + (delta > 0 ? 1 : -1)
-    if (nextPage < 0 || nextPage >= this.#pages) return
+    if (!isPageIndex(nextPage, this.#pages)) return
 
     if (
       Math.abs(delta) * unit < threshold ||
@@ -578,7 +557,7 @@ export default class PageScroller extends React.Component<
     if (direction === 0) return
 
     const nextPage = this.#getActivePageIndex() + direction
-    if (nextPage < 0 || nextPage >= this.#pages) return
+    if (!isPageIndex(nextPage, this.#pages)) return
 
     if (this.#scrollLocker !== null) {
       event.preventDefault()
@@ -599,7 +578,30 @@ export default class PageScroller extends React.Component<
     )
   }
 
+  #reportProgress() {
+    const { onScrollProgress } = this.props
+    if (!onScrollProgress) {
+      this.#progress = undefined
+      return
+    }
+    let progress = 0
+    if (this.#pages > 1) {
+      const start = this.#pageOffset(0)
+      const range = this.#pageOffset(this.#pages - 1) - start
+      if (range > 0)
+        progress = Math.min(
+          1,
+          Math.max(0, (this.#scrollOffset() - start) / range)
+        )
+    }
+    if (progress !== this.#progress) {
+      this.#progress = progress
+      onScrollProgress(progress)
+    }
+  }
+
   #handleScroll = (): void => {
+    this.#reportProgress()
     if (this.#scrollAnimationFrame !== null) return
 
     const currentHash = window.location.hash
@@ -610,7 +612,7 @@ export default class PageScroller extends React.Component<
         hashPageIndex !== null &&
         hashPageIndex !== this.#getActivePageIndex()
       ) {
-        this.#navigateToLocationHash()
+        this.#navigateToLocationHash(hashPageIndex)
         return
       }
     }
@@ -684,6 +686,7 @@ export default class PageScroller extends React.Component<
       size === previousSize ||
       this.#pages === 0
     ) {
+      this.#reportProgress()
       return
     }
 
@@ -693,6 +696,7 @@ export default class PageScroller extends React.Component<
   }
 
   #recordPosition() {
+    this.#reportProgress()
     this.#alignedOffset = this.#scrollOffset()
     this.#scrollPos = this.#scrollPosition()
   }
@@ -761,13 +765,12 @@ export default class PageScroller extends React.Component<
     this.#pendingTransition = event ?? null
     // Chromium can dispatch the resulting scroll before React commits the new index.
     this.#alignedOffset = offset
-    const prefersReducedMotion =
-      this.props.respectReducedMotion &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const duration = this.props.scrollDuration
+    const duration =
+      this.props.respectReducedMotion && reducedMotionQuery()?.matches
+        ? 0
+        : this.props.scrollDuration
 
-    if (duration !== undefined && duration > 0 && !prefersReducedMotion) {
+    if (duration !== undefined && duration > 0) {
       const start = this.#scrollOffset()
       if (start === offset) return
       const startTime = window.performance.now()
@@ -791,7 +794,7 @@ export default class PageScroller extends React.Component<
       }
       this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
       this.setState({ isTransitioning: true })
-    } else if (this.#horizontal || prefersReducedMotion || duration === 0) {
+    } else if (this.#horizontal || duration === 0) {
       this.#scrollInstantly(offset)
     } else {
       this.#target.scrollTo(0, offset)
@@ -984,26 +987,22 @@ export default class PageScroller extends React.Component<
 
     this.#pages = pageCount
 
-    if (pageIndicator) {
+    const navigation = {
+      activePage: this.#getActivePageIndex(),
+      goToPage: this.#navigateToPage
+    }
+    if (pageIndicator)
       childElements.push(
         React.cloneElement(pageIndicator, {
+          ...navigation,
           viewportHeight,
-          pageCount: this.#pages,
-          activePage: this.#getActivePageIndex(),
-          goToPage: this.#navigateToPage
+          pageCount
         })
       )
-    }
-
-    if (pageNav) {
+    if (pageNav)
       childElements.push(
-        React.cloneElement(pageNav, {
-          goToPage: this.#navigateToPage,
-          navButtons,
-          activePage: this.#getActivePageIndex()
-        })
+        React.cloneElement(pageNav, { ...navigation, navButtons })
       )
-    }
 
     return childElements
   }
@@ -1011,12 +1010,7 @@ export default class PageScroller extends React.Component<
   render(): React.ReactElement {
     const {
       navigationHandle,
-      scrollLockDuration,
-      scrollDuration,
-      wheelThreshold,
-      touchThreshold,
       responsiveMode,
-      responsiveBreakpoint,
       pageIndex,
       initialPageIndex,
       sectionIds,
@@ -1029,43 +1023,51 @@ export default class PageScroller extends React.Component<
       tabIndex,
       'aria-label': label
     } = this.props
-    validateRange('wheelThreshold', wheelThreshold)
-    validateRange('touchThreshold', touchThreshold)
-    validateRange('scrollLockDuration', scrollLockDuration, 2147483647)
-    validateRange('scrollDuration', scrollDuration, 2147483647)
+    for (const name of [
+      'wheelThreshold',
+      'touchThreshold',
+      'responsiveBreakpoint',
+      'scrollLockDuration',
+      'scrollDuration'
+    ] as const) {
+      const value = this.props[name]
+      const max =
+        name === 'scrollDuration' || name === 'scrollLockDuration'
+          ? 2147483647
+          : Infinity
+      if (
+        value !== undefined &&
+        (!Number.isFinite(value) || value < 0 || value > max)
+      ) {
+        throw new RangeError(`Invalid ${name}`)
+      }
+    }
     if (
       responsiveMode !== undefined &&
       !['fullpage', 'flow', 'breakpoint'].includes(responsiveMode)
     ) {
       throw new TypeError('Invalid responsiveMode')
     }
-    validateRange('responsiveBreakpoint', responsiveBreakpoint)
 
     if (pageIndex !== undefined && initialPageIndex !== undefined) {
-      throw new TypeError('Choose pageIndex or initialPageIndex')
+      throw new TypeError('Conflicting page indices')
     }
 
     const children = this.#renderChildren()
     const initialIndex = pageIndex ?? initialPageIndex ?? 0
     if (!isPageIndex(initialIndex, Math.max(1, this.#pages))) {
-      throw new RangeError(`Invalid page index ${initialIndex}`)
+      throw new RangeError('Invalid pageIndex')
     }
-    if (syncHash && sectionIds === undefined) {
-      throw new TypeError('syncHash requires sectionIds')
-    }
-    if (sectionIds !== undefined) {
-      if (!Array.isArray(sectionIds)) {
-        throw new TypeError('sectionIds must be an array')
-      }
+    if (syncHash || sectionIds !== undefined) {
+      if (!Array.isArray(sectionIds)) throw new TypeError('Invalid sectionIds')
       if (sectionIds.length !== this.#pages) {
         throw new RangeError(`Expected ${this.#pages} sectionIds`)
       }
-      if (new Set(sectionIds).size !== sectionIds.length)
-        throw new TypeError('Duplicate sectionId')
-      for (const sectionId of sectionIds) {
-        if (typeof sectionId !== 'string' || !/^\S+$/.test(sectionId)) {
-          throw new TypeError('Invalid sectionId')
-        }
+      const ids = new Set<string>()
+      for (const id of sectionIds) {
+        if (typeof id !== 'string' || !/^\S+$/.test(id) || ids.has(id))
+          throw new TypeError('Invalid sectionIds')
+        ids.add(id)
       }
     }
 

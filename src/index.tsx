@@ -39,6 +39,7 @@ export interface FullPageProps {
   indicatorStyle?: React.CSSProperties
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
+  onScrollProgress?: (progress: number) => void
   scrollDuration?: number
   horizontal?: boolean
   scrollContainer?: boolean
