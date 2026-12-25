@@ -70,7 +70,7 @@ export default class PageScroller extends React.Component<
   #scrollLocker: ReturnType<typeof setTimeout> | null = null
   #pendingTransition: PageChangeEvent | null = null
   #scrollAnimationFrame: number | null = null
-  #touchStart: { x: number; y: number } | null = null
+  #touchStart: Touch | null = null
   #touchHandled = false
   #status = React.createRef<HTMLSpanElement>()
   #scrollerRef = React.createRef<HTMLDivElement>()
@@ -81,7 +81,7 @@ export default class PageScroller extends React.Component<
   #alignedOffset: number | null = null
   readonly #navigation = createNavigationEngine()
   #lastObservedHash: string | null = null
-  #lastLocationPageChange: { hash: string; pageIndex: number } | null = null
+  #lastLocationPageChange: string | null = null
   #historyFallbackPageIndex =
     this.props.pageIndex ?? this.props.initialPageIndex ?? 0
 
@@ -144,10 +144,11 @@ export default class PageScroller extends React.Component<
   }
 
   componentDidUpdate(previousProps: PageScrollerProps): void {
+    this.#reportProgress()
     const { props } = this
+    if (previousProps === props) return
     this.#updateHistoryListeners(previousProps, props)
     const childrenChanged = previousProps.children !== props.children
-    this.#reportProgress()
     const disabledAutomaticScrolling =
       props.automaticScrolling === false &&
       previousProps.automaticScrolling !== false
@@ -204,6 +205,7 @@ export default class PageScroller extends React.Component<
 
     // Valid section IDs cannot contain whitespace.
     const sectionIdsChanged =
+      previousProps.sectionIds !== props.sectionIds &&
       previousProps.sectionIds?.join(' ') !== props.sectionIds?.join(' ')
     if (sectionIdsChanged && this.#navigateToLocationHash()) {
       return
@@ -236,11 +238,8 @@ export default class PageScroller extends React.Component<
           trigger: 'children'
         }
         props.onBeforePageChange?.(change)
-        this.#cancelScrollAnimation()
-        if (preserve) {
-          this.#scrollInstantly(this.#pageOffset(nextIndex))
-          this.#recordPosition()
-        }
+        if (preserve) this.#realign(nextIndex)
+        else this.#cancelScrollAnimation()
         // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
         this.setState({ pageIndex: nextIndex }, () => {
           if (trackScroll) this.#handleScroll()
@@ -279,7 +278,7 @@ export default class PageScroller extends React.Component<
     listen('touchcancel', this.#handleTouchEnd)
   }
 
-  #getActivePageIndex(): number {
+  get #activeIndex(): number {
     return this.props.pageIndex ?? this.state.pageIndex
   }
 
@@ -317,14 +316,10 @@ export default class PageScroller extends React.Component<
     if (pageIndex === null) return false
 
     const hash = window.location.hash
-    if (
-      this.#lastLocationPageChange?.hash === hash &&
-      this.#lastLocationPageChange.pageIndex === pageIndex
-    ) {
-      return false
-    }
-
-    this.#lastLocationPageChange = { hash, pageIndex }
+    // A nonempty hash starts with #, separating the index from the section.
+    const location = pageIndex + hash
+    if (this.#lastLocationPageChange === location) return false
+    this.#lastLocationPageChange = location
     this.#lastObservedHash = hash
     return this.#requestPageChange(pageIndex, 'history')
   }
@@ -342,7 +337,7 @@ export default class PageScroller extends React.Component<
   }
 
   #initializePageFromLocation = (): void => {
-    const activePageIndex = this.#getActivePageIndex()
+    const activePageIndex = this.#activeIndex
     const hashPageIndex = this.#getPageIndexFromHash()
     if (hashPageIndex !== null && hashPageIndex !== activePageIndex) {
       if (this.props.pageIndex === undefined) {
@@ -374,33 +369,32 @@ export default class PageScroller extends React.Component<
       element !== document.body &&
       element !== document.documentElement
     ) {
-      const overflow =
-        window.getComputedStyle(element)[horizontal ? 'overflowX' : 'overflowY']
       const size = horizontal ? element.clientWidth : element.clientHeight
       const extent = horizontal ? element.scrollWidth : element.scrollHeight
-      const offset = horizontal ? element.scrollLeft : element.scrollTop
-      if (
-        (overflow === 'auto' ||
-          overflow === 'scroll' ||
-          overflow === 'overlay') &&
-        extent > size &&
-        (delta < 0 ? offset > 0 : offset + size < extent - 1)
-      ) {
-        return true
+      if (extent > size) {
+        const offset = horizontal ? element.scrollLeft : element.scrollTop
+        const hasRoom = delta < 0 ? offset > 0 : offset + size < extent - 1
+        if (
+          hasRoom &&
+          /^(auto|scroll|overlay)$/.test(
+            window.getComputedStyle(element)[
+              horizontal ? 'overflowX' : 'overflowY'
+            ]
+          )
+        )
+          return true
       }
       element = element.parentElement
     }
     return false
   }
 
-  #ownsInputTarget(target: EventTarget | null): boolean {
-    const scroller = this.#scrollerRef.current
-    return (
-      scroller !== null && target instanceof Node && scroller.contains(target)
-    )
-  }
-
   #isNativeInteraction(target: EventTarget | null): boolean {
+    if (
+      !(target instanceof Node) ||
+      !this.#scrollerRef.current?.contains(target)
+    )
+      return true
     if (
       target instanceof Element &&
       target.closest(
@@ -410,10 +404,7 @@ export default class PageScroller extends React.Component<
       return true
     }
 
-    return (
-      typeof window.getSelection === 'function' &&
-      window.getSelection()?.isCollapsed === false
-    )
+    return window.getSelection?.()?.isCollapsed === false
   }
 
   #handleWheel = (event: WheelEvent): void => {
@@ -437,16 +428,12 @@ export default class PageScroller extends React.Component<
     if (
       event.defaultPrevented ||
       event.touches.length !== 1 ||
-      !this.#ownsInputTarget(event.target) ||
       this.#isNativeInteraction(event.target)
     ) {
       this.#touchStart = null
       return
     }
-    this.#touchStart = {
-      x: event.touches[0].clientX,
-      y: event.touches[0].clientY
-    }
+    this.#touchStart = event.touches[0]
     this.#touchHandled = false
   }
 
@@ -456,8 +443,8 @@ export default class PageScroller extends React.Component<
     this.#handleGesture(
       event,
       'touch',
-      this.#touchStart.x - touch.clientX,
-      this.#touchStart.y - touch.clientY,
+      this.#touchStart.clientX - touch.clientX,
+      this.#touchStart.clientY - touch.clientY,
       this.props.touchThreshold ?? 10
     )
   }
@@ -484,7 +471,6 @@ export default class PageScroller extends React.Component<
       delta === 0 ||
       Math.abs(cross) > Math.abs(delta) ||
       this.#pages === 0 ||
-      !this.#ownsInputTarget(event.target) ||
       this.#isNativeInteraction(event.target) ||
       this.#canScrollWithin(event.target, delta, horizontal)
     ) {
@@ -496,7 +482,7 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    const nextPage = this.#getActivePageIndex() + (delta > 0 ? 1 : -1)
+    const nextPage = this.#activeIndex + (delta > 0 ? 1 : -1)
     if (!isPageIndex(nextPage, this.#pages)) return
 
     if (
@@ -556,7 +542,7 @@ export default class PageScroller extends React.Component<
       direction = -1
     if (direction === 0) return
 
-    const nextPage = this.#getActivePageIndex() + direction
+    const nextPage = this.#activeIndex + direction
     if (!isPageIndex(nextPage, this.#pages)) return
 
     if (this.#scrollLocker !== null) {
@@ -604,14 +590,13 @@ export default class PageScroller extends React.Component<
     this.#reportProgress()
     if (this.#scrollAnimationFrame !== null) return
 
-    const currentHash = window.location.hash
-    if (currentHash !== this.#lastObservedHash) {
-      this.#lastObservedHash = currentHash
+    if (
+      this.props.sectionIds &&
+      window.location.hash !== this.#lastObservedHash
+    ) {
+      this.#lastObservedHash = window.location.hash
       const hashPageIndex = this.#getPageIndexFromHash()
-      if (
-        hashPageIndex !== null &&
-        hashPageIndex !== this.#getActivePageIndex()
-      ) {
+      if (hashPageIndex !== null && hashPageIndex !== this.#activeIndex) {
         this.#navigateToLocationHash(hashPageIndex)
         return
       }
@@ -622,7 +607,7 @@ export default class PageScroller extends React.Component<
       this.#alignedOffset = null
     }
 
-    const pageIndex = this.#getActivePageIndex()
+    const pageIndex = this.#activeIndex
     if (this.#tracksNativeScroll()) {
       if (this.#pages === 0) return
       this.#scrollPos = this.#scrollPosition()
@@ -690,8 +675,12 @@ export default class PageScroller extends React.Component<
       return
     }
 
+    this.#realign(this.#activeIndex)
+  }
+
+  #realign(index: number) {
     this.#cancelScrollAnimation()
-    this.#scrollInstantly(this.#pageOffset(this.#getActivePageIndex()))
+    this.#scrollInstantly(this.#pageOffset(index))
     this.#recordPosition()
   }
 
@@ -711,22 +700,12 @@ export default class PageScroller extends React.Component<
   }
 
   #setNormalFlow(normalFlow: boolean, onSettled?: () => void): void {
-    const pageIndex = Math.min(
-      this.#getActivePageIndex(),
-      Math.max(0, this.#pages - 1)
-    )
+    const pageIndex = Math.min(this.#activeIndex, Math.max(0, this.#pages - 1))
     this.#resetInput()
 
     const onLayoutSettled = (): void => {
       this.#pageSize = this.#measurePageSize()
-      if (this.#pages === 0) {
-        onSettled?.()
-        return
-      }
-      const top = this.#pageOffset(pageIndex)
-      this.#cancelScrollAnimation()
-      this.#scrollInstantly(top)
-      this.#recordPosition()
+      if (this.#pages) this.#realign(pageIndex)
       onSettled?.()
     }
 
@@ -881,7 +860,7 @@ export default class PageScroller extends React.Component<
       this.props,
       this.#pages,
       {
-        previousIndex: this.#getActivePageIndex(),
+        previousIndex: this.#activeIndex,
         nextIndex: pageIndex,
         trigger
       },
@@ -890,8 +869,7 @@ export default class PageScroller extends React.Component<
     )
   }
 
-  public getCurrentPage = (): number =>
-    this.#pages ? this.#getActivePageIndex() : -1
+  public getCurrentPage = (): number => (this.#pages ? this.#activeIndex : -1)
 
   public getTotalPages = (): number => this.#pages
 
@@ -899,10 +877,7 @@ export default class PageScroller extends React.Component<
     this.#requestPageChange(index, 'imperative')
 
   #navigateToPage = (index: number): boolean => {
-    if (
-      isPageIndex(index, this.#pages) &&
-      index === this.#getActivePageIndex()
-    ) {
+    if (isPageIndex(index, this.#pages) && index === this.#activeIndex) {
       this.#scrollToOffset(this.#pageOffset(index))
       return true
     }
@@ -958,22 +933,13 @@ export default class PageScroller extends React.Component<
       if (child.type === Page) {
         const page = child as React.ReactElement<PageProps>
         const navItem = page.props.pageNav?.[pageCount]
-        if (navItem?.title) {
-          navButtons.push({
-            index: pageCount,
-            title: navItem.title,
-            className: navItem.className || null,
-            style: navItem.style || {}
-          })
-        }
+        if (navItem?.title) navButtons.push({ ...navItem, index: pageCount })
 
         childElements.push(
           React.cloneElement(page, {
             viewportHeight,
             focusLabel: total ? this.#pageLabel(pageCount, total) : undefined,
-            style: this.#horizontal
-              ? { flex: '0 0 100%', ...page.props.style }
-              : page.props.style,
+            horizontal: this.#horizontal,
             normalFlow: this.state.normalFlow
           })
         )
@@ -988,7 +954,7 @@ export default class PageScroller extends React.Component<
     this.#pages = pageCount
 
     const navigation = {
-      activePage: this.#getActivePageIndex(),
+      activePage: this.#activeIndex,
       goToPage: this.#navigateToPage
     }
     if (pageIndicator)

@@ -28,11 +28,42 @@ describe('navigation engine', () => {
   })
 
   it.each([true, false])(
+    'does not measure empty or single-page lists (flow: %s)',
+    (flow) => {
+      const read = jest.fn()
+      expect(pageAtScroll(0, 200, flow, read)).toBe(0)
+      expect(pageAtScroll(1, 200, flow, read)).toBe(0)
+      expect(read).not.toHaveBeenCalled()
+    }
+  )
+
+  it('resolves fractional boundaries, ties and coincident offsets', () => {
+    const offsets = [10.5, 110.5, 110.5, 300.25]
+    const read = (index: number) => offsets[index]
+    for (const [position, nearest, flow] of [
+      [-20, 0, 0],
+      [60.49, 0, 0],
+      [60.5, 1, 0],
+      [110.5, 1, 2],
+      [110.51, 2, 2],
+      [205.375, 3, 2],
+      [300.25, 3, 3],
+      [450, 3, 3]
+    ]) {
+      expect(pageAtScroll(offsets.length, position, false, read)).toBe(nearest)
+      expect(pageAtScroll(offsets.length, position, true, read)).toBe(flow)
+    }
+  })
+
+  it.each([true, false])(
     'keeps offset reads logarithmic for 4096 pages (flow: %s)',
     (flow) => {
       const top = jest.fn((index: number) => index * 100)
       expect(pageAtScroll(4096, 204875, flow, top)).toBe(flow ? 2048 : 2049)
-      expect(top.mock.calls.length).toBeLessThanOrEqual(15)
+      expect(top.mock.calls.length).toBeLessThanOrEqual(13)
+      expect(new Set(top.mock.calls.map(([index]) => index)).size).toBe(
+        top.mock.calls.length
+      )
     }
   )
 })

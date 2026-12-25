@@ -21,6 +21,52 @@ describe('scroll sensitivity', () => {
     jest.restoreAllMocks()
   })
 
+  it.each([false, true])(
+    'only checks overflow styles when nested content has room to scroll (horizontal: %s)',
+    (horizontal) => {
+      const change = jest.fn()
+      const { getByText, getByRole } = render(
+        <FullPage
+          horizontal={horizontal}
+          keyboardNavigation
+          onPageIndexChange={change}
+        >
+          <div>
+            <div style={{ overflow: 'auto' }}>
+              <span>Target</span>
+            </div>
+          </div>
+          <div>Second</div>
+        </FullPage>
+      )
+      const region = getByRole('region')
+      region.scrollTo = jest.fn()
+      const target = getByText('Target')
+      const nested = target.parentElement!
+      let offset = 0
+      Object.defineProperties(nested, {
+        [horizontal ? 'clientWidth' : 'clientHeight']: { value: 100 },
+        [horizontal ? 'scrollWidth' : 'scrollHeight']: { value: 300 },
+        [horizontal ? 'scrollLeft' : 'scrollTop']: { get: () => offset }
+      })
+      nested.style[horizontal ? 'overflowX' : 'overflowY'] = 'auto'
+      const styles = jest.spyOn(window, 'getComputedStyle')
+      const wheel = () =>
+        fireEvent.wheel(target, horizontal ? { deltaX: 100 } : { deltaY: 100 })
+      expect(wheel()).toBe(true)
+      expect(styles.mock.calls.map(([el]) => el)).toEqual([nested])
+      expect(change).not.toHaveBeenCalled()
+      styles.mockClear()
+      offset = 200
+      expect(wheel()).toBe(false)
+      expect(styles).not.toHaveBeenCalled()
+      expect(change).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ trigger: 'wheel' })
+      )
+    }
+  )
+
   it('keeps wheel input independent of a handled touch after the lock expires', () => {
     jest.useFakeTimers()
     try {
