@@ -229,7 +229,10 @@ body {
                 <span>$</span> npm install react-full-page-scroller@^0.4.0
               </div>
               <p className='version-note'>
-                React 18.3.1 and 19 · Version 0.4.0
+                React 18.3.1 and 19 · Version 0.4.0 ·{' '}
+                <a href='?example=panels' style={{ color: '#d4ff70' }}>
+                  Preview 0.5.0
+                </a>
               </p>
               <a className='github-link' href='./docs.html'>
                 Read the documentation
@@ -667,6 +670,16 @@ body {
                   <dd>
                     Optional React CSS properties merged over the active
                     indicator&apos;s base style.
+                  </dd>
+                  <dt>0.5.0 preview</dt>
+                  <dd>
+                    Try <code>scrollContainer</code>, <code>horizontal</code>{' '}
+                    and <code>onScrollProgress</code> in the{' '}
+                    <a href='?example=panels'>two-panel demo</a>. Use{' '}
+                    <code>focusOnPageChange</code>,{' '}
+                    <code>announcePageChanges</code> and{' '}
+                    <code>getPageLabel</code> to manage focus and screen reader
+                    feedback.
                   </dd>
                   <dt>New in 0.4.0</dt>
                   <dd>
