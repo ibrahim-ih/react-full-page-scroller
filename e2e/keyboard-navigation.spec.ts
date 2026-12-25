@@ -429,3 +429,24 @@ test('names focused pages and announces repeated keyboard navigation without mov
   await expect(region).toBeFocused()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
+
+test('End and Home jump directly while keeping focus on the region', async ({
+  page
+}) => {
+  await page.goto(`${fixtureUrl}?accessible&focus&unlocked`)
+  const region = page.getByRole('region', { name: 'Sections' })
+  await region.focus()
+  for (const [key, number] of [
+    ['End', 3],
+    ['Home', 1]
+  ] as const) {
+    await page.keyboard.press(key)
+    await expect(
+      page.getByRole('button', { name: `Page ${number}` })
+    ).toHaveAttribute('aria-current', 'page')
+    await expect(region).toBeFocused()
+    await expect(
+      region.getByRole('group', { name: `Page ${number} of 3` })
+    ).toBeInViewport({ ratio: 0.99 })
+  }
+})
