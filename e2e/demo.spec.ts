@@ -64,7 +64,16 @@ test('provides documentation without JavaScript', async ({
     await expect(
       page.getByRole('link', { name: 'controlled example' })
     ).toHaveAttribute('href', './?example=controlled')
+    await expect(
+      page.getByRole('link', { name: 'Try the two-panel demo' })
+    ).toHaveAttribute('href', './?example=panels')
     for (const name of [
+      'scrollContainer',
+      'horizontal',
+      'onScrollProgress',
+      'focusOnPageChange',
+      'announcePageChanges',
+      'getPageLabel',
       'useFullPage',
       'onTransitionEnd',
       'dynamicViewport',
@@ -558,6 +567,12 @@ test('documents the public API and navigates using an indicator', async ({
     'onBeforePageChange',
     'onAfterPageChange',
     'onTransitionEnd',
+    'scrollContainer',
+    'horizontal',
+    'onScrollProgress',
+    'focusOnPageChange',
+    'announcePageChanges',
+    'getPageLabel',
     'wheelThreshold',
     'touchThreshold',
     'dynamicViewport',

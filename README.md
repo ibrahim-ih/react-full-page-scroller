@@ -22,6 +22,19 @@ Build full-screen, section-by-section scrolling experiences with React.
 - Scroll nested content normally until it reaches its edge.
 - Use the included TypeScript declarations.
 
+## 0.5.0 preview
+
+These opt-in features are available on `develop`. The current 0.4.x npm
+package keeps its existing API. To try the preview, [build the demo locally](example/README.md)
+and open `?example=panels`.
+
+| Goal                                          | API                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Scroll a sized panel independently            | [`scrollContainer`](#scrolling-inside-a-container)                                          |
+| Navigate left to right                        | [`horizontal`](#horizontal-navigation)                                                      |
+| Drive a progress bar                          | [`onScrollProgress`](#scroll-progress)                                                      |
+| Name pages and manage focus and announcements | [`focusOnPageChange`, `announcePageChanges`, `getPageLabel`](#page-focus-and-announcements) |
+
 ## New in 0.4.0
 
 Upgrade with `npm install react-full-page-scroller@^0.4.0`. Existing settings

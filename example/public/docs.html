@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" href="./favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
@@ -37,7 +38,7 @@
   </head>
   <body>
     <nav aria-label="Project links">
-      <a href="./">Interactive demo</a> ·
+      <a href="./">Interactive demo</a> · <a href="#preview">0.5.0 preview</a> ·
       <a href="https://github.com/ibrahim-ih/react-full-page-scroller">
         GitHub repository
       </a>
@@ -112,6 +113,69 @@ export default function App() {
         <code>id</code>. The <code>id</code> is retained for compatibility but
         does not identify a page; navigation uses the item's array position.
       </p>
+      <h2 id="preview">0.5.0 preview</h2>
+      <p>
+        These options are available on the development branch. The 0.4.x package
+        above does not include them.
+        <a href="./?example=panels">Try the two-panel demo</a>
+        to compare vertical and horizontal navigation.
+      </p>
+      <pre><code>import { useRef } from 'react'
+import { FullPage } from 'react-full-page-scroller'
+
+export default function Gallery() {
+  const bar = useRef(null)
+  return (
+    &lt;div style={{ height: 320, position: 'relative' }}&gt;
+      &lt;progress ref={bar} aria-label="Gallery progress" max={1} value={0}
+        style={{ position: 'absolute', zIndex: 1 }} /&gt;
+      &lt;FullPage
+        scrollContainer
+        horizontal
+        realignOnResize
+        keyboardNavigation
+        keyboardNavigationLabel="Gallery"
+        accessibleNavigation
+        focusOnPageChange
+        announcePageChanges
+        getPageLabel={(n, total) =&gt; `Slide ${n} of ${total}`}
+        scrollDuration={350}
+        respectReducedMotion
+        onScrollProgress={(value) =&gt; {
+          if (bar.current) bar.current.value = value
+        }}
+      &gt;
+        &lt;section&gt;Overview&lt;/section&gt;
+        &lt;section&gt;Features&lt;/section&gt;
+        &lt;section&gt;Summary&lt;/section&gt;
+      &lt;/FullPage&gt;
+    &lt;/div&gt;
+  )
+}</code></pre>
+      <ul>
+        <li>
+          <code>scrollContainer</code> fills a parent with a definite height.
+          Each panel scrolls independently. Only one panel should sync the URL
+          hash.
+        </li>
+        <li>
+          <code>horizontal</code> lays out pages left to right. Use Left and
+          Right with the region focused, swipe sideways or scroll the wheel.
+          Without a sized container the viewport is 100vh tall. Responsive flow
+          stacks pages vertically. Switching axes remounts the pages.
+        </li>
+        <li>
+          <code>onScrollProgress</code> reports a value from 0 at the first page
+          start to 1 at the last. One page reports 0. The value follows the
+          visible position during animations.
+        </li>
+        <li>
+          <code>focusOnPageChange</code> moves focus after a button or
+          imperative command. <code>announcePageChanges</code> reports changes
+          without repeating a newly focused page name. Customize that name with
+          <code>getPageLabel</code> using one-based page numbers.
+        </li>
+      </ul>
       <h2 id="new-in-040">New in 0.4.0</h2>
       <p>
         Explore the
