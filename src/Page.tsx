@@ -10,6 +10,7 @@ export interface PageProps {
   preservePageChildren?: boolean
   viewportHeight?: string
   normalFlow?: boolean
+  horizontal?: boolean
 }
 
 interface PageContentProps {
@@ -25,6 +26,7 @@ const Page = ({
   style,
   preservePageChildren = false,
   viewportHeight = '100vh',
+  horizontal,
   normalFlow = false
 }: PageProps): React.ReactElement => {
   const { height, width, ...cleanedStyle } = style || {}
@@ -36,6 +38,7 @@ const Page = ({
     ...(normalFlow
       ? { height: 'auto', minHeight: viewportHeight, width: '100%' }
       : {
+          ...(horizontal && { flex: '0 0 100%' }),
           height: viewportHeight,
           width: viewportHeight === '100%' ? '100%' : '100vw'
         }),
@@ -56,4 +59,4 @@ const Page = ({
   )
 }
 
-export default Page
+export default React.memo(Page)

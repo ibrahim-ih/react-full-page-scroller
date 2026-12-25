@@ -80,9 +80,8 @@ type FullPageComponent = {
 export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
   (
     {
-      children = null,
-      pageNav: pageNavProp,
-      sectionIds,
+      children,
+      pageNav,
       showPageNav = true,
       showPageIndicators = true,
       pageNavContainerClassName,
@@ -91,19 +90,22 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       pageIndicatorsContainerStyle,
       indicatorStyle,
       indicatorStyleActive,
-      preservePageChildren = false,
-      keyboardNavigation = false,
+      preservePageChildren,
       keyboardNavigationLabel = 'Full page navigation',
-      accessibleNavigation = false,
+      accessibleNavigation,
       getPageIndicatorLabel,
-      respectReducedMotion = false,
-      responsiveMode = 'fullpage',
-      scrollContainer: panel = false,
       ...scrollerProps
     },
     ref
   ) => {
-    const scrollContainer = panel || !!scrollerProps.horizontal
+    const {
+      sectionIds,
+      keyboardNavigation,
+      respectReducedMotion,
+      scrollContainer: panel = false,
+      horizontal
+    } = scrollerProps
+    const scrollContainer = panel || !!horizontal
     const pageScrollerRef = React.useRef<PageScroller>(null)
     const navigationHandle = React.useMemo<FullPageNavigationHandle>(() => {
       const goToPage = (index: number) =>
@@ -122,7 +124,6 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
 
     React.useImperativeHandle(ref, () => navigationHandle, [navigationHandle])
 
-    const pageNav = pageNavProp ?? []
     const resolvedIndicatorStyle: React.CSSProperties | undefined =
       indicatorStyle === undefined
         ? accessibleNavigation
@@ -150,8 +151,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     return (
       <PageScroller
         {...scrollerProps}
-        key={scrollerProps.horizontal ? 2 : Number(panel)}
-        scrollContainer={panel}
+        key={horizontal ? 2 : Number(panel)}
         // Keep internal wrapper attributes private even for untyped callers.
         className={undefined}
         onKeyDown={undefined}
@@ -168,15 +168,11 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
             : { display: 'flex', flexDirection: 'column' }),
           outlineOffset: keyboardNavigation ? '-3px' : undefined
         }}
-        responsiveMode={responsiveMode}
-        sectionIds={sectionIds}
-        keyboardNavigation={keyboardNavigation}
-        respectReducedMotion={respectReducedMotion}
         tabIndex={keyboardNavigation ? 0 : undefined}
         role={keyboardNavigation ? 'region' : undefined}
         aria-label={keyboardNavigation ? keyboardNavigationLabel : undefined}
       >
-        {showPageNav && pageNav.length > 0 && (
+        {showPageNav && !!pageNav?.length && (
           <PageNav
             accessibleNavigation={accessibleNavigation}
             className={pageNavContainerClassName}
@@ -213,7 +209,7 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
               React.isValidElement(child) ? child.key : `react-full-page-${id}`
             }
             sectionId={sectionIds?.[id]}
-            pageNav={pageNav}
+            pageNav={showPageNav ? pageNav : undefined}
             preservePageChildren={preservePageChildren}
           >
             {child}
