@@ -106,9 +106,9 @@ export default function PanelExample() {
     <main className='panels'>
       <nav aria-label='Example links'>
         <a href='./'>← Main demo</a>
-        <a href='./docs.html#preview'>API guide</a>
+        <a href='./docs.html#new-in-050'>API guide</a>
       </nav>
-      <span className='eyebrow'>0.5.0 · DEVELOPMENT PREVIEW</span>
+      <span className='eyebrow'>0.5.0 · PANEL NAVIGATION</span>
       <h1>
         Two panels. <span>Two directions.</span>
       </h1>

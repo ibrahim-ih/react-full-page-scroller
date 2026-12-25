@@ -8,11 +8,11 @@ build.
 After changing the library, rebuild it and reinstall the example dependencies
 before rebuilding the demo: `file:..` is installed as a package copy.
 
-## Try the 0.5.0 preview
+## Try the 0.5.0 panels
 
-Choose **Preview 0.5.0** on the home page or open `./?example=panels`.
-This route uses the local development package. The installation command
-on the home page still targets the published 0.4.x line.
+Choose **Explore 0.5.0** on the home page or open `./?example=panels`.
+The [hosted example](https://ibrahim-ih.github.io/react-full-page-scroller/?example=panels)
+uses the same route.
 
 ![The vertical panel on page one and the horizontal panel halfway through the example](panels.png)
 
@@ -22,7 +22,7 @@ on the home page still targets the published 0.4.x line.
 - Use **Next** or **Previous** to move focus to the named destination.
   Keyboard navigation from the region keeps focus there and updates its live status.
 - See [PanelExample.tsx](src/PanelExample.tsx) for the implementation and
-  `./docs.html#preview` for a standalone JSX example.
+  `./docs.html#new-in-050` for a standalone JSX example.
 
 ## Try the new options in 0.4.0
 

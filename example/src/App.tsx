@@ -226,12 +226,12 @@ body {
                 Every child becomes a full-screen page.
               </p>
               <div className='install-command'>
-                <span>$</span> npm install react-full-page-scroller@^0.4.0
+                <span>$</span> npm install react-full-page-scroller@^0.5.0
               </div>
               <p className='version-note'>
-                React 18.3.1 and 19 · Version 0.4.0 ·{' '}
+                React 18.3.1 and 19 · Version 0.5.0 ·{' '}
                 <a href='?example=panels' style={{ color: '#d4ff70' }}>
-                  Preview 0.5.0
+                  Explore 0.5.0
                 </a>
               </p>
               <a className='github-link' href='./docs.html'>
@@ -671,7 +671,7 @@ body {
                     Optional React CSS properties merged over the active
                     indicator&apos;s base style.
                   </dd>
-                  <dt>0.5.0 preview</dt>
+                  <dt>New in 0.5.0</dt>
                   <dd>
                     Try <code>scrollContainer</code>, <code>horizontal</code>{' '}
                     and <code>onScrollProgress</code> in the{' '}

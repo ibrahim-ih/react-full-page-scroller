@@ -7,7 +7,7 @@ Build full-screen, section-by-section scrolling experiences with React.
 
 [Live demo](https://ibrahim-ih.github.io/react-full-page-scroller/) · [Documentation](https://ibrahim-ih.github.io/react-full-page-scroller/docs.html) · [API](#api) · [Compatibility](docs/compatibility-matrix.md) · [Next.js App Router example](example/next-app-router/README.md) · [Development](#development) · [Report an issue](https://github.com/ibrahim-ih/react-full-page-scroller/issues)
 
-> Upgrading from 0.3.x? See [New in 0.4.0](#new-in-040) for the optional APIs.
+> Upgrading from 0.4.x? See [New in 0.5.0](#new-in-050).
 > Version 0.2.1 remains available on npm and has a smaller API surface.
 > The older 0.1.6 release targets React 16 and does not include the TypeScript
 > declarations or React 18/19 support described below.
@@ -22,11 +22,12 @@ Build full-screen, section-by-section scrolling experiences with React.
 - Scroll nested content normally until it reaches its edge.
 - Use the included TypeScript declarations.
 
-## 0.5.0 preview
+## New in 0.5.0
 
-These opt-in features are available on `develop`. The current 0.4.x npm
-package keeps its existing API. To try the preview, [build the demo locally](example/README.md)
-and open `?example=panels`.
+Upgrade with `npm install react-full-page-scroller@^0.5.0`. All six new props
+are optional. Existing 0.4.x configurations keep vertical window scrolling
+by default. Try the [two-panel demo](https://ibrahim-ih.github.io/react-full-page-scroller/?example=panels)
+or [run it locally](example/README.md).
 
 | Goal                                          | API                                                                                         |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -37,28 +38,23 @@ and open `?example=panels`.
 
 ## New in 0.4.0
 
-Upgrade with `npm install react-full-page-scroller@^0.4.0`. Existing settings
-and gesture defaults are unchanged. Try the [interactive demo](https://ibrahim-ih.github.io/react-full-page-scroller/)
-or [run it locally](example/README.md).
-
 | Goal                                   | API                                                                                |
 | -------------------------------------- | ---------------------------------------------------------------------------------- |
 | Navigate from a parent                 | [Ref methods](#controlled-and-imperative-navigation) on `FullPageNavigationHandle` |
 | Build controls inside a page           | [`useFullPage()`](#navigation-from-child-components)                               |
-| Display scroll progress                | [`onScrollProgress`](#scroll-progress)                                             |
 | Wait for a library animation to finish | [`onTransitionEnd`](#controlled-and-imperative-navigation)                         |
 | Filter small wheel movements or swipes | [`wheelThreshold` and `touchThreshold`](#gesture-thresholds)                       |
 | Follow mobile browser controls         | [`dynamicViewport`](#dynamic-viewport-height)                                      |
 
 ## Installation
 
-Install the 0.4.x release line with
+Install the 0.5.x release line with
 
 ```bash
-npm install react-full-page-scroller@^0.4.0
+npm install react-full-page-scroller@^0.5.0
 ```
 
-Version 0.4.x declares React `^18.3.1 || ^19.0.0` as a peer dependency.
+Version 0.5.x declares React `^18.3.1 || ^19.0.0` as a peer dependency.
 
 ## Quick start
 
@@ -155,48 +151,48 @@ Without custom indicator styles, dots are 8-by-8 pixels and the active dot is
 
 All props are optional.
 
-| Prop                               | Type                             | Description                                                                                            |
-| ---------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `children`                         | `ReactNode`                      | Each direct child becomes a page.                                                                      |
-| `pageNav`                          | `PageNavItem[] \| null`          | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
-| `sectionIds`                       | `string[]`                       | Unique HTML ID for each page, in the same order as `children`; enables deep links.                     |
-| `syncHash`                         | `boolean`                        | Write page changes to browser history; defaults to `false` and requires `sectionIds`.                  |
-| `showPageNav`                      | `boolean`                        | Show the built-in navigation bar; defaults to `true`.                                                  |
-| `showPageIndicators`               | `boolean`                        | Show the built-in page indicators; defaults to `true`.                                                 |
-| `pageNavContainerClassName`        | `string`                         | Class applied to the built-in navigation container.                                                    |
-| `pageNavContainerStyle`            | `CSSProperties`                  | Inline styles for the built-in navigation container.                                                   |
-| `pageIndicatorsContainerClassName` | `string`                         | Class applied to the built-in indicator container.                                                     |
-| `pageIndicatorsContainerStyle`     | `CSSProperties`                  | Inline styles for the built-in indicator container.                                                    |
-| `indicatorStyle`                   | `CSSProperties`                  | Base inline styles applied to each page indicator.                                                     |
-| `indicatorStyleActive`             | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
-| `scrollLockDuration`               | `number`                         | Lock duration in milliseconds; defaults to `1000`.                                                     |
-| `wheelThreshold` (since 0.4.0)     | `number`                         | Minimum distance per wheel event in CSS pixels. Defaults to `0`.                                       |
-| `touchThreshold` (since 0.4.0)     | `number`                         | Minimum swipe distance in CSS pixels. Defaults to `10`.                                                |
-| `scrollDuration`                   | `number`                         | Library scroll animation duration in milliseconds; omitted to preserve current behavior.               |
-| `automaticScrolling`               | `boolean`                        | Intercept wheel and touch for page navigation; defaults to `true`.                                     |
-| `responsiveMode`                   | `ResponsiveMode`                 | Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.                     |
-| `responsiveBreakpoint`             | `number`                         | CSS-pixel width threshold in breakpoint mode; defaults to `768`.                                       |
-| `pageIndex`                        | `number`                         | Controlled, zero-based active page index.                                                              |
-| `initialPageIndex`                 | `number`                         | Initial zero-based page index in uncontrolled mode; defaults to `0`.                                   |
-| `onPageIndexChange`                | `PageIndexChangeHandler`         | Reports a page change or requests a controlled index update.                                           |
-| `onBeforePageChange`               | `(event) => boolean \| void`     | Observe a page change; return `false` to cancel component-initiated navigation.                        |
-| `onAfterPageChange`                | `(event) => void`                | Runs once the page index is committed and any library scroll is initiated.                             |
-| `onScrollProgress`                 | `(progress: number) => void`     | Report the measured position between the first and last page starts, from 0 to 1.                      |
-| `onTransitionEnd` (since 0.4.0)    | `(event) => void`                | Runs when the library finishes scrolling to a new page.                                                |
-| `preservePageChildren`             | `boolean`                        | Render original children inside page wrappers; defaults to `false`.                                    |
-| `preserveActivePage`               | `boolean`                        | Keep the active keyed child across changes; defaults to `false`.                                       |
-| `keyboardNavigation`               | `boolean`                        | Enable focused keyboard navigation; defaults to `false`.                                               |
-| `keyboardNavigationLabel`          | `string`                         | Accessible region name; defaults to `Full page navigation`.                                            |
-| `focusOnPageChange`                | `boolean`                        | Focus the destination after control or imperative navigation. Defaults to `false`.                     |
-| `announcePageChanges`              | `boolean`                        | Announce committed changes through a polite status region. Defaults to `false`.                        |
-| `getPageLabel`                     | `(page, total) => string`        | Localize page names for focus and announcements. Page numbers start at 1.                              |
-| `accessibleNavigation`             | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
-| `getPageIndicatorLabel`            | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
-| `respectReducedMotion`             | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
-| `horizontal`                       | `boolean`                        | Navigate left to right. Defaults to `false`.                                                           |
-| `scrollContainer`                  | `boolean`                        | Scroll within a sized parent. Defaults to `false`.                                                     |
-| `dynamicViewport` (since 0.4.0)    | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
-| `realignOnResize`                  | `boolean`                        | Realign the active page when its measured height changes; defaults to `false`.                         |
+| Prop                                | Type                             | Description                                                                                            |
+| ----------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `children`                          | `ReactNode`                      | Each direct child becomes a page.                                                                      |
+| `pageNav`                           | `PageNavItem[] \| null`          | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
+| `sectionIds`                        | `string[]`                       | Unique HTML ID for each page, in the same order as `children`; enables deep links.                     |
+| `syncHash`                          | `boolean`                        | Write page changes to browser history; defaults to `false` and requires `sectionIds`.                  |
+| `showPageNav`                       | `boolean`                        | Show the built-in navigation bar; defaults to `true`.                                                  |
+| `showPageIndicators`                | `boolean`                        | Show the built-in page indicators; defaults to `true`.                                                 |
+| `pageNavContainerClassName`         | `string`                         | Class applied to the built-in navigation container.                                                    |
+| `pageNavContainerStyle`             | `CSSProperties`                  | Inline styles for the built-in navigation container.                                                   |
+| `pageIndicatorsContainerClassName`  | `string`                         | Class applied to the built-in indicator container.                                                     |
+| `pageIndicatorsContainerStyle`      | `CSSProperties`                  | Inline styles for the built-in indicator container.                                                    |
+| `indicatorStyle`                    | `CSSProperties`                  | Base inline styles applied to each page indicator.                                                     |
+| `indicatorStyleActive`              | `CSSProperties`                  | Inline styles merged over `indicatorStyle` for the active page.                                        |
+| `scrollLockDuration`                | `number`                         | Lock duration in milliseconds; defaults to `1000`.                                                     |
+| `wheelThreshold` (since 0.4.0)      | `number`                         | Minimum distance per wheel event in CSS pixels. Defaults to `0`.                                       |
+| `touchThreshold` (since 0.4.0)      | `number`                         | Minimum swipe distance in CSS pixels. Defaults to `10`.                                                |
+| `scrollDuration`                    | `number`                         | Library scroll animation duration in milliseconds; omitted to preserve current behavior.               |
+| `automaticScrolling`                | `boolean`                        | Intercept wheel and touch for page navigation; defaults to `true`.                                     |
+| `responsiveMode`                    | `ResponsiveMode`                 | Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.                     |
+| `responsiveBreakpoint`              | `number`                         | CSS-pixel width threshold in breakpoint mode; defaults to `768`.                                       |
+| `pageIndex`                         | `number`                         | Controlled, zero-based active page index.                                                              |
+| `initialPageIndex`                  | `number`                         | Initial zero-based page index in uncontrolled mode; defaults to `0`.                                   |
+| `onPageIndexChange`                 | `PageIndexChangeHandler`         | Reports a page change or requests a controlled index update.                                           |
+| `onBeforePageChange`                | `(event) => boolean \| void`     | Observe a page change; return `false` to cancel component-initiated navigation.                        |
+| `onAfterPageChange`                 | `(event) => void`                | Runs once the page index is committed and any library scroll is initiated.                             |
+| `onScrollProgress` (since 0.5.0)    | `(progress: number) => void`     | Report the measured position between the first and last page starts, from 0 to 1.                      |
+| `onTransitionEnd` (since 0.4.0)     | `(event) => void`                | Runs when the library finishes scrolling to a new page.                                                |
+| `preservePageChildren`              | `boolean`                        | Render original children inside page wrappers; defaults to `false`.                                    |
+| `preserveActivePage`                | `boolean`                        | Keep the active keyed child across changes; defaults to `false`.                                       |
+| `keyboardNavigation`                | `boolean`                        | Enable focused keyboard navigation; defaults to `false`.                                               |
+| `keyboardNavigationLabel`           | `string`                         | Accessible region name; defaults to `Full page navigation`.                                            |
+| `focusOnPageChange` (since 0.5.0)   | `boolean`                        | Focus the destination after control or imperative navigation. Defaults to `false`.                     |
+| `announcePageChanges` (since 0.5.0) | `boolean`                        | Announce committed changes through a polite status region. Defaults to `false`.                        |
+| `getPageLabel` (since 0.5.0)        | `(page, total) => string`        | Localize page names for focus and announcements. Page numbers start at 1.                              |
+| `accessibleNavigation`              | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
+| `getPageIndicatorLabel`             | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
+| `respectReducedMotion`              | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
+| `horizontal` (since 0.5.0)          | `boolean`                        | Navigate left to right. Defaults to `false`.                                                           |
+| `scrollContainer` (since 0.5.0)     | `boolean`                        | Scroll within a sized parent. Defaults to `false`.                                                     |
+| `dynamicViewport` (since 0.4.0)     | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
+| `realignOnResize`                   | `boolean`                        | Realign the active page when its measured height changes; defaults to `false`.                         |
 
 `scrollLockDuration` accepts finite values from `0` to `2147483647`
 milliseconds. Invalid values throw a `RangeError`. It controls the delay before
@@ -238,7 +234,7 @@ Use one automatic scroller per document in the default window mode.
 
 #### Scroll progress
 
-**0.5.0 development build.** Use `onScrollProgress` for a progress bar
+**Since 0.5.0.** Use `onScrollProgress` for a progress bar
 that follows the viewport during native scrolling and animated navigation.
 A ref lets the browser update the bar without re-rendering the page tree.
 
@@ -281,7 +277,7 @@ when applicable. Use `onPageIndexChange` for discrete page changes.
 
 #### Horizontal navigation
 
-**0.5.0 development build.** Enable `horizontal` for left-to-right pages.
+**Since 0.5.0.** Enable `horizontal` for left-to-right pages.
 The scroller uses a local viewport with a height of `100vh`. Add
 `scrollContainer` to fit a parent with a definite height instead.
 
@@ -305,7 +301,7 @@ and resets uncontrolled navigation. As with other local viewports,
 
 #### Scrolling inside a container
 
-**0.5.0 development build.** Give the parent a definite height and enable
+**Since 0.5.0.** Give the parent a definite height and enable
 `scrollContainer` to scroll a panel independently. Sibling panels can each
 have their own controls and keyboard region.
 
@@ -749,7 +745,7 @@ outline.
 
 #### Page focus and announcements
 
-**0.5.0 development build.** These optional props are unavailable in 0.4.x.
+These optional props require 0.5.0 or later.
 
 ```jsx
 <FullPage

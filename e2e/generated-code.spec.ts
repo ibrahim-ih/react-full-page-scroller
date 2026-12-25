@@ -297,7 +297,7 @@ test('renders the hook example from the static documentation', async ({
 test('renders the 0.5.0 panel snippet from the static documentation', async ({
   page
 }) => {
-  await page.goto('/docs.html#preview')
+  await page.goto('/docs.html#new-in-050')
   const snippet = page
     .locator('pre code')
     .filter({ hasText: 'onScrollProgress' })

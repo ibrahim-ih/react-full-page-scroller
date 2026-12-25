@@ -3,11 +3,11 @@ import AxeBuilder from '@axe-core/playwright'
 
 for (const width of [390, 1280]) {
   test(
-    '0.5.0 preview keeps panel navigation independent at ' + width + 'px',
+    '0.5.0 demo keeps panel navigation independent at ' + width + 'px',
     async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto('/')
-      await page.getByRole('link', { name: 'Preview 0.5.0' }).click()
+      await page.getByRole('link', { name: 'Explore 0.5.0' }).click()
       await expect(page).toHaveURL(/\?example=panels$/)
       const vertical = page.getByRole('article', { name: 'Vertical' })
       const horizontal = page.getByRole('article', { name: 'Horizontal' })
@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
         await page.evaluate(() => document.documentElement.scrollWidth)
       ).toBeLessThanOrEqual(width)
       await page.getByRole('link', { name: 'API guide' }).click()
-      await expect(page).toHaveURL(/docs\.html#preview$/)
+      await expect(page).toHaveURL(/docs\.html#new-in-050$/)
       await page.getByRole('link', { name: 'Try the two-panel demo' }).click()
       await expect(
         page.getByRole('heading', { name: 'Vertical' })
@@ -61,9 +61,7 @@ for (const width of [390, 1280]) {
   )
 }
 
-test('0.5.0 preview passes automated accessibility checks', async ({
-  page
-}) => {
+test('0.5.0 demo passes automated accessibility checks', async ({ page }) => {
   await page.goto('/?example=panels')
   await expect(page.getByRole('article')).toHaveCount(2)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
