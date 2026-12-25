@@ -195,3 +195,46 @@ test('reports independent progress for horizontal and vertical viewports', async
   await left.press('ArrowLeft')
   await expect(body).toHaveAttribute('data-left', '0')
 })
+
+test('RTL panels keep logical page order across gestures, keys and flow', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html?rtl', fixtureUrl).href)
+  const region = page.getByRole('region', { name: 'Left' })
+  const panel = page.locator('article').first()
+  const body = page.locator('body')
+  await expect(body).toHaveAttribute('data-left', '0')
+  await expect(
+    panel.getByRole('button', { name: 'First', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
+  await region.press('ArrowLeft')
+  await expect(body).toHaveAttribute('data-left', '1')
+  await expect(
+    panel.getByRole('button', { name: 'Second', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
+  await expect
+    .poll(() => region.evaluate((el) => el.scrollLeft))
+    .toBeLessThan(0)
+  await region.press('ArrowRight')
+  await expect(body).toHaveAttribute('data-left', '0')
+  await region.hover({ position: { x: 50, y: 230 } })
+  await page.mouse.wheel(-120, 0)
+  await expect(body).toHaveAttribute('data-left', '1')
+  await region.press('PageUp')
+  await expect(body).toHaveAttribute('data-left', '0')
+  await page.mouse.wheel(0, 120)
+  await expect(body).toHaveAttribute('data-left', '1')
+  await panel.evaluate((el) => {
+    el.style.width = '150px'
+  })
+  await expect(region).toHaveJSProperty('scrollTop', 300)
+  await panel.evaluate((el) => {
+    el.style.width = '320px'
+  })
+  await expect(region).toHaveJSProperty('scrollLeft', -320)
+  await region.evaluate((el) => {
+    el.scrollLeft = -80
+  })
+  await expect(body).toHaveAttribute('data-left', '0.25')
+  await expect(body).toHaveAttribute('data-right', '0')
+})

@@ -28,16 +28,17 @@
       import { createRoot } from 'react-dom/client'
       import FullPage from '/src/index.tsx'
       const h = React.createElement
+      const rtl = location.search === '?rtl'
       createRoot(document.getElementById('root')).render(
         ['Left', 'Right'].map((name) =>
           h(
             'article',
-            { key: name },
+            { key: name, dir: rtl && name === 'Left' ? 'rtl' : 'ltr' },
             h(
               FullPage,
               {
                 horizontal:
-                  name === 'Left' && location.search === '?horizontal',
+                  name === 'Left' && (rtl || location.search === '?horizontal'),
                 scrollContainer: true,
                 onScrollProgress(progress) {
                   document.body.dataset[name.toLowerCase()] = String(progress)
