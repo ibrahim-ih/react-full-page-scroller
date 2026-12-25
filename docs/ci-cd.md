@@ -85,6 +85,7 @@ support.
 | Scroll progress and shared validation                   |    19,383 |      6,874 |                  38 |
 | Page lookup, gestures and rendering                     |    19,001 |      6,811 |                 101 |
 | Horizontal RTL navigation                               |    19,125 |      6,892 |                  20 |
+| Home and End keyboard shortcuts                         |    19,137 |      6,898 |                  14 |
 
 The shared logic in #179 saved 1,862 bytes before compression and 174 bytes
 (2.6%) after compression on macOS ARM64. The measurements use the same
@@ -96,7 +97,7 @@ mode, locating the nearest page at 204,875 px among 4,096 pages spaced
 neighboring offsets when choosing the closest page.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-proposes a 5,120-byte ceiling. The optimized bundle is 1,772 bytes over
+proposes a 5,120-byte ceiling. The optimized bundle is 1,778 bytes over
 that target. Keep the existing CI guard until a separate review resolves
 the gap through further optimization or an explicit budget decision.
 
