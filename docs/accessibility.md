@@ -16,6 +16,17 @@ checks the destination group name, focus, scroll alignment, a silent status
 after focus moves and status updates during repeated keyboard navigation.
 The tests inspect DOM changes. Speech output still needs manual verification.
 
+## Panel preview
+
+Open `?example=panels` in the development demo. Tab to **Vertical pages**
+and press Down. Focus should stay on that region and its status should
+read “Vertical page 2 of 3”. Activate **Next** in the horizontal panel.
+Focus should move to “Horizontal page 2 of 3” without a duplicate live
+announcement. Check that the progress bars have distinct names.
+
+The browser suite checks the panel preview with axe-core and exercises
+focus, live status and progress at mobile and desktop widths.
+
 ## Manual screen-reader checklist
 
 Run this checklist with the development demo configured with
