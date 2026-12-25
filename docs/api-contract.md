@@ -31,14 +31,21 @@ DOM behavior are not changed by this contract.
 
 ## Viewport sizing
 
-The optional `horizontal` boolean defaults to false. When enabled in a
-left-to-right layout, pages occupy successive viewport widths. The local
+The optional `horizontal` boolean defaults to false. When enabled,
+pages occupy successive viewport widths in the inherited writing direction. The local
 viewport uses `100vh` or the parent height with `scrollContainer`.
 Offsets, animation, native scrolling and resize alignment use the horizontal
 axis. A vertical wheel can advance pages after nested content reaches its
 edge. Vertical swipes are left to the browser. The focused region accepts
 Left/Right and Page Up/Down with `keyboardNavigation`. Flow always uses
 vertical layout. Changing `horizontal` remounts the scroller.
+
+A horizontal viewport reads its computed CSS direction at mount. In RTL,
+Arrow Left and a rightward swipe advance. Arrow Right goes back. Nested
+scrollable content uses its own direction. Negative native scroll offsets
+map to increasing logical page offsets. Progress, callbacks, indices,
+Page Down, Page Up and imperative commands retain document order.
+Remount the viewport to apply a direction change.
 
 With `scrollContainer` enabled, a positioned wrapper holds the scrollable
 viewport and its sibling controls. Give its parent a definite height.

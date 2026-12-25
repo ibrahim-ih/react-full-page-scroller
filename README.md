@@ -32,7 +32,7 @@ or [run it locally](example/README.md).
 | Goal                                          | API                                                                                         |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Scroll a sized panel independently            | [`scrollContainer`](#scrolling-inside-a-container)                                          |
-| Navigate left to right                        | [`horizontal`](#horizontal-navigation)                                                      |
+| Navigate horizontally                         | [`horizontal`](#horizontal-navigation)                                                      |
 | Drive a progress bar                          | [`onScrollProgress`](#scroll-progress)                                                      |
 | Name pages and manage focus and announcements | [`focusOnPageChange`, `announcePageChanges`, `getPageLabel`](#page-focus-and-announcements) |
 
@@ -189,7 +189,7 @@ All props are optional.
 | `accessibleNavigation`              | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
 | `getPageIndicatorLabel`             | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
 | `respectReducedMotion`              | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
-| `horizontal` (since 0.5.0)          | `boolean`                        | Navigate left to right. Defaults to `false`.                                                           |
+| `horizontal` (since 0.5.0)          | `boolean`                        | Navigate horizontally. Defaults to `false`.                                                            |
 | `scrollContainer` (since 0.5.0)     | `boolean`                        | Scroll within a sized parent. Defaults to `false`.                                                     |
 | `dynamicViewport` (since 0.4.0)     | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
 | `realignOnResize`                   | `boolean`                        | Realign the active page when its measured height changes; defaults to `false`.                         |
@@ -277,7 +277,7 @@ when applicable. Use `onPageIndexChange` for discrete page changes.
 
 #### Horizontal navigation
 
-**Since 0.5.0.** Enable `horizontal` for left-to-right pages.
+**Since 0.5.0.** Enable `horizontal` for side-by-side pages.
 The scroller uses a local viewport with a height of `100vh`. Add
 `scrollContainer` to fit a parent with a definite height instead.
 
@@ -292,6 +292,14 @@ Swipe sideways or scroll with a trackpad or vertical mouse wheel. Nested
 content scrolls first along the gesture axis. With keyboard navigation
 enabled, focus the region and use Left/Right or Page Up/Down. Page indices,
 callbacks and imperative commands keep their usual order.
+
+**Right-to-left navigation (unreleased).** Wrap the example in
+`<div dir="rtl">` or set CSS `direction: rtl` on an ancestor. The first page
+starts on the right. Press Arrow Left, swipe right or scroll left to
+advance. Page Down and scrolling down still advance. Progress runs from
+0 on the first page to 1 on the last. The panel reads its direction at
+mount. When switching languages, use `key={direction}` on `FullPage` to
+remount it and pass `pageIndex` to retain the current page.
 
 Enable `realignOnResize` to realign the active page on width changes.
 Responsive `flow` stacks pages vertically and restores the active slide
