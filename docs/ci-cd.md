@@ -70,18 +70,28 @@ after full verification; prereleases and manual CI runs do not publish.
 
 The package build keeps React and React DOM external. CI extracts the ESM entry
 from the exact `npm pack` archive and requires its `gzip -n -9` size to be at
-most **6,912 bytes**. The allowance was raised from 5,888 bytes for the
-optional section deep-link and browser-history support; the current packed
-bundle measures 6,802 bytes on macOS ARM64 with Apple gzip 475. The baseline at
-commit `b3f0f7e` was 2,324 bytes. This measures the ESM bundle only, not React
-or the full npm archive.
+most **6,912 bytes**. This measures the ESM entry alone, excluding React and
+the rest of the npm archive. The baseline at commit `b3f0f7e` was 2,324 bytes.
+The previous 5,888-byte limit was raised for optional deep links and history
+support.
+
+| Build                                                   | ESM bytes | Gzip bytes | Remaining CI budget |
+| ------------------------------------------------------- | --------: | ---------: | ------------------: |
+| 0.4.0                                                   |    21,052 |      6,648 |                 264 |
+| Shared gesture handling, validation and prop forwarding |    19,190 |      6,474 |                 438 |
+| Page focus and announcements                            |    20,033 |      6,782 |                 130 |
+| Independent scroll containers                           |    19,927 |      6,896 |                  16 |
+| Horizontal navigation and scroll state cleanup          |    19,572 |      6,893 |                  19 |
+| Scroll progress and shared validation                   |    19,383 |      6,874 |                  38 |
+
+The shared logic in #179 saved 1,862 bytes before compression and 174 bytes
+(2.6%) after compression on macOS ARM64. The measurements use the same
+build settings. They do not measure runtime speed.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-originally proposed a 5,120-byte ceiling. The current bundle is 1,682 bytes
-above that target, so the package remains over the proposed budget; do not
-silently extend the release budget or claim the target has been met. A focused
-optimization or an explicit maintainer trade-off is required before treating
-the 5,120-byte target as superseded.
+proposes a 5,120-byte ceiling. With scroll progress the bundle is 1,754 bytes over
+that target. Keep the existing CI guard until a separate review resolves
+the gap through further optimization or an explicit budget decision.
 
 To check a local build and archive:
 
@@ -139,13 +149,13 @@ enforced.
 
 ## Comparison boundaries
 
-Package versions and licenses below were checked against npm metadata and the
-projects' official documentation on 2026-12-14. This is a feature and licensing
+Third-party versions and licenses below were checked against npm metadata and
+the projects' official documentation on 2026-12-14. This is a feature and licensing
 comparison only; no timing results from the other packages are claimed.
 
 | Library                                                                          | Version and license | Scope relevant to comparison                                                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [react-full-page-scroller](../package.json)                                      | 0.4.0, MIT          | React full-page vertical scroller; React is a peer dependency and the package has no direct production dependencies.                                                                                                                                              |
+| [react-full-page-scroller](../package.json)                                      | 0.5.0, MIT          | Vertical and horizontal React scroller with independent panels. React is a peer dependency. The package has no direct production dependencies.                                                                                                                    |
 | [fullPage.js](https://www.npmjs.com/package/fullpage.js/v/4.0.41)                | 4.0.41, GPL-3.0     | Framework-independent full-page sections, horizontal slides, anchors, and extensions ([official docs](https://github.com/alvarotrigo/fullPage.js#introduction)); its license is a material difference for downstream use.                                         |
 | [react-page-scroller](https://www.npmjs.com/package/react-page-scroller/v/3.0.1) | 3.0.1, MIT          | React page component with wheel, touch, keyboard, page callbacks, and a configurable animation timer ([official README](https://github.com/vikliegostaiev/react-page-scroller#properties)); its published package lists `babel-polyfill` as a runtime dependency. |
 | [Swiper](https://www.npmjs.com/package/swiper/v/14.5.0)                          | 14.5.0, MIT         | General-purpose slider with a React wrapper and optional vertical, mousewheel, keyboard, history, and touch features ([React docs](https://swiperjs.com/react)); it is not a full-page scroller API by default.                                                   |
@@ -184,11 +194,6 @@ or a heap-retention measurement; a zero event count does not prove that no
 geometry reads occur. The trace is Chromium-specific and is not a cross-browser
 comparison or a latency threshold.
 
-The current packed ESM entry measures 6,648 bytes gzip in the recorded macOS
-ARM64 environment, 1,528 bytes above the proposed 5,120-byte target. The
-6,912-byte CI guard remains unchanged; reducing the bundle or revising that
-budget needs a separately reviewed compatibility trade-off.
-
 ## End-to-end tests
 
 `e2e/demo.spec.ts` drives the production demo (`example/build`, served by
@@ -205,6 +210,13 @@ them after the demo build and uploads
 `e2e-report-<run_id>-<run_attempt>` (HTML report, traces, failure screenshots).
 See the [tested compatibility matrix](compatibility-matrix.md) for exact
 automated coverage and outstanding device and screen-reader checks.
+
+The build job allows 30 minutes for setup, browser tests, Next.js checks and
+packaging. Installing Ubuntu dependencies and downloading browsers are separate
+steps so the job log shows which download took time. Both Playwright configs
+use the full `chromium` channel. CI skips the additional headless shell with
+`--no-shell`. Remove that flag if either suite switches to the default
+Chromium headless shell.
 
 The separate `example/next-app-router` fixture keeps its route as a Server
 Component and places the scroller behind a client boundary. Its production

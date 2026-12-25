@@ -31,10 +31,34 @@ DOM behavior are not changed by this contract.
 
 ## Viewport sizing
 
+The optional `horizontal` boolean defaults to false. When enabled in a
+left-to-right layout, pages occupy successive viewport widths. The local
+viewport uses `100vh` or the parent height with `scrollContainer`.
+Offsets, animation, native scrolling and resize alignment use the horizontal
+axis. A vertical wheel can advance pages after nested content reaches its
+edge. Vertical swipes are left to the browser. The focused region accepts
+Left/Right and Page Up/Down with `keyboardNavigation`. Flow always uses
+vertical layout. Changing `horizontal` remounts the scroller.
+
+With `scrollContainer` enabled, a positioned wrapper holds the scrollable
+viewport and its sibling controls. Give its parent a definite height.
+Offsets, gestures, responsive width and resize alignment use that local
+viewport. With ResizeObserver, panel size changes trigger measurement.
+Switching between window and local scrolling remounts the scroller. The default is window scrolling.
+Hash synchronization remains document-wide.
+
 `dynamicViewport` defaults to false. When enabled, page height, normal-flow
 minimum height and the default indicator container height use `100vh` until
 mount and switch to `100dvh` where supported. Explicit indicator container
 styles take precedence. Realignment still requires `realignOnResize`.
+
+## Page focus and announcements
+
+`focusOnPageChange` and `announcePageChanges` are independent opt-ins.
+Only committed `navigation` and `imperative` changes can move focus.
+Announcements follow index commits and skip changes that focus a new group.
+`getPageLabel` accepts a one-based page number and the total page count.
+Without either option, wrapper semantics and focus behavior are unchanged.
 
 ## Scroll sensitivity
 
@@ -67,6 +91,14 @@ Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 `children`, and `history`. Browser-location changes use `history`; applying
 them does not write another URL entry. Existing page matching remains
 position-based unless `preserveActivePage` is enabled.
+
+The optional `onScrollProgress(progress: number)` callback samples the
+mounted viewport on scroll, React updates and resize. Progress is the
+distance from the first page start divided by the distance between the
+first and last starts, clamped to [0, 1]. Empty, single-page and collapsed
+ranges return 0. Consecutive equal values are suppressed. Disabling the
+callback clears the previous sample. Server rendering emits nothing.
+The callback observes physical scroll offsets even in controlled mode.
 
 For an accepted page change that aligns the viewport, `onTransitionEnd`
 receives the same event once after `onAfterPageChange` and completion of any

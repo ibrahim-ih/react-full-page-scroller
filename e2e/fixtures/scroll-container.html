@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      body {
+        margin: 0;
+        padding-top: 100px;
+        height: 1800px;
+      }
+      #root {
+        display: flex;
+      }
+      article {
+        width: 40vw;
+        height: 300px;
+      }
+      #nested {
+        height: 80px;
+        overflow: auto;
+        margin-top: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import FullPage from '/src/index.tsx'
+      const h = React.createElement
+      createRoot(document.getElementById('root')).render(
+        ['Left', 'Right'].map((name) =>
+          h(
+            'article',
+            { key: name },
+            h(
+              FullPage,
+              {
+                horizontal:
+                  name === 'Left' && location.search === '?horizontal',
+                scrollContainer: true,
+                onScrollProgress(progress) {
+                  document.body.dataset[name.toLowerCase()] = String(progress)
+                },
+                keyboardNavigation: true,
+                keyboardNavigationLabel: name,
+                accessibleNavigation: true,
+                realignOnResize: true,
+                scrollDuration: 100,
+                scrollLockDuration: 0,
+                responsiveMode: 'breakpoint',
+                responsiveBreakpoint: 160,
+                pageNav: [{ title: 'First' }, { title: 'Second' }]
+              },
+              h(
+                'section',
+                null,
+                'First page',
+                name === 'Left' &&
+                  h(
+                    'div',
+                    { id: 'nested' },
+                    h('div', { style: { height: 400 } }, 'Nested')
+                  )
+              ),
+              h('section', null, 'Second page')
+            )
+          )
+        )
+      )
+    </script>
+  </body>
+</html>

@@ -61,6 +61,8 @@
             keyboardNavigationLabel: 'Sections',
             preservePageChildren: true,
             accessibleNavigation,
+            focusOnPageChange: options.has('focus'),
+            announcePageChanges: options.has('announce'),
             respectReducedMotion: options.has('respectMotion'),
             realignOnResize: options.has('realign'),
             getPageIndicatorLabel: (page) => `Page ${page}`,

@@ -293,3 +293,15 @@ test('renders the hook example from the static documentation', async ({
   expect(html).toContain('Next page')
   expect(html).toContain('Details')
 })
+
+test('renders the 0.5.0 panel snippet from the static documentation', async ({
+  page
+}) => {
+  await page.goto('/docs.html#new-in-050')
+  const snippet = page
+    .locator('pre code')
+    .filter({ hasText: 'onScrollProgress' })
+  const html = renderGeneratedCode(await snippet.innerText())
+  expect(html).toContain('Gallery progress')
+  expect(html).toContain('Slide 3 of 3')
+})

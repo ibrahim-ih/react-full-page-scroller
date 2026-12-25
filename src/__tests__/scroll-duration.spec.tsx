@@ -99,6 +99,32 @@ describe('scroll duration', () => {
     }
   })
 
+  it('reports the animated position independently of the committed index', () => {
+    const report = jest.fn()
+    const ref = React.createRef<FullPageHandle>()
+    const { getByText } = render(
+      <FullPage ref={ref} scrollDuration={400} onScrollProgress={report}>
+        <div>Start</div>
+        <div>End</div>
+      </FullPage>
+    )
+    for (const [index, title] of ['Start', 'End'].entries()) {
+      jest
+        .spyOn(getByText(title), 'getBoundingClientRect')
+        .mockImplementation(
+          () => new DOMRect(0, index * 600 - currentScrollY, 800, 600)
+        )
+    }
+    act(() => {
+      ref.current?.goToPage(1)
+    })
+    expect(ref.current?.getCurrentPage?.()).toBe(1)
+    expect(report.mock.calls).toEqual([[0]])
+    runFrame(200)
+    runFrame(400)
+    expect(report.mock.calls).toEqual([[0], [0.75], [1]])
+  })
+
   it.each([undefined, 0])(
     'completes accepted controlled changes in order with duration %s',
     (duration) => {

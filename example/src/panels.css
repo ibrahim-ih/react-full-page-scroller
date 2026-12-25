@@ -1,0 +1,121 @@
+.panels {
+  max-width: 1080px;
+  margin: auto;
+  padding: 28px clamp(16px, 4vw, 48px) 64px;
+}
+.panels nav,
+.panel header,
+.panel footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panels nav {
+  margin-bottom: clamp(32px, 6vh, 68px);
+}
+.panels a {
+  color: inherit;
+  text-underline-offset: 5px;
+}
+.panels h1 {
+  margin: 12px 0 16px;
+  font-size: clamp(36px, 5vw, 62px);
+}
+.panels .lead {
+  max-width: 66ch;
+}
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+.panel {
+  --accent: #d4ff70;
+  min-width: 0;
+  background: #182b42;
+  border: 1px solid #39506b;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.panel.sideways {
+  --accent: #85e7ff;
+}
+.panel header,
+.panel footer {
+  padding: 16px 20px;
+}
+.panel h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.panel header span {
+  font-size: 24px;
+  color: var(--accent);
+}
+.panel-viewport {
+  height: 20rem;
+}
+.panel-slide {
+  padding: 24px;
+  display: grid;
+  align-items: center;
+  overflow: auto;
+  background:
+    radial-gradient(
+      circle at 105% -10%,
+      var(--accent) 0 18%,
+      transparent 18.3%
+    ),
+    #102238;
+}
+.panel-slide:nth-child(2) {
+  background-position: 0 100%;
+  background-size: 100% 150%;
+}
+.panel-slide span {
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.panel-slide h3 {
+  margin: 14px 0 8px;
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.panel-slide p {
+  margin: 0;
+  line-height: 1.55;
+  color: #d0dce8;
+}
+.panel progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+  color-scheme: dark;
+}
+.panel button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #102238;
+  font-weight: 700;
+  cursor: pointer;
+}
+.panel button:disabled {
+  background: #33475e;
+  color: #b6c4d5;
+  cursor: default;
+}
+.panels :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.panels .panel-slide:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}

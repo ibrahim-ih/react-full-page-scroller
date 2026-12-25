@@ -8,6 +8,22 @@ build.
 After changing the library, rebuild it and reinstall the example dependencies
 before rebuilding the demo: `file:..` is installed as a package copy.
 
+## Try the 0.5.0 panels
+
+Choose **Explore 0.5.0** on the home page or open `./?example=panels`.
+The [hosted example](https://ibrahim-ih.github.io/react-full-page-scroller/?example=panels)
+uses the same route.
+
+![The vertical panel on page one and the horizontal panel halfway through the example](panels.png)
+
+- Scroll either panel to compare independent vertical and horizontal navigation.
+- Tab to a region and press the indicated arrows. The progress bar follows
+  the viewport while the counter shows the committed page.
+- Use **Next** or **Previous** to move focus to the named destination.
+  Keyboard navigation from the region keeps focus there and updates its live status.
+- See [PanelExample.tsx](src/PanelExample.tsx) for the implementation and
+  `./docs.html#new-in-050` for a standalone JSX example.
+
 ## Try the new options in 0.4.0
 
 1. Open **Indicators** and expand **Interaction options**. Choose a wheel

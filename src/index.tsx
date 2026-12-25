@@ -1,3 +1,4 @@
+import { validateLabel } from './validateLabel'
 import React from 'react'
 import Page from './Page'
 import PageIndicator from './PageIndicator'
@@ -38,7 +39,10 @@ export interface FullPageProps {
   indicatorStyle?: React.CSSProperties
   indicatorStyleActive?: React.CSSProperties
   scrollLockDuration?: number
+  onScrollProgress?: (progress: number) => void
   scrollDuration?: number
+  horizontal?: boolean
+  scrollContainer?: boolean
   wheelThreshold?: number
   touchThreshold?: number
   automaticScrolling?: boolean
@@ -55,6 +59,9 @@ export interface FullPageProps {
   keyboardNavigation?: boolean
   keyboardNavigationLabel?: string
   accessibleNavigation?: boolean
+  focusOnPageChange?: boolean
+  announcePageChanges?: boolean
+  getPageLabel?: (pageNumber: number, totalPages: number) => string
   getPageIndicatorLabel?: (pageNumber: number) => string
   respectReducedMotion?: boolean
   dynamicViewport?: boolean
@@ -76,7 +83,6 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       children = null,
       pageNav: pageNavProp,
       sectionIds,
-      syncHash = false,
       showPageNav = true,
       showPageIndicators = true,
       pageNavContainerClassName,
@@ -85,31 +91,19 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
       pageIndicatorsContainerStyle,
       indicatorStyle,
       indicatorStyleActive,
-      scrollLockDuration,
-      scrollDuration,
-      wheelThreshold,
-      touchThreshold,
-      automaticScrolling = true,
-      responsiveMode = 'fullpage',
-      responsiveBreakpoint,
-      pageIndex,
-      initialPageIndex,
-      onPageIndexChange,
-      onBeforePageChange,
-      onAfterPageChange,
-      onTransitionEnd,
       preservePageChildren = false,
-      preserveActivePage = false,
       keyboardNavigation = false,
       keyboardNavigationLabel = 'Full page navigation',
       accessibleNavigation = false,
       getPageIndicatorLabel,
       respectReducedMotion = false,
-      dynamicViewport,
-      realignOnResize = false
+      responsiveMode = 'fullpage',
+      scrollContainer: panel = false,
+      ...scrollerProps
     },
     ref
   ) => {
+    const scrollContainer = panel || !!scrollerProps.horizontal
     const pageScrollerRef = React.useRef<PageScroller>(null)
     const navigationHandle = React.useMemo<FullPageNavigationHandle>(() => {
       const goToPage = (index: number) =>
@@ -151,43 +145,33 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
             : { backgroundColor: '#fff' }
         : indicatorStyleActive
 
-    if (
-      keyboardNavigation &&
-      (typeof keyboardNavigationLabel !== 'string' ||
-        keyboardNavigationLabel.trim().length === 0)
-    ) {
-      throw new Error('keyboardNavigationLabel must be a non-empty string')
-    }
-
+    if (keyboardNavigation)
+      validateLabel(keyboardNavigationLabel, 'keyboardNavigationLabel')
     return (
       <PageScroller
+        {...scrollerProps}
+        key={scrollerProps.horizontal ? 2 : Number(panel)}
+        scrollContainer={panel}
+        // Keep internal wrapper attributes private even for untyped callers.
+        className={undefined}
+        onKeyDown={undefined}
         ref={pageScrollerRef}
         navigationHandle={navigationHandle}
         style={{
-          display: 'flex',
-          flexDirection: 'column',
+          ...(scrollContainer
+            ? {
+                height: '100%',
+                position: 'relative',
+                overflowY: 'auto',
+                overscrollBehaviorY: 'contain'
+              }
+            : { display: 'flex', flexDirection: 'column' }),
           outlineOffset: keyboardNavigation ? '-3px' : undefined
         }}
-        scrollLockDuration={scrollLockDuration}
-        scrollDuration={scrollDuration}
-        wheelThreshold={wheelThreshold}
-        touchThreshold={touchThreshold}
-        automaticScrolling={automaticScrolling}
         responsiveMode={responsiveMode}
-        responsiveBreakpoint={responsiveBreakpoint}
-        pageIndex={pageIndex}
-        initialPageIndex={initialPageIndex}
         sectionIds={sectionIds}
-        syncHash={syncHash}
-        onPageIndexChange={onPageIndexChange}
-        onBeforePageChange={onBeforePageChange}
-        onAfterPageChange={onAfterPageChange}
-        onTransitionEnd={onTransitionEnd}
-        preserveActivePage={preserveActivePage}
         keyboardNavigation={keyboardNavigation}
         respectReducedMotion={respectReducedMotion}
-        dynamicViewport={dynamicViewport}
-        realignOnResize={realignOnResize}
         tabIndex={keyboardNavigation ? 0 : undefined}
         role={keyboardNavigation ? 'region' : undefined}
         aria-label={keyboardNavigation ? keyboardNavigationLabel : undefined}
@@ -196,7 +180,11 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
           <PageNav
             accessibleNavigation={accessibleNavigation}
             className={pageNavContainerClassName}
-            style={pageNavContainerStyle}
+            style={
+              scrollContainer
+                ? { position: 'absolute', top: 0, ...pageNavContainerStyle }
+                : pageNavContainerStyle
+            }
           />
         )}
         {showPageIndicators && (
@@ -207,7 +195,16 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
             getPageIndicatorLabel={getPageIndicatorLabel}
             respectReducedMotion={respectReducedMotion}
             className={pageIndicatorsContainerClassName}
-            containerStyle={pageIndicatorsContainerStyle}
+            containerStyle={
+              scrollContainer
+                ? {
+                    position: 'absolute',
+                    top: 0,
+                    right: 0,
+                    ...pageIndicatorsContainerStyle
+                  }
+                : pageIndicatorsContainerStyle
+            }
           />
         )}
         {React.Children.toArray(children).map((child, id) => (

@@ -263,6 +263,8 @@ try {
       trigger: 'imperative'
     }
     const props: FullPageProps = {
+      horizontal: true,
+      scrollContainer: true,
       pageNav,
       showPageNav: false,
       showPageIndicators: false,
@@ -279,12 +281,16 @@ try {
       onPageIndexChange,
       onBeforePageChange: () => false,
       onAfterPageChange: (event) => void event,
+      onScrollProgress: (progress) => void progress.toFixed(2),
       onTransitionEnd: (event) => void event.nextIndex,
       preservePageChildren: true,
       preserveActivePage: true,
       keyboardNavigation: true,
       keyboardNavigationLabel: 'Sections',
       accessibleNavigation: true,
+      focusOnPageChange: true,
+      announcePageChanges: true,
+      getPageLabel: (page, total) => page + ' / ' + total,
       getPageIndicatorLabel: (pageNumber) => \`Section \${pageNumber}\`,
       respectReducedMotion: true,
       dynamicViewport: true,

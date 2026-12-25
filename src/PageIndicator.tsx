@@ -1,5 +1,9 @@
+import { validateLabel } from './validateLabel'
 import React from 'react'
-import PageIndicatorButton from './PageIndicatorButton'
+import { reducedMotionQuery } from './helper'
+import PageIndicatorButton, {
+  defaultIndicatorStyle
+} from './PageIndicatorButton'
 
 export interface IndicatorStyle {
   indicatorStyle?: React.CSSProperties
@@ -19,15 +23,6 @@ export interface PageIndicatorProps extends IndicatorStyle {
   respectReducedMotion?: boolean
 }
 
-const defaultIndicatorStyle: React.CSSProperties = {
-  height: '8px',
-  width: '8px',
-  margin: '10px',
-  borderRadius: '4px',
-  backgroundColor: 'white',
-  transition: 'width 500ms ease'
-}
-
 const PageIndicator = ({
   viewportHeight = '100vh',
   pageCount = 1,
@@ -45,12 +40,12 @@ const PageIndicator = ({
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false)
 
   React.useEffect(() => {
-    if (!respectReducedMotion || typeof window.matchMedia !== 'function') {
+    const mediaQuery = respectReducedMotion && reducedMotionQuery()
+    if (!mediaQuery) {
       setPrefersReducedMotion(false)
       return
     }
 
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     const updatePreference = (event: MediaQueryListEvent): void => {
       setPrefersReducedMotion(event.matches)
     }
@@ -91,14 +86,7 @@ const PageIndicator = ({
         const label = accessibleNavigation
           ? getPageIndicatorLabel(index + 1)
           : undefined
-        if (
-          accessibleNavigation &&
-          (typeof label !== 'string' || label.trim().length === 0)
-        ) {
-          throw new Error(
-            'getPageIndicatorLabel must return a non-empty string'
-          )
-        }
+        if (accessibleNavigation) validateLabel(label, 'getPageIndicatorLabel')
         return (
           <PageIndicatorButton
             active={active}

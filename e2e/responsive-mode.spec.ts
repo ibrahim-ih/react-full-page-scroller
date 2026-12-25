@@ -90,3 +90,108 @@ test('tracks dynamic height changes without a window resize', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(section).toHaveCSS('min-height', '600px')
 })
+
+test('isolates scroll containers during gestures, navigation and resize', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html', fixtureUrl).href)
+  const left = page.getByRole('region', { name: 'Left' })
+  const right = page.getByRole('region', { name: 'Right' })
+  const nested = page.locator('#nested')
+  await expect(left).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 50))
+  await nested.hover()
+  await page.mouse.wheel(0, 120)
+  await expect
+    .poll(() => nested.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0)
+  await expect(left).toHaveJSProperty('scrollTop', 0)
+  await nested.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+  })
+  await page.mouse.wheel(0, 120)
+  await expect(left).toHaveJSProperty('scrollTop', 300)
+  await expect(right).toHaveJSProperty('scrollTop', 0)
+  await right.press('End')
+  await expect(right).toHaveJSProperty('scrollTop', 300)
+  await page
+    .locator('article')
+    .first()
+    .evaluate((el) => {
+      el.style.height = '240px'
+    })
+  await expect(left).toHaveJSProperty('scrollTop', 240)
+  await page.getByRole('button', { name: 'First', exact: true }).first().click()
+  await expect(left).toHaveJSProperty('scrollTop', 0)
+  await expect(right).toHaveJSProperty('scrollTop', 300)
+  expect(await page.evaluate(() => window.scrollY)).toBe(50)
+})
+
+test('horizontal panels track the active page through gestures, resizing and flow', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html?horizontal', fixtureUrl).href)
+  const left = page.getByRole('region', { name: 'Left' })
+  const right = page.getByRole('region', { name: 'Right' })
+  const panel = page.locator('article').first()
+  await expect(left).toBeVisible()
+  await panel.evaluate((el) => {
+    el.style.width = '360px'
+  })
+  await left.press('ArrowRight')
+  await expect(left).toHaveJSProperty('scrollLeft', 360)
+  await expect(left).toHaveJSProperty('scrollTop', 0)
+  await panel.evaluate((el) => {
+    el.style.width = '300px'
+  })
+  await expect(left).toHaveJSProperty('scrollLeft', 300)
+  await left.press('ArrowLeft')
+  await expect(left).toHaveJSProperty('scrollLeft', 0)
+  const nested = page.locator('#nested')
+  await nested.hover()
+  await page.mouse.wheel(0, 100)
+  await expect
+    .poll(() => nested.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0)
+  await expect(left).toHaveJSProperty('scrollLeft', 0)
+  await left.hover({ position: { x: 50, y: 230 } })
+  await page.mouse.wheel(120, 0)
+  await expect(left).toHaveJSProperty('scrollLeft', 300)
+  await panel.evaluate((el) => {
+    el.style.width = '150px'
+  })
+  await expect(left).toHaveJSProperty('scrollTop', 300)
+  await panel.evaluate((el) => {
+    el.style.width = '320px'
+  })
+  await expect(left).toHaveJSProperty('scrollLeft', 320)
+  await expect(right).toHaveJSProperty('scrollTop', 0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('reports independent progress for horizontal and vertical viewports', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html?horizontal', fixtureUrl).href)
+  const left = page.getByRole('region', { name: 'Left' })
+  const right = page.getByRole('region', { name: 'Right' })
+  const body = page.locator('body')
+  await expect(body).toHaveAttribute('data-left', '0')
+  await expect(body).toHaveAttribute('data-right', '0')
+  await left.evaluate((el) => {
+    el.scrollLeft = el.clientWidth / 4
+  })
+  await expect
+    .poll(() => body.evaluate((el) => Number(el.dataset.left)))
+    .toBeCloseTo(0.25, 2)
+  await expect(body).toHaveAttribute('data-right', '0')
+  await right.evaluate((el) => {
+    el.scrollTop = el.clientHeight / 2
+  })
+  await expect(body).toHaveAttribute('data-right', '0.5')
+  await left.press('ArrowRight')
+  await expect(body).toHaveAttribute('data-left', '1')
+  await expect(body).toHaveAttribute('data-right', '0.5')
+  await left.press('ArrowLeft')
+  await expect(body).toHaveAttribute('data-left', '0')
+})

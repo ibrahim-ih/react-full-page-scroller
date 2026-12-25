@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import FullPage, { type FullPageProps } from '../index'
 
@@ -19,6 +19,32 @@ describe('scroll sensitivity', () => {
   })
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  it('keeps wheel input independent of a handled touch after the lock expires', () => {
+    jest.useFakeTimers()
+    try {
+      const change = jest.fn()
+      const { getByText } = render(
+        pages({ scrollLockDuration: 0, onPageIndexChange: change })
+      )
+      const target = getByText('First')
+      const point = (clientY: number) => ({
+        touches: [{ clientX: 0, clientY }]
+      })
+      fireEvent.touchStart(target, point(100))
+      fireEvent.touchMove(target, point(80))
+      act(() => jest.runOnlyPendingTimers())
+      fireEvent.touchMove(target, point(60))
+      expect(change).toHaveBeenCalledTimes(1)
+      fireEvent.wheel(target, { deltaY: 1 })
+      expect(change).toHaveBeenLastCalledWith(
+        2,
+        expect.objectContaining({ trigger: 'wheel' })
+      )
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it.each([-1, NaN, Infinity])('rejects invalid thresholds of %s', (value) => {

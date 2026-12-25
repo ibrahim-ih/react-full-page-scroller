@@ -54,9 +54,12 @@ test('provides documentation without JavaScript', async ({
     await page.getByRole('link', { name: 'Read the documentation' }).click()
     await expect(page).toHaveURL(/\/docs\.html$/)
     await expect(page.getByRole('heading', { name: 'API' })).toBeVisible()
-    await expect(page.getByText('The 0.4.x API supports')).toBeVisible()
+    await expect(page.getByText('The 0.5.x API supports')).toBeVisible()
     await expect(
-      page.getByText('npm install react-full-page-scroller@^0.4.0')
+      page.getByText('npm install react-full-page-scroller@^0.5.0')
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'New in 0.5.0' })
     ).toBeVisible()
     await expect(
       page.getByRole('heading', { name: 'New in 0.4.0' })
@@ -64,7 +67,16 @@ test('provides documentation without JavaScript', async ({
     await expect(
       page.getByRole('link', { name: 'controlled example' })
     ).toHaveAttribute('href', './?example=controlled')
+    await expect(
+      page.getByRole('link', { name: 'Try the two-panel demo' })
+    ).toHaveAttribute('href', './?example=panels')
     for (const name of [
+      'scrollContainer',
+      'horizontal',
+      'onScrollProgress',
+      'focusOnPageChange',
+      'announcePageChanges',
+      'getPageLabel',
       'useFullPage',
       'onTransitionEnd',
       'dynamicViewport',
@@ -558,6 +570,12 @@ test('documents the public API and navigates using an indicator', async ({
     'onBeforePageChange',
     'onAfterPageChange',
     'onTransitionEnd',
+    'scrollContainer',
+    'horizontal',
+    'onScrollProgress',
+    'focusOnPageChange',
+    'announcePageChanges',
+    'getPageLabel',
     'wheelThreshold',
     'touchThreshold',
     'dynamicViewport',

@@ -7,6 +7,27 @@ import { renderToString } from 'react-dom/server'
 import FullPage from '.'
 
 describe('FullPage server rendering', () => {
+  it('does not publish scroll progress before mounting', () => {
+    const report = jest.fn()
+    renderToString(
+      <FullPage onScrollProgress={report}>
+        <div>One</div>
+        <div>Two</div>
+      </FullPage>
+    )
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it('sizes container pages without browser globals', () => {
+    const html = renderToString(
+      <FullPage scrollContainer dynamicViewport>
+        <div>Page</div>
+      </FullPage>
+    )
+    expect(html).toContain('overflow-y:auto')
+    expect(html).toContain('height:100%;width:100%')
+  })
+
   it('renders pages without accessing browser globals', () => {
     expect(typeof window).toBe('undefined')
     expect(
