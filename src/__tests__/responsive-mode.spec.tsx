@@ -54,6 +54,7 @@ describe('responsive layout mode', () => {
     expect(touchMove.defaultPrevented).toBe(false)
 
     scroller.focus()
+    expect(fireEvent.keyDown(scroller, { key: 'End' })).toBe(true)
     const key = new KeyboardEvent('keydown', {
       key: 'PageDown',
       bubbles: true,

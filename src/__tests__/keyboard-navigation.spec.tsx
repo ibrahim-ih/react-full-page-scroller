@@ -83,6 +83,69 @@ describe('focused keyboard navigation', () => {
     expect(key('ArrowUp').defaultPrevented).toBe(false)
   })
 
+  it('jumps to both ends without intermediate changes and respects the lock', () => {
+    jest.useFakeTimers()
+    const scroll = jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const change = jest.fn()
+    render(
+      <FullPage
+        keyboardNavigation
+        scrollLockDuration={150}
+        onPageIndexChange={change}
+      >
+        <div>First</div>
+        <div>Second</div>
+        <div>Third</div>
+      </FullPage>
+    )
+    const region = screen.getByRole('region')
+    const press = (key: string) => fireEvent.keyDown(region, { key })
+    expect(press('End')).toBe(true)
+    region.focus()
+    expect(press('Home')).toBe(true)
+    expect(press('End')).toBe(false)
+    expect(scroll).toHaveBeenLastCalledWith(0, 2 * window.innerHeight)
+    expect(press('End')).toBe(true)
+    expect(press('Home')).toBe(false)
+    expect(change).toHaveBeenCalledTimes(1)
+    act(() => jest.advanceTimersByTime(150))
+    expect(press('Home')).toBe(false)
+    expect(scroll).toHaveBeenLastCalledWith(0, 0)
+    expect(change.mock.calls).toEqual([
+      [2, { previousIndex: 0, nextIndex: 2, trigger: 'keyboard' }],
+      [0, { previousIndex: 2, nextIndex: 0, trigger: 'keyboard' }]
+    ])
+    expect(region).toHaveFocus()
+  })
+
+  it('leaves canceled jumps to the browser and waits for controlled updates', () => {
+    const scroll = jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const change = jest.fn()
+    const before = jest.fn().mockReturnValueOnce(false)
+    render(
+      <FullPage
+        keyboardNavigation
+        pageIndex={0}
+        onBeforePageChange={before}
+        onPageIndexChange={change}
+      >
+        <div>First</div>
+        <div>Second</div>
+        <div>Third</div>
+      </FullPage>
+    )
+    const region = screen.getByRole('region')
+    region.focus()
+    expect(fireEvent.keyDown(region, { key: 'End' })).toBe(true)
+    expect(change).not.toHaveBeenCalled()
+    expect(fireEvent.keyDown(region, { key: 'End' })).toBe(false)
+    expect(change).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ trigger: 'keyboard' })
+    )
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
   it('leaves modifiers, Tab and focused descendants alone', () => {
     const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
     render(
@@ -106,6 +169,8 @@ describe('focused keyboard navigation', () => {
 
     for (const options of [
       { key: 'Tab' },
+      { key: 'End', ctrlKey: true },
+      { key: 'End', shiftKey: true },
       { key: 'ArrowDown', ctrlKey: true },
       { key: 'ArrowDown', shiftKey: true },
       { key: 'ArrowDown', altKey: true },
@@ -131,6 +196,7 @@ describe('focused keyboard navigation', () => {
         bubbles: true,
         cancelable: true
       })
+      expect(fireEvent.keyDown(element, { key: 'End' })).toBe(true)
       fireEvent(element, event)
       expect(event.defaultPrevented).toBe(false)
     }

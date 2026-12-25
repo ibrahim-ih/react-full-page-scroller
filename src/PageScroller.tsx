@@ -547,27 +547,22 @@ export default class PageScroller extends React.Component<
     }
 
     const { key } = event
-    const forward = this.#horizontal ? 'ArrowRight' : 'ArrowDown'
-    const back = this.#horizontal ? 'ArrowLeft' : 'ArrowUp'
-    let direction =
-      key === forward
-        ? this.#horizontalSign
-        : key === back
-          ? -this.#horizontalSign
-          : 0
-    if (key === 'PageDown') direction = 1
-    if (key === 'PageUp') direction = -1
-    if (direction === 0) return
+    const current = this.#activeIndex
+    let next = current
+    if (key === 'Home') next = 0
+    if (key === 'End') next = this.#pages - 1
+    if (key === 'PageDown') next++
+    if (key === 'PageUp') next--
+    if (key === (this.#horizontal ? 'ArrowRight' : 'ArrowDown'))
+      next += this.#horizontalSign
+    if (key === (this.#horizontal ? 'ArrowLeft' : 'ArrowUp'))
+      next -= this.#horizontalSign
 
-    const nextPage = this.#activeIndex + direction
-    if (!isPageIndex(nextPage, this.#pages)) return
-
-    if (this.#scrollLocker !== null) {
-      event.preventDefault()
-      return
-    }
-
-    if (this.#requestPageChange(nextPage, 'keyboard')) {
+    if (next === current || !isPageIndex(next, this.#pages)) return
+    if (
+      this.#scrollLocker !== null ||
+      this.#requestPageChange(next, 'keyboard')
+    ) {
       event.preventDefault()
     }
   }
