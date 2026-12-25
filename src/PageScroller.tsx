@@ -59,6 +59,9 @@ interface PageScrollerState {
   normalFlow: boolean
 }
 
+const horizontalSign = (style: CSSStyleDeclaration) =>
+  style.direction === 'rtl' ? -1 : 1
+
 const pagesOf = (children: React.ReactNode) =>
   getValidChildren(children).filter((child) => child.type === Page)
 
@@ -103,11 +106,15 @@ export default class PageScroller extends React.Component<
     return this.#local ? this.#scrollerRef.current : null
   }
 
+  // RTL scrollLeft and offsetLeft decrease as logical page indices increase.
+  #horizontalSign = 1
+
   #scrollOffset() {
-    return (
-      this.#container?.[this.#horizontal ? 'scrollLeft' : 'scrollTop'] ??
-      window.scrollY
-    )
+    const panel = this.#container
+    if (!panel) return window.scrollY
+    return this.#horizontal
+      ? panel.scrollLeft * this.#horizontalSign
+      : panel.scrollTop
   }
 
   #scrollPosition() {
@@ -122,7 +129,7 @@ export default class PageScroller extends React.Component<
 
   #scrollInstantly(offset: number) {
     this.#target.scrollTo({
-      left: this.#horizontal ? offset : 0,
+      left: this.#horizontal ? offset * this.#horizontalSign : 0,
       top: this.#horizontal ? 0 : offset,
       behavior: 'instant'
     })
@@ -342,7 +349,7 @@ export default class PageScroller extends React.Component<
     if (hashPageIndex !== null && hashPageIndex !== activePageIndex) {
       if (this.props.pageIndex === undefined) {
         this.setState({ pageIndex: hashPageIndex }, () => {
-          this.#scrollToOffset(this.#pageOffset(hashPageIndex))
+          this.#scrollToPage(hashPageIndex)
         })
       } else {
         this.#navigateToLocationHash(hashPageIndex)
@@ -351,7 +358,7 @@ export default class PageScroller extends React.Component<
     }
 
     if (activePageIndex > 0 && this.#pages > 0) {
-      this.#scrollToOffset(this.#pageOffset(activePageIndex))
+      this.#scrollToPage(activePageIndex)
     } else if (this.#tracksNativeScroll()) {
       this.#handleScroll()
     }
@@ -373,11 +380,19 @@ export default class PageScroller extends React.Component<
       const extent = horizontal ? element.scrollWidth : element.scrollHeight
       if (extent > size) {
         const offset = horizontal ? element.scrollLeft : element.scrollTop
-        const hasRoom = delta < 0 ? offset > 0 : offset + size < extent - 1
+        // A nonzero scrollLeft already tells us the direction of overflow.
+        const style = horizontal && !offset ? getComputedStyle(element) : null
+        const sign = style
+          ? horizontalSign(style)
+          : horizontal && offset < 0
+            ? -1
+            : 1
+        const hasRoom =
+          delta * sign < 0 ? offset !== 0 : offset * sign + size < extent - 1
         if (
           hasRoom &&
           /^(auto|scroll|overlay)$/.test(
-            window.getComputedStyle(element)[
+            (style ?? getComputedStyle(element))[
               horizontal ? 'overflowX' : 'overflowY'
             ]
           )
@@ -482,7 +497,9 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    const nextPage = this.#activeIndex + (delta > 0 ? 1 : -1)
+    const nextPage =
+      this.#activeIndex +
+      Math.sign(delta) * (horizontal ? this.#horizontalSign : 1)
     if (!isPageIndex(nextPage, this.#pages)) return
 
     if (
@@ -529,17 +546,17 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    let direction = 0
-    if (
-      event.key === (this.#horizontal ? 'ArrowRight' : 'ArrowDown') ||
-      event.key === 'PageDown'
-    )
-      direction = 1
-    if (
-      event.key === (this.#horizontal ? 'ArrowLeft' : 'ArrowUp') ||
-      event.key === 'PageUp'
-    )
-      direction = -1
+    const { key } = event
+    const forward = this.#horizontal ? 'ArrowRight' : 'ArrowDown'
+    const back = this.#horizontal ? 'ArrowLeft' : 'ArrowUp'
+    let direction =
+      key === forward
+        ? this.#horizontalSign
+        : key === back
+          ? -this.#horizontalSign
+          : 0
+    if (key === 'PageDown') direction = 1
+    if (key === 'PageUp') direction = -1
     if (direction === 0) return
 
     const nextPage = this.#activeIndex + direction
@@ -628,7 +645,7 @@ export default class PageScroller extends React.Component<
       const direction = Math.sign(this.#scrollPos - currentPos)
       if (direction) this.#requestPageChange(pageIndex + direction, 'scroll')
     } else {
-      this.#scrollToOffset(this.#pageOffset(pageIndex))
+      this.#scrollToPage(pageIndex)
     }
   }
 
@@ -637,6 +654,8 @@ export default class PageScroller extends React.Component<
     this.#viewportObserver = undefined
     const root = this.#scrollerRef.current
     if (!root) return
+    if (this.props.horizontal)
+      this.#horizontalSign = horizontalSign(getComputedStyle(root))
     if (!this.#container) {
       if (
         !this.props.dynamicViewport ||
@@ -739,7 +758,8 @@ export default class PageScroller extends React.Component<
     this.props.onTransitionEnd?.(event)
   }
 
-  #scrollToOffset(offset: number, event?: PageChangeEvent): void {
+  #scrollToPage(index: number, event?: PageChangeEvent): void {
+    const offset = this.#pageOffset(index)
     this.#cancelScrollAnimation()
     this.#pendingTransition = event ?? null
     // Chromium can dispatch the resulting scroll before React commits the new index.
@@ -785,9 +805,9 @@ export default class PageScroller extends React.Component<
     const page = scroller?.children.item(pageIndex)
     if (!scroller || !page) throw new Error(`Missing page ${pageIndex}`)
     if (this.#container)
-      return (page as HTMLElement)[
-        this.#horizontal ? 'offsetLeft' : 'offsetTop'
-      ]
+      return this.#horizontal
+        ? (page as HTMLElement).offsetLeft * this.#horizontalSign
+        : (page as HTMLElement).offsetTop
     const pageRect = page.getBoundingClientRect()
     if (pageRect.height > 0) return pageRect.top + this.#scrollOffset()
     return (
@@ -814,7 +834,7 @@ export default class PageScroller extends React.Component<
     if (event.previousIndex === event.nextIndex) return
 
     if (align) {
-      this.#scrollToOffset(this.#pageOffset(event.nextIndex), event)
+      this.#scrollToPage(event.nextIndex, event)
       if (this.#scrollLocker !== null) clearTimeout(this.#scrollLocker)
       this.#scrollLocker = setTimeout(() => {
         this.#scrollLocker = null
@@ -878,7 +898,7 @@ export default class PageScroller extends React.Component<
 
   #navigateToPage = (index: number): boolean => {
     if (isPageIndex(index, this.#pages) && index === this.#activeIndex) {
-      this.#scrollToOffset(this.#pageOffset(index))
+      this.#scrollToPage(index)
       return true
     }
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Horizontal panels now follow inherited RTL direction for keyboard, swipe, wheel, native scrolling and progress.
+
 ### Changed
 
 - Reuse page offsets during navigation, skip unnecessary overflow style checks and avoid rendering unchanged page wrappers.

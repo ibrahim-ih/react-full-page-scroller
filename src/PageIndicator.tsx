@@ -27,15 +27,15 @@ const PageIndicator = ({
   viewportHeight = '100vh',
   pageCount = 1,
   activePage = 0,
-  goToPage = () => {},
+  goToPage,
   className,
   containerStyle,
-  style = {},
+  style,
   indicatorStyle,
-  indicatorStyleActive = { width: '20px' },
-  accessibleNavigation = false,
+  indicatorStyleActive,
+  accessibleNavigation,
   getPageIndicatorLabel = (pageNumber) => `Go to page ${pageNumber}`,
-  respectReducedMotion = false
+  respectReducedMotion
 }: PageIndicatorProps): React.ReactElement => {
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false)
 
@@ -82,14 +82,13 @@ const PageIndicator = ({
   return (
     <div className={className} style={pageIndicatorStyle}>
       {Array.from({ length: pageCount }, (_, index) => {
-        const active = index === activePage
         const label = accessibleNavigation
           ? getPageIndicatorLabel(index + 1)
           : undefined
         if (accessibleNavigation) validateLabel(label, 'getPageIndicatorLabel')
         return (
           <PageIndicatorButton
-            active={active}
+            active={index === activePage}
             pageIndex={index}
             goToPage={goToPage}
             key={index}
