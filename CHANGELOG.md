@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Reuse page offsets during navigation, skip unnecessary overflow style checks and avoid rendering unchanged page wrappers.
+
 ## 0.5.0
 
 ### Added
