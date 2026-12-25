@@ -238,3 +238,20 @@ test('RTL panels keep logical page order across gestures, keys and flow', async 
   await expect(body).toHaveAttribute('data-left', '0.25')
   await expect(body).toHaveAttribute('data-right', '0')
 })
+
+for (const mode of ['horizontal', 'rtl']) {
+  test(`Home and End follow document order in ${mode} panels`, async ({
+    page
+  }) => {
+    await page.goto(new URL(`scroll-container.html?${mode}`, fixtureUrl).href)
+    const panel = page.getByRole('region', { name: 'Left' })
+    const body = page.locator('body')
+    await panel.press('End')
+    await expect(body).toHaveAttribute('data-left', '1')
+    await panel.press('Home')
+    await expect(body).toHaveAttribute('data-left', '0')
+    await expect(panel).toBeFocused()
+    await expect(body).toHaveAttribute('data-right', '0')
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+}

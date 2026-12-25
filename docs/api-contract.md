@@ -59,6 +59,16 @@ minimum height and the default indicator container height use `100vh` until
 mount and switch to `100dvh` where supported. Explicit indicator container
 styles take precedence. Realignment still requires `realignOnResize`.
 
+## Keyboard shortcuts
+
+When `keyboardNavigation` is enabled and the region itself has focus,
+Home requests index 0 and End requests the last index. Both use document
+order on either axis, including RTL. A jump uses the `keyboard` trigger
+and follows the same lock, cancellation and controlled update rules as
+the arrow keys. A key targeting the active page retains its default action.
+Flow mode, modified keys, composition and focused descendants keep native
+keyboard handling.
+
 ## Page focus and announcements
 
 `focusOnPageChange` and `announcePageChanges` are independent opt-ins.

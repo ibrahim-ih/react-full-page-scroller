@@ -290,7 +290,8 @@ The scroller uses a local viewport with a height of `100vh`. Add
 
 Swipe sideways or scroll with a trackpad or vertical mouse wheel. Nested
 content scrolls first along the gesture axis. With keyboard navigation
-enabled, focus the region and use Left/Right or Page Up/Down. Page indices,
+enabled, focus the region and use Left/Right or Page Up/Down. Home and End
+jump to the first and last pages in either direction. Page indices,
 callbacks and imperative commands keep their usual order.
 
 **Right-to-left navigation (unreleased).** Wrap the example in
@@ -699,11 +700,17 @@ position-based, as before. This option does not change `PageNavItem.id`.
 
 #### Keyboard navigation
 
-The keyboard mode is opt-in. When enabled, the scroller is a
-focusable region; use Tab to focus it, then use Arrow Up/Down (Left/Right when horizontal) or Page Up/Down
-to move one page. Focus stays on the region. Keys in inputs, nested scroll
-areas and other descendants are not intercepted, and Tab and modified keys
-retain their normal behavior. Set `keyboardNavigationLabel` to a non-empty
+Enable `keyboardNavigation` and press Tab to focus the region. Use Arrow
+Up/Down (Left/Right when horizontal) or Page Up/Down to move one page.
+
+**Home and End (unreleased).** Press Home to jump to the first page or End
+to jump to the last. Both keys follow document order, including in RTL.
+A jump emits a single change with the `keyboard` trigger. If the requested
+page is already active, the browser handles the key.
+
+Focus stays on the region. Inputs, nested scroll areas and other descendants
+keep their own keyboard behavior. Tab and modified keys also retain their
+normal behavior. Set `keyboardNavigationLabel` to a non-empty
 localized name; an empty name throws an error when this mode is enabled.
 
 ```jsx
@@ -770,7 +777,7 @@ These optional props require 0.5.0 or later.
 
 With `focusOnPageChange`, each page wrapper becomes a named group with
 `tabIndex={-1}`. Built-in controls, ref commands and hook commands focus
-the destination at index commit with `preventScroll`. Arrow and paging keys
+the destination at index commit with `preventScroll`. Arrow keys, Page Up/Down, Home and End
 keep focus on the scroller so you can navigate repeatedly. Wheel, swipe,
 history, native scrolling and direct prop changes do not move focus.
 

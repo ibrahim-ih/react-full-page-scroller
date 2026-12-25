@@ -4,6 +4,7 @@
 
 ### Added
 
+- Press Home or End in a focused `keyboardNavigation` region to jump to the first or last page.
 - Horizontal panels now follow inherited RTL direction for keyboard, swipe, wheel, native scrolling and progress.
 
 ### Changed

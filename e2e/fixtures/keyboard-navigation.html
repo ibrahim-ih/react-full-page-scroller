@@ -69,7 +69,7 @@
             pageNav: accessibleNavigation
               ? [{ title: 'First section' }, { title: 'Second section' }]
               : undefined,
-            scrollLockDuration: 150,
+            scrollLockDuration: options.has('unlocked') ? 0 : 150,
             indicatorStyle: accessibleNavigation
               ? undefined
               : { width: '8px', height: '8px', backgroundColor: 'black' },
