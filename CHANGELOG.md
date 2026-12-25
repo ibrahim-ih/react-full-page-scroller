@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 ### Added
 
@@ -9,6 +9,13 @@
 - Added `scrollContainer` for independent scrolling inside sized panels.
 - Added optional page focus, live announcements and localized page names
   through `focusOnPageChange`, `announcePageChanges` and `getPageLabel`.
+
+### Changed
+
+- Kept scroll offsets and input locks outside React state and shared navigation
+  validation and reduced motion handling. Some validation messages are shorter.
+- Added a two-panel example and a GitHub Pages guide. All new props are
+  optional. Existing vertical window scrolling remains the default.
 
 ## 0.4.0
 
