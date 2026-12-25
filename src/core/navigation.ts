@@ -83,23 +83,24 @@ export function pageAtScroll(
   normalFlow: boolean,
   pageTop: (index: number) => number
 ): number {
+  if (count < 2) return 0
   let low = 0
-  let high = normalFlow ? count : count - 1
+  let high = count
+  let before = Infinity
+  let after = Infinity
   while (low < high) {
     const middle = Math.floor((low + high) / 2)
-    const top = pageTop(middle)
-    if (normalFlow ? top <= scrollY : top < scrollY) low = middle + 1
-    else high = middle
+    const distance = pageTop(middle) - scrollY
+    if (normalFlow ? distance <= 0 : distance < 0) {
+      low = middle + 1
+      before = -distance
+    } else {
+      high = middle
+      after = distance
+    }
   }
 
-  // Flow uses the last section that has started. Full page mode selects
-  // the nearest offset, preferring the later page at an exact midpoint.
-  if (normalFlow) return Math.max(0, low - 1)
-  if (
-    low > 0 &&
-    Math.abs(scrollY - pageTop(low - 1)) < Math.abs(scrollY - pageTop(low))
-  ) {
-    return low - 1
-  }
-  return low
+  // The search already measured both neighbors. Full pages prefer the
+  // later one on a tie, while flow selects the last section that started.
+  return normalFlow || before < after ? Math.max(0, low - 1) : low
 }
