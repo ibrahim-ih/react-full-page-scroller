@@ -42,6 +42,7 @@ export interface FullPageProps {
   onScrollProgress?: (progress: number) => void
   scrollDuration?: number
   horizontal?: boolean
+  loop?: boolean
   scrollContainer?: boolean
   wheelThreshold?: number
   touchThreshold?: number
@@ -108,17 +109,14 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
     const scrollContainer = panel || !!horizontal
     const pageScrollerRef = React.useRef<PageScroller>(null)
     const navigationHandle = React.useMemo<FullPageNavigationHandle>(() => {
-      const goToPage = (index: number) =>
-        pageScrollerRef.current?.goToPage(index) ?? false
-      const getTotalPages = () => pageScrollerRef.current?.getTotalPages() ?? 0
-      const getCurrentPage = () =>
-        pageScrollerRef.current?.getCurrentPage() ?? -1
+      const moveBy = (direction: -1 | 1) =>
+        pageScrollerRef.current?.moveBy(direction) ?? false
       return {
-        goToPage,
-        next: () => goToPage(getCurrentPage() + 1),
-        prev: () => goToPage(getCurrentPage() - 1),
-        getCurrentPage,
-        getTotalPages
+        goToPage: (index) => pageScrollerRef.current?.goToPage(index) ?? false,
+        next: () => moveBy(1),
+        prev: () => moveBy(-1),
+        getCurrentPage: () => pageScrollerRef.current?.getCurrentPage() ?? -1,
+        getTotalPages: () => pageScrollerRef.current?.getTotalPages() ?? 0
       }
     }, [])
 
