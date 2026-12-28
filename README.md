@@ -169,6 +169,7 @@ All props are optional.
 | `scrollLockDuration`                | `number`                         | Lock duration in milliseconds; defaults to `1000`.                                                     |
 | `wheelThreshold` (since 0.4.0)      | `number`                         | Minimum distance per wheel event in CSS pixels. Defaults to `0`.                                       |
 | `touchThreshold` (since 0.4.0)      | `number`                         | Minimum swipe distance in CSS pixels. Defaults to `10`.                                                |
+| `scrollEasing` (unreleased)         | `(progress: number) => number`   | Customize the curve for a positive `scrollDuration`.                                                   |
 | `scrollDuration`                    | `number`                         | Library scroll animation duration in milliseconds; omitted to preserve current behavior.               |
 | `automaticScrolling`                | `boolean`                        | Intercept wheel and touch for page navigation; defaults to `true`.                                     |
 | `responsiveMode`                    | `ResponsiveMode`                 | Select full-page, normal-flow, or breakpoint-based layout; defaults to `fullpage`.                     |
@@ -204,13 +205,34 @@ tick.
 
 `scrollDuration` accepts finite values from `0` to `2147483647` milliseconds.
 Invalid values throw a `RangeError`. When omitted, scrolling keeps its existing
-browser behavior. A positive value uses a library-managed ease-out transition;
-`0` scrolls immediately. This duration is independent of `scrollLockDuration`.
+browser behavior. A positive value uses a library-managed animation with a
+quadratic ease-out curve by default. A value of `0` scrolls immediately. This duration is independent of `scrollLockDuration`.
 If `respectReducedMotion` is enabled and the user prefers reduced motion, the
 library scrolls immediately and the built-in page-indicator transition is
 disabled. Transitions supplied through custom indicator styles are unchanged.
 A new navigation interrupts an active transition and continues from the
 current viewport position. Changes take effect on the next navigation.
+
+#### Custom scroll easing
+
+**Unreleased.** Pass a pure function to `scrollEasing` to map elapsed time
+to the fraction of the distance traveled. This example covers a quarter of
+the distance in the first half of a 400 ms transition.
+
+```tsx
+<FullPage scrollDuration={400} scrollEasing={(t) => t * t}>
+  <section>First</section>
+  <section>Second</section>
+</FullPage>
+```
+
+Use `(t) => t` for constant speed. The default is `(t) => t * (2 - t)`.
+The scroller samples the function only between 0 and 1 and fixes the start
+and end positions. It clamps finite results to that range. If the function
+throws or returns a non-finite value, that frame uses the default curve.
+
+Changes apply to the next navigation. Instant transitions, native scrolling
+and transitions skipped by `respectReducedMotion` bypass the function.
 
 #### Gesture thresholds
 

@@ -277,6 +277,7 @@ try {
       wheelThreshold: 4,
       touchThreshold: 20,
       scrollDuration: 0,
+      scrollEasing: (progress) => progress * progress,
       automaticScrolling: false,
       pageIndex: 0,
       onPageIndexChange,

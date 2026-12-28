@@ -281,3 +281,23 @@ for (const mode of ['vertical', 'horizontal', 'rtl']) {
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 }
+
+test('applies custom easing to RTL scroll offsets and reaches the target', async ({
+  page
+}) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.goto(new URL('scroll-container.html?rtl&ease-in', fixtureUrl).href)
+  const region = page.getByRole('region', { name: 'Left' })
+  await region.focus()
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
+  await page.keyboard.press('ArrowLeft')
+  await page.clock.runFor(50)
+  const position = () =>
+    region.evaluate((el) => -el.scrollLeft / el.clientWidth)
+  // At 50 ms the last 16 ms frame lies between 34 and 50 ms.
+  const halfway = await position()
+  expect(halfway).toBeGreaterThan(0.1)
+  expect(halfway).toBeLessThan(0.26)
+  await page.clock.runFor(80)
+  expect(await position()).toBeCloseTo(1, 2)
+})

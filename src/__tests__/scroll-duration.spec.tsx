@@ -205,6 +205,93 @@ describe('scroll duration', () => {
     expect(frames.size).toBe(0)
   })
 
+  it('samples the curve selected at navigation start and pins both endpoints', () => {
+    const ref = React.createRef<FullPageHandle>()
+    const easeIn = jest.fn((t: number) => t * t)
+    const linear = jest.fn((t: number) => t)
+    const end = jest.fn()
+    const view = (curve: (t: number) => number) => (
+      <FullPage
+        ref={ref}
+        scrollDuration={200}
+        scrollEasing={curve}
+        onTransitionEnd={end}
+      >
+        <div>First</div>
+        <div>Second</div>
+      </FullPage>
+    )
+    const { container, rerender } = render(view(easeIn))
+    jest
+      .spyOn(container.firstElementChild!, 'getBoundingClientRect')
+      .mockImplementation(() => new DOMRect(0, -currentScrollY, 0, 1200))
+    act(() => {
+      ref.current!.goToPage(1)
+    })
+    rerender(view(linear))
+    runFrame(-1)
+    expect(currentScrollY).toBe(0)
+    runFrame(100)
+    expect(currentScrollY).toBe(150)
+    runFrame(210)
+    expect(currentScrollY).toBe(600)
+    expect(easeIn.mock.calls).toEqual([[0.5]])
+    expect(linear).not.toHaveBeenCalled()
+    expect(end).toHaveBeenCalledTimes(1)
+    act(() => {
+      ref.current!.goToPage(0)
+    })
+    runFrame(100)
+    expect(currentScrollY).toBe(300)
+    runFrame(200)
+    expect(currentScrollY).toBe(0)
+    expect(linear.mock.calls).toEqual([[0.5]])
+    expect(end).toHaveBeenCalledTimes(2)
+  })
+
+  it('clamps overshoot and recovers from invalid samples without losing completion', () => {
+    const ref = React.createRef<FullPageHandle>()
+    const end = jest.fn()
+    const curve = jest
+      .fn()
+      .mockReturnValueOnce(-1)
+      .mockReturnValueOnce(2)
+      .mockReturnValueOnce(NaN)
+      .mockImplementationOnce(() => {
+        throw new Error('bad sample')
+      })
+      .mockReturnValueOnce(0.9)
+    render(
+      <FullPage
+        ref={ref}
+        scrollDuration={800}
+        scrollEasing={curve}
+        onTransitionEnd={end}
+      >
+        <div>First</div>
+        <div>Second</div>
+      </FullPage>
+    )
+    act(() => {
+      ref.current!.goToPage(1)
+    })
+    runFrame(100)
+    expect(currentScrollY).toBe(0)
+    runFrame(200)
+    expect(currentScrollY).toBe(600)
+    expect(end).not.toHaveBeenCalled()
+    runFrame(400)
+    expect(currentScrollY).toBe(450)
+    runFrame(600)
+    expect(currentScrollY).toBe(562.5)
+    runFrame(700)
+    expect(currentScrollY).toBe(540)
+    runFrame(800)
+    expect(currentScrollY).toBe(600)
+    expect(end).toHaveBeenCalledTimes(1)
+    expect(frames.size).toBe(0)
+  })
+
   it('animates for the configured duration with instant scroll steps', () => {
     const end = jest.fn()
     const ref = React.createRef<FullPageHandle>()
@@ -348,6 +435,7 @@ describe('scroll duration', () => {
       configurable: true,
       value: () => ({ matches: true })
     })
+    const curve = jest.fn()
     const end = jest.fn()
     const ref = React.createRef<FullPageHandle>()
     const scrollTo = jest.spyOn(window, 'scrollTo')
@@ -356,6 +444,7 @@ describe('scroll duration', () => {
         onTransitionEnd={end}
         ref={ref}
         scrollDuration={200}
+        scrollEasing={curve}
         respectReducedMotion
       >
         <div>First</div>
@@ -373,6 +462,7 @@ describe('scroll duration', () => {
       behavior: 'instant'
     })
     expect(frames.size).toBe(0)
+    expect(curve).not.toHaveBeenCalled()
 
     expect(end).toHaveBeenCalledTimes(1)
     unmount()

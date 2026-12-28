@@ -36,6 +36,7 @@ type PageScrollerProps = Pick<
     scrollLockDuration?: number
     onScrollProgress?: (progress: number) => void
     scrollDuration?: number
+    scrollEasing?: (progress: number) => number
     horizontal?: boolean
     loop?: boolean
     scrollContainer?: boolean
@@ -60,11 +61,12 @@ interface PageScrollerState {
   normalFlow: boolean
 }
 
+const clamp = (value: number) => Math.min(1, Math.max(0, value))
+
 const horizontalSign = (style: CSSStyleDeclaration) =>
   style.direction === 'rtl' ? -1 : 1
 
-const pagesOf = (children: React.ReactNode) =>
-  getValidChildren(children).filter((child) => child.type === Page)
+const isPage = (child: React.ReactElement) => child.type === Page
 
 export default class PageScroller extends React.Component<
   PageScrollerProps,
@@ -231,11 +233,13 @@ export default class PageScroller extends React.Component<
       const preserve =
         props.preserveActivePage && this.#pages && childrenChanged
       if (preserve) {
-        const key = pagesOf(previousProps.children)[previousIndex]?.key
+        const key = getValidChildren(previousProps.children).filter(isPage)[
+          previousIndex
+        ]?.key
         if (key != null) {
-          const match = pagesOf(props.children).findIndex(
-            (page) => page.key === key
-          )
+          const match = getValidChildren(props.children)
+            .filter(isPage)
+            .findIndex((page) => page.key === key)
           if (match >= 0) nextIndex = match
         }
       }
@@ -589,11 +593,7 @@ export default class PageScroller extends React.Component<
     if (this.#pages > 1) {
       const start = this.#pageOffset(0)
       const range = this.#pageOffset(this.#pages - 1) - start
-      if (range > 0)
-        progress = Math.min(
-          1,
-          Math.max(0, (this.#scrollOffset() - start) / range)
-        )
+      if (range > 0) progress = clamp((this.#scrollOffset() - start) / range)
     }
     if (progress !== this.#progress) {
       this.#progress = progress
@@ -767,15 +767,23 @@ export default class PageScroller extends React.Component<
         ? 0
         : this.props.scrollDuration
 
-    if (duration !== undefined && duration > 0) {
+    if (duration) {
+      const { scrollEasing } = this.props
       const start = this.#scrollOffset()
       if (start === offset) return
       const startTime = window.performance.now()
       const animate = (time: number): void => {
-        const progress = Math.min((time - startTime) / duration, 1)
-        this.#scrollInstantly(
-          start + (offset - start) * progress * (2 - progress)
-        )
+        const progress = clamp((time - startTime) / duration)
+        let eased = progress * (2 - progress)
+        if (scrollEasing && progress > 0 && progress < 1) {
+          try {
+            const value = scrollEasing(progress)
+            if (Number.isFinite(value)) eased = clamp(value)
+          } catch {
+            // Keep the default curve for this frame so the transition can finish.
+          }
+        }
+        this.#scrollInstantly(start + (offset - start) * eased)
         if (progress < 1) {
           this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
         } else {
@@ -942,45 +950,36 @@ export default class PageScroller extends React.Component<
   }
 
   #renderChildren(): React.ReactNode[] {
-    const childElements: React.ReactNode[] = []
-    const navButtons: NonNullable<PageNavProps['navButtons']> = []
+    const pages: React.ReactElement<PageProps>[] = []
     let pageIndicator: React.ReactElement<PageIndicatorProps> | undefined
     let pageNav: React.ReactElement<PageNavProps> | undefined
+    for (const child of getValidChildren(this.props.children)) {
+      if (isPage(child)) pages.push(child as React.ReactElement<PageProps>)
+      else if (child.type === PageIndicator)
+        pageIndicator = child as React.ReactElement<PageIndicatorProps>
+      else if (child.type === PageNav)
+        pageNav = child as React.ReactElement<PageNavProps>
+    }
+    const pageCount = pages.length
+    this.#pages = pageCount
+    const navButtons: NonNullable<PageNavProps['navButtons']> = []
     const viewportHeight = this.#local
       ? '100%'
       : this.props.dynamicViewport
         ? 'var(--rfps-viewport-height, 100vh)'
         : '100vh'
-    const items = getValidChildren(this.props.children)
-    const total = this.props.focusOnPageChange
-      ? items.filter((child) => child.type === Page).length
-      : 0
-    let pageCount = 0
-
-    items.forEach((child) => {
-      if (child.type === Page) {
-        const page = child as React.ReactElement<PageProps>
-        const navItem = page.props.pageNav?.[pageCount]
-        if (navItem?.title) navButtons.push({ ...navItem, index: pageCount })
-
-        childElements.push(
-          React.cloneElement(page, {
-            viewportHeight,
-            focusLabel: total ? this.#pageLabel(pageCount, total) : undefined,
-            horizontal: this.#horizontal,
-            normalFlow: this.state.normalFlow
-          })
-        )
-        pageCount++
-      } else if (child.type === PageIndicator) {
-        pageIndicator = child as React.ReactElement<PageIndicatorProps>
-      } else if (child.type === PageNav) {
-        pageNav = child as React.ReactElement<PageNavProps>
-      }
+    const childElements: React.ReactNode[] = pages.map((page, index) => {
+      const navItem = page.props.pageNav?.[index]
+      if (navItem?.title) navButtons.push({ ...navItem, index })
+      return React.cloneElement(page, {
+        viewportHeight,
+        focusLabel: this.props.focusOnPageChange
+          ? this.#pageLabel(index, pageCount)
+          : undefined,
+        horizontal: this.#horizontal,
+        normalFlow: this.state.normalFlow
+      })
     })
-
-    this.#pages = pageCount
-
     const navigation = {
       activePage: this.#activeIndex,
       goToPage: this.#navigateToPage

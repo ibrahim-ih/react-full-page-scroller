@@ -41,6 +41,7 @@ export interface FullPageProps {
   scrollLockDuration?: number
   onScrollProgress?: (progress: number) => void
   scrollDuration?: number
+  scrollEasing?: (progress: number) => number
   horizontal?: boolean
   loop?: boolean
   scrollContainer?: boolean
