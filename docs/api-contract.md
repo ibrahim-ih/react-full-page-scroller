@@ -126,6 +126,14 @@ ranges return 0. Consecutive equal values are suppressed. Disabling the
 callback clears the previous sample. Server rendering emits nothing.
 The callback observes physical scroll offsets even in controlled mode.
 
+The optional `scrollEasing` function is captured at the start of each
+positive-duration animation. It maps normalized elapsed time to distance
+on either axis. Only interior frames call the function. Finite outputs are
+clamped to [0, 1]. A thrown error or non-finite result uses the default
+quadratic ease-out for that frame. Elapsed time determines completion even
+if the curve reaches 1 early. Interruption starts a new transition from
+the measured position. Reduced motion retains priority.
+
 For an accepted page change that aligns the viewport, `onTransitionEnd`
 receives the same event once after `onAfterPageChange` and completion of any
 library animation. Controlled requests wait for the parent to commit the index.
