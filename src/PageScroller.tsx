@@ -36,6 +36,7 @@ type PageScrollerProps = Pick<
     scrollLockDuration?: number
     onScrollProgress?: (progress: number) => void
     scrollDuration?: number
+    scrollEasing?: (progress: number) => number
     horizontal?: boolean
     loop?: boolean
     scrollContainer?: boolean
@@ -59,6 +60,8 @@ interface PageScrollerState {
   isTransitioning: boolean
   normalFlow: boolean
 }
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
 const horizontalSign = (style: CSSStyleDeclaration) =>
   style.direction === 'rtl' ? -1 : 1
@@ -590,11 +593,7 @@ export default class PageScroller extends React.Component<
     if (this.#pages > 1) {
       const start = this.#pageOffset(0)
       const range = this.#pageOffset(this.#pages - 1) - start
-      if (range > 0)
-        progress = Math.min(
-          1,
-          Math.max(0, (this.#scrollOffset() - start) / range)
-        )
+      if (range > 0) progress = clamp((this.#scrollOffset() - start) / range)
     }
     if (progress !== this.#progress) {
       this.#progress = progress
@@ -768,15 +767,23 @@ export default class PageScroller extends React.Component<
         ? 0
         : this.props.scrollDuration
 
-    if (duration !== undefined && duration > 0) {
+    if (duration) {
+      const { scrollEasing } = this.props
       const start = this.#scrollOffset()
       if (start === offset) return
       const startTime = window.performance.now()
       const animate = (time: number): void => {
-        const progress = Math.min((time - startTime) / duration, 1)
-        this.#scrollInstantly(
-          start + (offset - start) * progress * (2 - progress)
-        )
+        const progress = clamp((time - startTime) / duration)
+        let eased = progress * (2 - progress)
+        if (scrollEasing && progress > 0 && progress < 1) {
+          try {
+            const value = scrollEasing(progress)
+            if (Number.isFinite(value)) eased = clamp(value)
+          } catch {
+            // Keep the default curve for this frame so the transition can finish.
+          }
+        }
+        this.#scrollInstantly(start + (offset - start) * eased)
         if (progress < 1) {
           this.#scrollAnimationFrame = window.requestAnimationFrame(animate)
         } else {
