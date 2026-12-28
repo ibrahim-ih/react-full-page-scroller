@@ -86,10 +86,15 @@ support.
 | Page lookup, gestures and rendering                     |    19,001 |      6,811 |                 101 |
 | Horizontal RTL navigation                               |    19,125 |      6,892 |                  20 |
 | Home and End keyboard shortcuts                         |    19,137 |      6,898 |                  14 |
+| Native class fields                                     |    18,861 |      6,821 |                  91 |
+| Optional loop navigation                                |    18,997 |      6,868 |                  44 |
 
 The shared logic in #179 saved 1,862 bytes before compression and 174 bytes
-(2.6%) after compression on macOS ARM64. The measurements use the same
-build settings. They do not measure runtime speed.
+(2.6%) after compression on macOS ARM64. The table tracks package size only.
+
+Enabling `useDefineForClassFields` lets the existing Vite target keep native
+class fields. This saved 77 gzip bytes on macOS ARM64. Loop navigation added
+47 gzip bytes. The browser target and CI limit are unchanged.
 
 The page lookup, gesture and rendering changes saved 63 gzip bytes compared with 0.5.0. In full-page
 mode, locating the nearest page at 204,875 px among 4,096 pages spaced
@@ -97,7 +102,7 @@ mode, locating the nearest page at 204,875 px among 4,096 pages spaced
 neighboring offsets when choosing the closest page.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-proposes a 5,120-byte ceiling. The optimized bundle is 1,778 bytes over
+proposes a 5,120-byte ceiling. The optimized bundle is 1,748 bytes over
 that target. Keep the existing CI guard until a separate review resolves
 the gap through further optimization or an explicit budget decision.
 

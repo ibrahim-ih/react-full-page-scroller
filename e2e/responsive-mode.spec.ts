@@ -255,3 +255,29 @@ for (const mode of ['horizontal', 'rtl']) {
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 }
+
+for (const mode of ['vertical', 'horizontal', 'rtl']) {
+  test(`loop wraps the ${mode} panel in both directions`, async ({ page }) => {
+    await page.goto(
+      new URL(`scroll-container.html?loop&${mode}`, fixtureUrl).href
+    )
+    const region = page.getByRole('region', { name: 'Left' })
+    const body = page.locator('body')
+    const back =
+      mode === 'vertical'
+        ? 'ArrowUp'
+        : mode === 'rtl'
+          ? 'ArrowRight'
+          : 'ArrowLeft'
+    await region.press(back)
+    await expect(body).toHaveAttribute('data-left', '1')
+    await expect(region.getByText('Third page')).toBeInViewport()
+    await region.hover({ position: { x: 50, y: 230 } })
+    if (mode === 'vertical') await page.mouse.wheel(0, 120)
+    else await page.mouse.wheel(mode === 'rtl' ? -120 : 120, 0)
+    await expect(body).toHaveAttribute('data-left', '0')
+    await expect(region.getByText('First page')).toBeInViewport()
+    await expect(body).toHaveAttribute('data-right', '0')
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+}

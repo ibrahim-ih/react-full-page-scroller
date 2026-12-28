@@ -98,10 +98,19 @@ uses the `controlled` trigger.
 
 The 0.4.0 ref handle adds `next()`, `prev()`, `getCurrentPage()` and
 `getTotalPages()`. Relative requests use the same bounds, vetoes and
-`imperative` trigger as `goToPage()`. They use the committed index and never
-wrap. Empty or detached handles report index `-1`, count `0` and reject
+`imperative` trigger as `goToPage()`. They use the committed index and stop at the ends
+by default. Empty or detached handles report index `-1`, count `0` and reject
 navigation. The additional methods are optional on `FullPageHandle` for
 0.3.x consumers and required on `FullPageNavigationHandle`.
+
+The optional `loop` prop defaults to false. With at least two pages, it
+wraps relative requests from the ref, hook, wheel, touch and keyboard
+before validation and callbacks. Wrapping retains the original trigger
+and emits one request for the destination. Controlled parents still
+decide whether to commit. Native scroll tracking, absolute indices,
+Home, End, history and the hook boundary flags keep their existing meaning.
+Flow mode keeps native input handling. Explicit relative commands can
+still wrap in flow mode.
 
 Change events contain `previousIndex`, `nextIndex`, and `trigger`. Triggers are
 `wheel`, `touch`, `keyboard`, `navigation`, `imperative`, `scroll`, `controlled`,

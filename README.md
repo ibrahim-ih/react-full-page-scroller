@@ -32,6 +32,7 @@ or [run it locally](example/README.md).
 | Goal                                          | API                                                                                         |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Scroll a sized panel independently            | [`scrollContainer`](#scrolling-inside-a-container)                                          |
+| Wrap from the last page to the first          | [`loop`](#loop-navigation)                                                                  |
 | Navigate horizontally                         | [`horizontal`](#horizontal-navigation)                                                      |
 | Drive a progress bar                          | [`onScrollProgress`](#scroll-progress)                                                      |
 | Name pages and manage focus and announcements | [`focusOnPageChange`, `announcePageChanges`, `getPageLabel`](#page-focus-and-announcements) |
@@ -189,6 +190,7 @@ All props are optional.
 | `accessibleNavigation`              | `boolean`                        | Render semantic navigation buttons; defaults to `false`.                                               |
 | `getPageIndicatorLabel`             | `(pageNumber: number) => string` | Localize indicator names using a one-based page number.                                                |
 | `respectReducedMotion`              | `boolean`                        | Respect reduced motion for scrolling and default indicators; defaults to `false`.                      |
+| `loop` (unreleased)                 | `boolean`                        | Wrap relative navigation at both ends. Defaults to `false`.                                            |
 | `horizontal` (since 0.5.0)          | `boolean`                        | Navigate horizontally. Defaults to `false`.                                                            |
 | `scrollContainer` (since 0.5.0)     | `boolean`                        | Scroll within a sized parent. Defaults to `false`.                                                     |
 | `dynamicViewport` (since 0.4.0)     | `boolean`                        | Use `100dvh` where supported after mount, with a `100vh` fallback. Defaults to `false`.                |
@@ -226,11 +228,34 @@ Automatic wheel and touch handling applies only to gestures that start inside
 the scroller. The library leaves browser zoom, cross-axis swipes, editable
 controls, active text selections, and events already handled by application
 code alone. Nested scrollable content scrolls natively until it reaches an
-edge, where the scroller may navigate to another page. At the first or last
-page, wheel and touch events are left to the browser unless a page transition
-is currently locked.
+edge, where the scroller may navigate to another page. By default, gestures beyond the first or last
+page are left to the browser unless a page transition is locked.
 
 Use one automatic scroller per document in the default window mode.
+
+#### Loop navigation
+
+**Unreleased.** Enable `loop` to move from the last page to the first
+and from the first to the last. For example, press Arrow Up on the first
+page to jump to the third.
+
+```tsx
+<FullPage loop keyboardNavigation>
+  <section>First</section>
+  <section>Second</section>
+  <section>Third</section>
+</FullPage>
+```
+
+With two or more pages, wheel gestures, swipes, arrow keys, Page Up/Down
+and `next()` or `prev()` all wrap in document order. Home, End and
+`goToPage(index)` keep their absolute destinations. Native scrolling
+stops at the edges. A wrap scrolls to the existing destination using
+your configured duration. No pages are cloned.
+
+The hook flags `isFirstPage` and `isLastPage` still describe the current
+position. Keep custom Next and Back buttons enabled at the ends to allow
+wrapping.
 
 #### Scroll progress
 
@@ -345,13 +370,13 @@ mode after mounting.
 Use `goToPage(index)` on a `FullPageHandle` to request a zero-based page.
 The four additional methods below require 0.4.0 or later.
 
-| Method             | Result                                                         |
-| ------------------ | -------------------------------------------------------------- |
-| `goToPage(index)`  | Requests an absolute index. Available since 0.3.0.             |
-| `next()`           | Requests the next page. Returns `false` on the last page.      |
-| `prev()`           | Requests the previous page. Returns `false` on the first page. |
-| `getCurrentPage()` | Reads the committed zero-based index, or `-1` when empty.      |
-| `getTotalPages()`  | Counts the rendered pages, excluding navigation controls.      |
+| Method             | Result                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `goToPage(index)`  | Requests an absolute index. Available since 0.3.0.                                   |
+| `next()`           | Requests the next page. At the last page, wraps with `loop` or returns `false`.      |
+| `prev()`           | Requests the previous page. At the first page, wraps with `loop` or returns `false`. |
+| `getCurrentPage()` | Reads the committed zero-based index, or `-1` when empty.                            |
+| `getTotalPages()`  | Counts the rendered pages, excluding navigation controls.                            |
 
 Navigation methods return `true` for accepted requests. Invalid, unchanged,
 cancelled and recursive requests from a controlled `onPageIndexChange` callback

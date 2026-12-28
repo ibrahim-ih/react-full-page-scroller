@@ -4,6 +4,7 @@
 
 ### Added
 
+- Enable `loop` to wrap wheel, swipe, keyboard and relative ref or hook navigation at both ends.
 - Press Home or End in a focused `keyboardNavigation` region to jump to the first or last page.
 - Horizontal panels now follow inherited RTL direction for keyboard, swipe, wheel, native scrolling and progress.
 

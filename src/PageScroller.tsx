@@ -37,6 +37,7 @@ type PageScrollerProps = Pick<
     onScrollProgress?: (progress: number) => void
     scrollDuration?: number
     horizontal?: boolean
+    loop?: boolean
     scrollContainer?: boolean
     wheelThreshold?: number
     touchThreshold?: number
@@ -497,9 +498,9 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    const nextPage =
-      this.#activeIndex +
+    const nextPage = this.#relativeIndex(
       Math.sign(delta) * (horizontal ? this.#horizontalSign : 1)
+    )
     if (!isPageIndex(nextPage, this.#pages)) return
 
     if (
@@ -547,18 +548,20 @@ export default class PageScroller extends React.Component<
     }
 
     const { key } = event
-    const current = this.#activeIndex
-    let next = current
-    if (key === 'Home') next = 0
-    if (key === 'End') next = this.#pages - 1
-    if (key === 'PageDown') next++
-    if (key === 'PageUp') next--
+    let step = 0
+    if (key === 'PageDown') step = 1
+    if (key === 'PageUp') step = -1
     if (key === (this.#horizontal ? 'ArrowRight' : 'ArrowDown'))
-      next += this.#horizontalSign
+      step = this.#horizontalSign
     if (key === (this.#horizontal ? 'ArrowLeft' : 'ArrowUp'))
-      next -= this.#horizontalSign
-
-    if (next === current || !isPageIndex(next, this.#pages)) return
+      step = -this.#horizontalSign
+    const next =
+      key === 'Home'
+        ? 0
+        : key === 'End'
+          ? this.#pages - 1
+          : this.#relativeIndex(step)
+    if (next === this.#activeIndex || !isPageIndex(next, this.#pages)) return
     if (
       this.#scrollLocker !== null ||
       this.#requestPageChange(next, 'keyboard')
@@ -887,6 +890,16 @@ export default class PageScroller extends React.Component<
   public getCurrentPage = (): number => (this.#pages ? this.#activeIndex : -1)
 
   public getTotalPages = (): number => this.#pages
+
+  #relativeIndex(direction: number): number {
+    const count = this.#pages
+    const next = this.#activeIndex + direction
+    return this.props.loop && count > 1 ? (next + count) % count : next
+  }
+
+  public moveBy(direction: -1 | 1): boolean {
+    return this.goToPage(this.#relativeIndex(direction))
+  }
 
   public goToPage = (index: number): boolean =>
     this.#requestPageChange(index, 'imperative')

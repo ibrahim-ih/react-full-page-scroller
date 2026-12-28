@@ -28,7 +28,9 @@
       import { createRoot } from 'react-dom/client'
       import FullPage from '/src/index.tsx'
       const h = React.createElement
-      const rtl = location.search === '?rtl'
+      const options = new URLSearchParams(location.search)
+      const rtl = options.has('rtl')
+      const loop = options.has('loop')
       createRoot(document.getElementById('root')).render(
         ['Left', 'Right'].map((name) =>
           h(
@@ -38,7 +40,8 @@
               FullPage,
               {
                 horizontal:
-                  name === 'Left' && (rtl || location.search === '?horizontal'),
+                  name === 'Left' && (rtl || options.has('horizontal')),
+                loop: name === 'Left' && loop,
                 scrollContainer: true,
                 onScrollProgress(progress) {
                   document.body.dataset[name.toLowerCase()] = String(progress)
@@ -64,7 +67,8 @@
                     h('div', { style: { height: 400 } }, 'Nested')
                   )
               ),
-              h('section', null, 'Second page')
+              h('section', null, 'Second page'),
+              loop && name === 'Left' && h('section', null, 'Third page')
             )
           )
         )

@@ -264,6 +264,7 @@ try {
     }
     const props: FullPageProps = {
       horizontal: true,
+      loop: true,
       scrollContainer: true,
       pageNav,
       showPageNav: false,
