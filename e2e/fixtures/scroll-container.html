@@ -51,6 +51,7 @@
                 accessibleNavigation: true,
                 realignOnResize: true,
                 scrollDuration: 100,
+                scrollEasing: options.has('ease-in') ? (t) => t * t : undefined,
                 scrollLockDuration: 0,
                 responsiveMode: 'breakpoint',
                 responsiveBreakpoint: 160,
