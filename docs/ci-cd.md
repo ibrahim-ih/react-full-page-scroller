@@ -89,6 +89,12 @@ support.
 | Native class fields                                     |    18,861 |      6,821 |                  91 |
 | Optional loop navigation                                |    18,997 |      6,868 |                  44 |
 | Custom easing and simplified page rendering             |    19,058 |      6,896 |                  16 |
+| Indicator rendering and transition state                |    18,858 |      6,858 |                  54 |
+
+The indicator and transition changes saved 200 ESM bytes and 38 gzip
+bytes compared with `2d444d7`. Both measurements used the packed ESM entry
+on macOS ARM64 with Node 26.15.0 and the same build configuration. CI
+measures its own archive on Linux, where gzip sizes can differ.
 
 The shared logic in #179 saved 1,862 bytes before compression and 174 bytes
 (2.6%) after compression on macOS ARM64. The table tracks package size only.
@@ -103,7 +109,7 @@ mode, locating the nearest page at 204,875 px among 4,096 pages spaced
 neighboring offsets when choosing the closest page.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-proposes a 5,120-byte ceiling. The optimized bundle is 1,776 bytes over
+proposes a 5,120-byte ceiling. The optimized bundle is 1,738 bytes over
 that target. Keep the existing CI guard until a separate review resolves
 the gap through further optimization or an explicit budget decision.
 
