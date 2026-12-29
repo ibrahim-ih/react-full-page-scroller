@@ -23,6 +23,15 @@ export interface PageIndicatorProps extends IndicatorStyle {
   respectReducedMotion?: boolean
 }
 
+const accessibleStyle = {
+  height: 24,
+  width: 24,
+  margin: 10,
+  borderRadius: 12,
+  backgroundColor: '#fff',
+  boxShadow: '0 0 0 1px #fff, 0 0 0 2px #000'
+}
+
 const PageIndicator = ({
   viewportHeight = '100vh',
   pageCount = 1,
@@ -41,33 +50,35 @@ const PageIndicator = ({
 
   React.useEffect(() => {
     const mediaQuery = respectReducedMotion && reducedMotionQuery()
-    if (!mediaQuery) {
-      setPrefersReducedMotion(false)
-      return
-    }
+    setPrefersReducedMotion(!!mediaQuery && mediaQuery.matches)
+    if (!mediaQuery) return
 
-    const updatePreference = (event: MediaQueryListEvent): void => {
+    const updatePreference = (event: MediaQueryListEvent) =>
       setPrefersReducedMotion(event.matches)
-    }
 
-    setPrefersReducedMotion(mediaQuery.matches)
-
-    if (typeof mediaQuery.addEventListener === 'function') {
+    if (mediaQuery.addEventListener) {
       mediaQuery.addEventListener('change', updatePreference)
       return () => mediaQuery.removeEventListener('change', updatePreference)
     }
 
-    if (typeof mediaQuery.addListener === 'function') {
-      mediaQuery.addListener(updatePreference)
-      return () => mediaQuery.removeListener(updatePreference)
-    }
+    mediaQuery.addListener?.(updatePreference)
+    return () => mediaQuery.removeListener?.(updatePreference)
   }, [respectReducedMotion])
 
   const resolvedIndicatorStyle =
     indicatorStyle ??
-    (prefersReducedMotion
-      ? { ...defaultIndicatorStyle, transition: 'none' }
-      : defaultIndicatorStyle)
+    (accessibleNavigation
+      ? accessibleStyle
+      : prefersReducedMotion
+        ? { ...defaultIndicatorStyle, transition: 'none' }
+        : defaultIndicatorStyle)
+  const resolvedActiveStyle =
+    indicatorStyleActive ??
+    (accessibleNavigation
+      ? { width: 40 }
+      : indicatorStyle
+        ? { backgroundColor: '#fff' }
+        : undefined)
 
   const pageIndicatorStyle: React.CSSProperties = {
     ...style,
@@ -93,7 +104,7 @@ const PageIndicator = ({
             goToPage={goToPage}
             key={index}
             indicatorStyle={resolvedIndicatorStyle}
-            indicatorStyleActive={indicatorStyleActive}
+            indicatorStyleActive={resolvedActiveStyle}
             accessibleNavigation={accessibleNavigation}
             label={label}
           />

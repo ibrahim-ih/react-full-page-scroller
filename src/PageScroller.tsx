@@ -73,8 +73,8 @@ export default class PageScroller extends React.Component<
   PageScrollerState
 > {
   #pages = 0
-  #scrollLocker: ReturnType<typeof setTimeout> | null = null
-  #pendingTransition: PageChangeEvent | null = null
+  #scrollLocker?: ReturnType<typeof setTimeout>
+  #pendingTransition?: PageChangeEvent
   #scrollAnimationFrame: number | null = null
   #touchStart: Touch | null = null
   #touchHandled = false
@@ -497,7 +497,7 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    if (this.#scrollLocker !== null) {
+    if (this.#scrollLocker !== undefined) {
       event.preventDefault()
       return
     }
@@ -522,10 +522,8 @@ export default class PageScroller extends React.Component<
   }
 
   #resetInput(): void {
-    if (this.#scrollLocker !== null) {
-      clearTimeout(this.#scrollLocker)
-      this.#scrollLocker = null
-    }
+    clearTimeout(this.#scrollLocker)
+    this.#scrollLocker = undefined
     this.#handleTouchEnd()
   }
 
@@ -567,7 +565,7 @@ export default class PageScroller extends React.Component<
           : this.#relativeIndex(step)
     if (next === this.#activeIndex || !isPageIndex(next, this.#pages)) return
     if (
-      this.#scrollLocker !== null ||
+      this.#scrollLocker !== undefined ||
       this.#requestPageChange(next, 'keyboard')
     ) {
       event.preventDefault()
@@ -638,7 +636,7 @@ export default class PageScroller extends React.Component<
       return
     }
 
-    if (this.#scrollLocker === null) {
+    if (this.#scrollLocker === undefined) {
       const currentPos = this.#scrollPosition()
       const direction = Math.sign(this.#scrollPos - currentPos)
       if (direction) this.#requestPageChange(pageIndex + direction, 'scroll')
@@ -737,7 +735,7 @@ export default class PageScroller extends React.Component<
   }
 
   #cancelScrollAnimation(unmounting = false): void {
-    this.#pendingTransition = null
+    this.#pendingTransition = undefined
     if (this.#scrollAnimationFrame !== null) {
       window.cancelAnimationFrame(this.#scrollAnimationFrame)
       this.#scrollAnimationFrame = null
@@ -752,14 +750,14 @@ export default class PageScroller extends React.Component<
       this.#scrollAnimationFrame !== null
     )
       return
-    this.#pendingTransition = null
+    this.#pendingTransition = undefined
     this.props.onTransitionEnd?.(event)
   }
 
   #scrollToPage(index: number, event?: PageChangeEvent): void {
     const offset = this.#pageOffset(index)
     this.#cancelScrollAnimation()
-    this.#pendingTransition = event ?? null
+    this.#pendingTransition = event
     // Chromium can dispatch the resulting scroll before React commits the new index.
     this.#alignedOffset = offset
     const duration =
@@ -841,9 +839,9 @@ export default class PageScroller extends React.Component<
 
     if (align) {
       this.#scrollToPage(event.nextIndex, event)
-      if (this.#scrollLocker !== null) clearTimeout(this.#scrollLocker)
+      clearTimeout(this.#scrollLocker)
       this.#scrollLocker = setTimeout(() => {
-        this.#scrollLocker = null
+        this.#scrollLocker = undefined
       }, this.props.scrollLockDuration ?? 1000)
     }
 

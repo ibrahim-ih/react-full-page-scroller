@@ -23,6 +23,31 @@ describe('accessible navigation controls', () => {
     expect(getPageIndicatorLabel).not.toHaveBeenCalled()
   })
 
+  it('keeps custom indicator styles when switching to native controls', () => {
+    const view = (accessible: boolean, active?: React.CSSProperties) => (
+      <FullPage
+        accessibleNavigation={accessible}
+        indicatorStyle={{ width: 18, backgroundColor: '#f00' }}
+        indicatorStyleActive={active}
+      >
+        <div>First</div>
+        <div>Second</div>
+      </FullPage>
+    )
+    const { container, rerender } = render(view(false))
+    const dots = container.querySelectorAll<HTMLElement>(
+      'div[style*="background-color"]'
+    )
+    expect(dots[0]).toHaveStyle({ width: '18px', backgroundColor: '#fff' })
+    expect(dots[1]).toHaveStyle({ width: '18px', backgroundColor: '#f00' })
+    rerender(view(true))
+    const [first, second] = screen.getAllByRole('button')
+    expect(first).toHaveStyle({ width: '40px', backgroundColor: '#f00' })
+    expect(second).toHaveStyle({ width: '18px', backgroundColor: '#f00' })
+    rerender(view(true, { width: 30 }))
+    expect(first).toHaveStyle({ width: '30px', backgroundColor: '#f00' })
+  })
+
   it('names controls, exposes the current page and preserves focus on navigation', () => {
     const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {})
     render(
