@@ -123,28 +123,6 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
 
     React.useImperativeHandle(ref, () => navigationHandle, [navigationHandle])
 
-    const resolvedIndicatorStyle: React.CSSProperties | undefined =
-      indicatorStyle === undefined
-        ? accessibleNavigation
-          ? {
-              height: '24px',
-              width: '24px',
-              margin: '10px',
-              borderRadius: '12px',
-              backgroundColor: '#fff',
-              boxShadow: '0 0 0 1px #fff, 0 0 0 2px #000'
-            }
-          : undefined
-        : indicatorStyle
-    const resolvedIndicatorStyleActive =
-      indicatorStyleActive === undefined
-        ? accessibleNavigation
-          ? { width: '40px' }
-          : indicatorStyle === undefined
-            ? undefined
-            : { backgroundColor: '#fff' }
-        : indicatorStyleActive
-
     if (keyboardNavigation)
       validateLabel(keyboardNavigationLabel, 'keyboardNavigationLabel')
     return (
@@ -184,8 +162,8 @@ export const FullPage = React.forwardRef<FullPageHandle, FullPageProps>(
         )}
         {showPageIndicators && (
           <PageIndicator
-            indicatorStyle={resolvedIndicatorStyle}
-            indicatorStyleActive={resolvedIndicatorStyleActive}
+            indicatorStyle={indicatorStyle}
+            indicatorStyleActive={indicatorStyleActive}
             accessibleNavigation={accessibleNavigation}
             getPageIndicatorLabel={getPageIndicatorLabel}
             respectReducedMotion={respectReducedMotion}

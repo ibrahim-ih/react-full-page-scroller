@@ -138,6 +138,34 @@ describe('reduced motion', () => {
     expect(removeEventListener).toHaveBeenCalledWith('change', updatePreference)
   })
 
+  it('removes the legacy media listener and restores transitions when disabled', () => {
+    const query = {
+      matches: true,
+      addListener: jest.fn(),
+      removeListener: jest.fn()
+    }
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => query
+    })
+    const view = (enabled: boolean) => (
+      <FullPage respectReducedMotion={enabled}>
+        <div>Page</div>
+      </FullPage>
+    )
+    const { container, rerender, unmount } = render(view(true))
+    const indicator = container.querySelector<HTMLElement>(
+      'div[style*="border-radius"]'
+    )
+    expect(indicator?.style.transition).toBe('none')
+    const listener = query.addListener.mock.calls[0][0]
+    rerender(view(false))
+    expect(query.removeListener).toHaveBeenCalledWith(listener)
+    expect(indicator?.style.transition).toBe('width 500ms')
+    unmount()
+    expect(query.removeListener).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps existing scrolling when matchMedia is unavailable', () => {
     Reflect.deleteProperty(window, 'matchMedia')
     const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {})

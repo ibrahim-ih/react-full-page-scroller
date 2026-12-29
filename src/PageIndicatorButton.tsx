@@ -11,10 +11,10 @@ export interface PageIndicatorButtonProps {
 }
 
 export const defaultIndicatorStyle: React.CSSProperties = {
-  height: '8px',
-  width: '8px',
-  margin: '10px',
-  borderRadius: '4px',
+  height: 8,
+  width: 8,
+  margin: 10,
+  borderRadius: 4,
   backgroundColor: 'white',
   transition: 'width 500ms ease'
 }
@@ -24,7 +24,7 @@ const PageIndicatorButton = ({
   pageIndex = 1,
   active,
   indicatorStyle = defaultIndicatorStyle,
-  indicatorStyleActive = { width: '20px' },
+  indicatorStyleActive = { width: 20 },
   accessibleNavigation,
   label
 }: PageIndicatorButtonProps): React.ReactElement => {
@@ -32,19 +32,16 @@ const PageIndicatorButton = ({
     ? { ...indicatorStyle, ...indicatorStyleActive }
     : indicatorStyle
 
-  if (accessibleNavigation) {
-    return (
-      <button
-        type='button'
-        aria-label={label}
-        aria-current={active ? 'page' : undefined}
-        style={{ border: 0, padding: 0, ...style }}
-        onClick={() => goToPage?.(pageIndex)}
-      />
-    )
-  }
-
-  return <div style={style} onClick={() => goToPage?.(pageIndex)} />
+  const Control = accessibleNavigation ? 'button' : 'div'
+  return (
+    <Control
+      type={accessibleNavigation ? 'button' : undefined}
+      aria-label={accessibleNavigation ? label : undefined}
+      aria-current={accessibleNavigation && active ? 'page' : undefined}
+      style={accessibleNavigation ? { border: 0, padding: 0, ...style } : style}
+      onClick={() => goToPage?.(pageIndex)}
+    />
+  )
 }
 
 export default PageIndicatorButton
