@@ -1,3 +1,4 @@
+import type { NavigationControlsProps } from './controls'
 import React from 'react'
 import { FullPageProvider } from './hooks/useFullPage'
 import Page from './Page'
@@ -39,6 +40,7 @@ type PageScrollerProps = Pick<
     scrollEasing?: (progress: number) => number
     horizontal?: boolean
     loop?: boolean
+    navigationControls?: React.ReactElement<NavigationControlsProps>
     scrollContainer?: boolean
     wheelThreshold?: number
     touchThreshold?: number
@@ -979,6 +981,7 @@ export default class PageScroller extends React.Component<
       })
     })
     const navigation = {
+      pageCount,
       activePage: this.#activeIndex,
       goToPage: this.#navigateToPage
     }
@@ -986,13 +989,23 @@ export default class PageScroller extends React.Component<
       childElements.push(
         React.cloneElement(pageIndicator, {
           ...navigation,
-          viewportHeight,
-          pageCount
+          viewportHeight
         })
       )
     if (pageNav)
       childElements.push(
         React.cloneElement(pageNav, { ...navigation, navButtons })
+      )
+
+    const { navigationControls, loop } = this.props
+    if (navigationControls)
+      childElements.push(
+        React.cloneElement(navigationControls, {
+          ...navigation,
+          key: 'controls',
+          loop,
+          local: this.#local
+        })
       )
 
     return childElements

@@ -13,6 +13,11 @@
   "module": "dist/index.modern.mjs",
   "types": "dist/types/index.d.ts",
   "exports": {
+    "./controls": {
+      "types": "./dist/types/controls.d.ts",
+      "import": "./dist/controls.modern.mjs",
+      "require": "./dist/controls.js"
+    },
     ".": {
       "types": "./dist/types/index.d.ts",
       "import": "./dist/index.modern.mjs",
@@ -112,6 +117,8 @@
     "vite": "^8.3.7"
   },
   "files": [
+    "dist/controls.js",
+    "dist/controls.modern.mjs",
     "dist/index.js",
     "dist/index.modern.mjs",
     "dist/types"

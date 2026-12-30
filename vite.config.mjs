@@ -6,9 +6,10 @@ export default defineConfig({
   build: {
     target: 'baseline-widely-available',
     lib: {
-      entry: 'src/index.tsx',
+      entry: { index: 'src/index.tsx', controls: 'src/controls.tsx' },
       formats: ['es', 'cjs'],
-      fileName: (format) => (format === 'es' ? 'index.modern.mjs' : 'index.js')
+      fileName: (format, name) =>
+        format === 'es' ? name + '.modern.mjs' : name + '.js'
     },
     rollupOptions: {
       external: (id) => /^(react|react-dom)(\/|$)/.test(id),
