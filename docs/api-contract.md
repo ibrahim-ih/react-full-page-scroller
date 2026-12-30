@@ -59,6 +59,15 @@ minimum height and the default indicator container height use `100vh` until
 mount and switch to `100dvh` where supported. Explicit indicator container
 styles take precedence. Realignment still requires `realignOnResize`.
 
+## Previous and next buttons
+
+The optional `navigationControls` prop accepts a `NavigationControls` element
+from `react-full-page-scroller/controls`. It defaults to no extra markup.
+These controls use the committed page index and the `navigation` trigger.
+They respect cancellation, controlled updates and looping in document order.
+The visible `previousLabel` and `nextLabel` strings supply the accessible
+names. Each control is a native button with `type="button"`.
+
 ## Keyboard shortcuts
 
 When `keyboardNavigation` is enabled and the region itself has focus,
