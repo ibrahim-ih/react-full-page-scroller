@@ -301,3 +301,21 @@ test('applies custom easing to RTL scroll offsets and reaches the target', async
   await page.clock.runFor(80)
   expect(await position()).toBeCloseTo(1, 2)
 })
+
+test('previous and next buttons navigate their own panel by keyboard', async ({
+  page
+}) => {
+  await page.goto(new URL('scroll-container.html?controls', fixtureUrl).href)
+  const previous = page.getByRole('button', {
+    name: 'Previous page',
+    exact: true
+  })
+  const next = page.getByRole('button', { name: 'Next page', exact: true })
+  await expect(previous).toBeDisabled()
+  await next.press('Enter')
+  await expect(page.locator('body')).toHaveAttribute('data-left', '1')
+  await expect(next).toBeDisabled()
+  await previous.press('Space')
+  await expect(page.locator('body')).toHaveAttribute('data-left', '0')
+  await expect(page.locator('body')).toHaveAttribute('data-right', '0')
+})

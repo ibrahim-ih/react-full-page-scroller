@@ -27,6 +27,7 @@
       import React from 'react'
       import { createRoot } from 'react-dom/client'
       import FullPage from '/src/index.tsx'
+      import { NavigationControls } from '/src/controls.tsx'
       const h = React.createElement
       const options = new URLSearchParams(location.search)
       const rtl = options.has('rtl')
@@ -43,6 +44,10 @@
                   name === 'Left' && (rtl || options.has('horizontal')),
                 loop: name === 'Left' && loop,
                 scrollContainer: true,
+                navigationControls:
+                  options.has('controls') && name === 'Left'
+                    ? h(NavigationControls)
+                    : undefined,
                 onScrollProgress(progress) {
                   document.body.dataset[name.toLowerCase()] = String(progress)
                 },
