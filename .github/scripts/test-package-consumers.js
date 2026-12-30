@@ -51,13 +51,15 @@ for (const field of ['main', 'module', 'types']) {
 }
 
 for (const condition of ['types', 'import', 'require']) {
-  const target = pkg.exports?.['.']?.[condition]
-  assert(
-    typeof target === 'string' &&
-      target.startsWith('./') &&
-      entrySet.has(`package/${target.slice(2)}`),
-    `Archive is missing the package export for ${condition}`
-  )
+  for (const entry of ['.', './controls']) {
+    const target = pkg.exports?.[entry]?.[condition]
+    assert(
+      typeof target === 'string' &&
+        target.startsWith('./') &&
+        entrySet.has(`package/${target.slice(2)}`),
+      `Archive is missing the package export for ${entry} (${condition})`
+    )
+  }
 }
 
 assert(
@@ -112,7 +114,12 @@ try {
     const assert = require('assert')
     const React = require('react')
     const library = require('react-full-page-scroller')
+    const { NavigationControls } = require('react-full-page-scroller/controls')
     const { renderToString } = require('react-dom/server')
+    const controls = React.createElement(NavigationControls, { nextLabel: 'Continue' })
+    const markup = renderToString(React.createElement(library.FullPage,
+      { navigationControls: controls }, React.createElement('div'), React.createElement('div')))
+    assert(markup.includes('Continue') && markup.includes('Previous page'))
     function Consumer() {
       const { pageIndex, totalPages, isFirstPage, isLastPage } = library.useFullPage()
       assert.strictEqual(pageIndex, 0)
@@ -179,6 +186,8 @@ try {
     import assert from 'node:assert/strict'
     import React from 'react'
     import FullPage, { FullPage as NamedFullPage, useFullPage } from '${pkg.name}'
+    import { NavigationControls } from '${pkg.name}/controls'
+    assert.strictEqual(typeof NavigationControls, 'function')
     assert.strictEqual(typeof useFullPage, 'function')
     assert.strictEqual(FullPage, NamedFullPage)
     assert(React.isValidElement(React.createElement(FullPage)))
@@ -202,7 +211,9 @@ try {
     `
     import React from 'react'
     import FullPage, { FullPage as NamedFullPage } from '${pkg.name}'
+    import { NavigationControls } from '${pkg.name}/controls'
     import QuickStart from './readme-quick-start.jsx'
+    if (typeof NavigationControls !== 'function') throw new Error('Missing controls')
     if (FullPage !== NamedFullPage) {
       throw new Error('Vite resolved different default and named exports')
     }
@@ -239,6 +250,7 @@ try {
       PageNavItem
     } from 'react-full-page-scroller'
 
+    import { NavigationControls } from 'react-full-page-scroller/controls'
     const pageNav: PageNavItem[] = [{ id: 1, title: 'Page one' }]
     const handle: FullPageHandle = { goToPage: (pageIndex) => pageIndex >= 0 }
     const legacyRef = React.createRef<FullPageHandle>()
@@ -265,6 +277,7 @@ try {
     const props: FullPageProps = {
       horizontal: true,
       loop: true,
+      navigationControls: <NavigationControls previousLabel="Back" nextLabel="Next" />,
       scrollContainer: true,
       pageNav,
       showPageNav: false,

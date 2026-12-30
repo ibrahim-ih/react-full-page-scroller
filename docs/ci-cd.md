@@ -90,6 +90,12 @@ support.
 | Optional loop navigation                                |    18,997 |      6,868 |                  44 |
 | Custom easing and simplified page rendering             |    19,058 |      6,896 |                  16 |
 | Indicator rendering and transition state                |    18,858 |      6,858 |                  54 |
+| Optional navigation controls (main entry)               |    18,974 |      6,897 |                  15 |
+
+The optional `react-full-page-scroller/controls` entry adds 631 ESM bytes
+(396 bytes gzip when compressed separately) for consumers who import it.
+The main entry does not import it. Both entries ship ESM, CommonJS and
+TypeScript declarations.
 
 The indicator and transition changes saved 200 ESM bytes and 38 gzip
 bytes compared with `2d444d7`. Both measurements used the packed ESM entry
@@ -109,7 +115,7 @@ mode, locating the nearest page at 204,875 px among 4,096 pages spaced
 neighboring offsets when choosing the closest page.
 
 Issue [#97](https://github.com/ibrahim-ih/react-full-page-scroller/issues/97)
-proposes a 5,120-byte ceiling. The optimized bundle is 1,738 bytes over
+proposes a 5,120-byte ceiling. The optimized bundle is 1,777 bytes over
 that target. Keep the existing CI guard until a separate review resolves
 the gap through further optimization or an explicit budget decision.
 

@@ -1,3 +1,4 @@
+import type { NavigationControlsProps } from './controls'
 import { validateLabel } from './validateLabel'
 import React from 'react'
 import Page from './Page'
@@ -44,6 +45,7 @@ export interface FullPageProps {
   scrollEasing?: (progress: number) => number
   horizontal?: boolean
   loop?: boolean
+  navigationControls?: React.ReactElement<NavigationControlsProps>
   scrollContainer?: boolean
   wheelThreshold?: number
   touchThreshold?: number

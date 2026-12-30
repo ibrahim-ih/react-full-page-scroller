@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add optional native previous and next buttons via `navigationControls` and the separate `/controls` import.
 - Customize animated navigation with `scrollEasing` and a positive `scrollDuration`.
 - Enable `loop` to wrap wheel, swipe, keyboard and relative ref or hook navigation at both ends.
 - Press Home or End in a focused `keyboardNavigation` region to jump to the first or last page.

@@ -158,6 +158,7 @@ All props are optional.
 | `pageNav`                           | `PageNavItem[] \| null`          | Navigation items matched to pages by position. Omit or pass an empty array to omit the navigation bar. |
 | `sectionIds`                        | `string[]`                       | Unique HTML ID for each page, in the same order as `children`; enables deep links.                     |
 | `syncHash`                          | `boolean`                        | Write page changes to browser history; defaults to `false` and requires `sectionIds`.                  |
+| `navigationControls` (unreleased)   | `ReactElement`                   | Optional [previous and next buttons](#previous-and-next-buttons). Omitted by default.                  |
 | `showPageNav`                       | `boolean`                        | Show the built-in navigation bar; defaults to `true`.                                                  |
 | `showPageIndicators`                | `boolean`                        | Show the built-in page indicators; defaults to `true`.                                                 |
 | `pageNavContainerClassName`         | `string`                         | Class applied to the built-in navigation container.                                                    |
@@ -582,6 +583,38 @@ which also support section/slide fragments and warn about anchor collisions
 with page IDs. [Swiper React](https://swiperjs.com/react) exposes optional
 `HashNavigation` and `History` modules for slide navigation; this component
 uses one native fragment ID per page and does not add nested slide routes.
+
+#### Previous and next buttons
+
+**Unreleased.** Import the optional controls from the separate `/controls`
+entry and pass them to `FullPage` through `navigationControls`. Only direct
+children count as pages.
+
+```tsx
+import React from 'react'
+import FullPage from 'react-full-page-scroller'
+import { NavigationControls } from 'react-full-page-scroller/controls'
+
+export default function App() {
+  return (
+    <FullPage
+      navigationControls={
+        <NavigationControls previousLabel='Back' nextLabel='Continue' />
+      }
+    >
+      <section>Welcome</section>
+      <section>Details</section>
+    </FullPage>
+  )
+}
+```
+
+The native buttons default to “Previous page” and “Next page”. Use non-empty
+labels in the language of your app. Both buttons work with Enter and Space
+independently of `keyboardNavigation` and `accessibleNavigation`. With
+`loop` disabled, the button facing a boundary is disabled. With fewer than
+two pages, both are disabled. The buttons sit at the bottom of the viewport
+or panel and can coexist with indicators and page navigation.
 
 #### Custom navigation controls
 
